@@ -26,10 +26,15 @@ export function createGamesUI() {
   heatMeter.append(heatFill);
   heat.append(heatTitle, heatDist, heatMeter);
   heat.hidden = true;
+  // A street happening: what it is, what to do next, and the clock.
+  const job = el("div", "job-bar"), jobTitle = el("strong", "job-title"), jobLeft = el("span", "job-left"), jobLine = el("span", "job-line");
+  job.append(jobTitle, jobLeft, jobLine);
+  job.hidden = true;
   // Night Ledger ticks: small stamps in the corner that stack and fade, so they never cover the toast line.
   const stamps = el("div", "ledger-stamps");
   stamps.setAttribute("aria-live", "polite");
-  root.append(bar, heat, count, card, stamps);
+  root.append(bar, heat, job, count, card, stamps);
+  let shownJob = "";
   // The Night Ledger: a list over the pause screen.
   const ledger = el("section", "ledger-panel");
   ledger.hidden = true;
@@ -108,6 +113,18 @@ export function createGamesUI() {
       heatFill.style.width = `${Math.round(Math.max(0, Math.min(1, shake)) * 100)}%`;
     },
     heatEnd() { heat.hidden = true; },
+    /** A happening's bar: {title, line, left} (happenings.js jobLine), or null to hide it. */
+    job(info) {
+      if (!info) { job.hidden = true; shownJob = ""; return; }
+      const key = `${info.title}|${info.line}|${info.left}`;
+      if (key === shownJob) return;
+      shownJob = key;
+      jobTitle.textContent = info.title;
+      jobLeft.textContent = info.left;
+      jobLine.textContent = info.line;
+      job.hidden = false;
+      job.classList.toggle("under-heat", !heat.hidden);
+    },
     /** A ledger line ticked: {name, reward, complete}. */
     stamp({ name, reward, complete = false }) {
       const s = el("div", "ledger-stamp");

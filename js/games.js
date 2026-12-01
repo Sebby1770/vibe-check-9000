@@ -34,7 +34,7 @@ export function normalizeGames(data = {}) {
   const records = Array.isArray(data.records) ? [...new Set(data.records.filter((id) => known.has(id)))] : [];
   const s = data.stats && typeof data.stats === "object" ? data.stats : {};
   const count = (v) => Math.max(0, Math.floor(num(v, 0, 1e7) ?? 0));
-  const stats = { fares: count(s.fares), chasesLost: count(s.chasesLost), tickets: count(s.tickets) };
+  const stats = { fares: count(s.fares), chasesLost: count(s.chasesLost), tickets: count(s.tickets), happenings: count(s.happenings) };
   return { runs, fever, records, ledger: normalizeLedger(data.ledger), stats };
 }
 

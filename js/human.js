@@ -559,7 +559,7 @@ material.sheenRoughness = 0.5;
     return m;
 }
 
-function nameSprite(label, hex) {
+export function nameSprite(label, hex) {
     const c = document.createElement("canvas");
     c.width = 512;
     c.height = 128;

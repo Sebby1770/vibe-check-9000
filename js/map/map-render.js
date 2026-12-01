@@ -198,6 +198,22 @@ export function drawMarkers(ctx, view, { player = null, destination = null, obje
       if (mini) continue;
       ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fillStyle = MAP_INK; ctx.fill();
       ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2); ctx.fillStyle = C.tungsten; ctx.fill();
+    } else if (pin.kind === "jobzone") {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(p.x, p.y, pin.r * view.s, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(242, 165, 65, 0.12)"; ctx.fill();
+      ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(186, 104, 20, 0.9)"; ctx.stroke();
+      ctx.restore();
+      if (!mini && pin.name) halo(ctx, pin.name, p.x, p.y, { size: 11, weight: 700, color: "#9a5410" });
+    } else if (pin.kind === "job") {
+      const k = mini ? 0.8 : 1, pulse = 1 + Math.sin(t * 5) * 0.12;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = "#f2a541"; ctx.strokeStyle = MAP_INK; ctx.lineWidth = 1.4;
+      const s = 6.5 * k * pulse;
+      ctx.fillRect(-s, -s, s * 2, s * 2); ctx.strokeRect(-s, -s, s * 2, s * 2);
+      ctx.restore();
+      halo(ctx, "!", p.x, p.y + 0.5, { size: 11 * k, weight: 900, color: MAP_INK });
+      if (!mini && pin.name) halo(ctx, pin.name, p.x + 13, p.y - 9, { size: 11, weight: 700, color: MAP_INK, align: "left" });
     } else if (pin.kind === "flag") {
       const k = mini ? 0.8 : 1;
       ctx.save(); ctx.translate(p.x, p.y);
