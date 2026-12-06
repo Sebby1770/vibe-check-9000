@@ -1000,6 +1000,41 @@ export function createAudio() {
             sirenVoice.g.gain.setTargetAtTime(at && !muted ? 0.12 : 0, t, at ? 0.15 : 0.6);
             if (at) place(sirenVoice.pan, at.x, 1.6, at.z);
         },
+        /** A dog barking where she is (x, z): two short woofs, a pitched yelp through a little breath. Happy
+            barks (glad) run higher and quicker. Placed in the street like the traffic; follows Mute. */
+        bark(at, { glad = false } = {}) {
+            if (!ctx || ctx.state !== "running" || muted || !at) return;
+            cityGraph();
+            if (!trafficLp) return;
+            const pan = streetPanner(), out = ctx.createGain();
+            pan.refDistance = 6;
+            out.gain.value = 0.9;
+            out.connect(pan);
+            pan.connect(trafficLp);
+            if (pan.positionX) { pan.positionX.value = at.x; pan.positionY.value = 0.5; pan.positionZ.value = at.z; } else pan.setPosition(at.x, 0.5, at.z);
+            const t0 = ctx.currentTime + 0.02;
+            for (let i = 0; i < 2; i++) {
+                const t = t0 + i * (glad ? 0.17 : 0.24), f = (glad ? 560 : 430) * (1 + i * 0.06);
+                const o = ctx.createOscillator(), g = ctx.createGain(), bp = ctx.createBiquadFilter(), n = ctx.createBufferSource(), ng = ctx.createGain();
+                o.type = "square";
+                o.frequency.setValueAtTime(f, t);
+                o.frequency.exponentialRampToValueAtTime(f * 0.62, t + 0.11);
+                bp.type = "bandpass";
+                bp.frequency.value = glad ? 1300 : 950;
+                bp.Q.value = 1.4;
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(0.11, t + 0.012);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+                n.buffer = noiseBuf;
+                ng.gain.setValueAtTime(0.0001, t);
+                ng.gain.exponentialRampToValueAtTime(0.05, t + 0.008);
+                ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+                o.connect(bp); n.connect(ng); ng.connect(bp); bp.connect(g); g.connect(out);
+                o.start(t); o.stop(t + 0.16);
+                n.start(t); n.stop(t + 0.1);
+            }
+            setTimeout(() => { try { out.disconnect(); pan.disconnect(); } catch { /* gone already */ } }, 900);
+        },
         /** Floor Fever: a rim click on a hit, brighter the better the hit. */
         feverHit(result) {
             if (!ctx || ctx.state !== "running" || muted) return;

@@ -18,6 +18,12 @@ The parks have four usable benches. The club plays original jazz-house, while a 
 
 No install. Click **ENTER THE NIGHT**.
 
+## New in v40: street happenings
+
+- **Something always turns up.** One job at a time appears around the city through the night, with a pin on the map and a clock. Walk a **lost dog** home (search the circle and listen for the barking), photograph **the scoop** for the Gazette with **C** (a viewfinder tells you when you've got it), or drive Sid's **rush delivery** crate to the club's back door inside par.
+- **The late edition.** Sell the Gazette a scoop and your photograph leads the paper at the newsstand on 47th Street that night.
+- **Four more Night Ledger lines**, twenty in all.
+
 ## New in v39: heat and the Night Ledger
 
 - **Officer Muldoon.** Two patrol cars sit parked in the city: one outside the club, one on 45th Street. Speed past one (over 40 mph) or crash near one and a cruiser comes after you through the real streets, siren going. Stop and he writes you a $15 ticket. Get 140 m clear for eight seconds and you've lost him.

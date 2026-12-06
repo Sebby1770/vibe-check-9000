@@ -827,3 +827,12 @@ body[data-night="peak"] .status-dot { background: #ff00ff; box-shadow: 0 0 10px 
 body[data-night="lastcall"] .status-dot { background: #ff2e63; box-shadow: 0 0 10px #ff2e63; }
 body[data-night="close"] .status-dot { background: #817e9f; animation: none; box-shadow: none; }
 body[data-night="heat"] .status-dot { background: #ffb25a; box-shadow: 0 0 10px #ffb25a; }
+
+/* The Gazette's late edition: your scoop photograph on the front page */
+.paper-late { margin: 0 0 14px; padding: 0 0 12px; border-bottom: 2px solid #1a120c; }
+.paper-late[hidden] { display: none; }
+.paper-late-kicker { margin: 0 0 8px; text-align: center; font-family: "Limelight", Georgia, serif; letter-spacing: 3px; font-size: 15px; }
+.paper-late img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid #1a120c; filter: grayscale(1) sepia(0.28) contrast(1.12) brightness(1.35); }
+.paper-late img[hidden] { display: none; }
+.paper-late figcaption { margin-top: 8px; font-size: 13px; line-height: 1.45; }
+.paper-late figcaption strong { font-family: "Limelight", Georgia, serif; letter-spacing: 1px; font-weight: 400; font-size: 18px; display: block; }

@@ -247,6 +247,10 @@ Delivered in v39.0.0: heat and the Night Ledger. Officer Muldoon's cruiser chase
 streets when you speed past or crash near a parked patrol car (a ticket if you stop, a getaway if you get 140 m
 clear), and sixteen ledger goals pay $10 each, listed on the pause screen and saved.
 
+Delivered in v40.0.0: street happenings. A lost dog to find and walk home, the Gazette's scoop to photograph (with
+a viewfinder, and your picture on the late edition's front page), and Sid's rush crate to drive across town inside
+par; one at a time through the night, with map pins and a clock. The ledger grows to twenty lines.
+
 Not done yet (next steps):
 
 - Instanced far-LOD crowds (`createCrowd`).
@@ -255,4 +259,3 @@ Not done yet (next steps):
   display.
 - Touch driving was wired through the on-screen stick but not tried on a phone; the full story was verified by unit
   test and in-browser beats, not by one continuous human play-through.
-- `npm run test:browser` fails at Frank's ice on `main` too (pre-existing; the suite predates later changes).

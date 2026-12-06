@@ -59,16 +59,16 @@ try{
  tap('Escape');frames();
  assert.equal(ev("document.querySelector('.ledger-panel').hidden"),true);
  assert.equal(state().phase,'pause','Esc closed the ledger, not the pause screen');
- assert.match(ev("document.getElementById('pauseGames').textContent"),/LEDGER: 2 of 16/);
+ assert.match(ev("document.getElementById('pauseGames').textContent"),new RegExp(`LEDGER: 2 of ${GOALS.length}`));
  cli('click','#resumeBtn');frames();
- console.log('ok  the ledger lists all sixteen goals with two ticked; Esc closes it and leaves the pause screen');
+ console.log(`ok  the ledger lists all ${GOALS.length} goals with two ticked; Esc closes it and leaves the pause screen`);
 
  // Ticks and counts survive a reload.
  cli('wait','800');cli('reload');cli('wait','--fn','!!window.__vibeInspect');
  cli('click','#enterBtn');cli('wait','--fn',"document.body.dataset.phase==='explore'");
  g=games();
  assert.deepEqual(g.ledger,['shake-a-tail','red-handed']);
- assert.deepEqual(g.stats,{fares:0,chasesLost:1,tickets:1});
+ assert.deepEqual(g.stats,{fares:0,chasesLost:1,tickets:1,happenings:0});
  assert.equal(cli('errors').trim(),'');
  console.log('ok  ledger ticks and chase counts survive a reload; no browser errors');
 }finally{try{cli('close');}catch{}}

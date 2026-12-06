@@ -34,8 +34,12 @@ export function normalizeGames(data = {}) {
   const records = Array.isArray(data.records) ? [...new Set(data.records.filter((id) => known.has(id)))] : [];
   const s = data.stats && typeof data.stats === "object" ? data.stats : {};
   const count = (v) => Math.max(0, Math.floor(num(v, 0, 1e7) ?? 0));
-  const stats = { fares: count(s.fares), chasesLost: count(s.chasesLost), tickets: count(s.tickets) };
-  return { runs, fever, records, ledger: normalizeLedger(data.ledger), stats };
+  const stats = { fares: count(s.fares), chasesLost: count(s.chasesLost), tickets: count(s.tickets), happenings: count(s.happenings) };
+  // Tonight's late edition: the scoop you sold the Gazette and the photograph they ran (by its id in the camera roll).
+  const le = data.lateEdition && typeof data.lateEdition === "object" ? data.lateEdition : null;
+  const str = (v, n) => (typeof v === "string" && v.length && v.length <= n ? v : null);
+  const lateEdition = le && str(le.scoop, 24) && str(le.day, 24) ? { scoop: le.scoop, day: le.day, photo: str(le.photo, 40), clock: str(le.clock, 16) || "", quality: Math.max(0, Math.min(1, Number(le.quality) || 0)) } : null;
+  return { runs, fever, records, ledger: normalizeLedger(data.ledger), stats, lateEdition };
 }
 
 /** A finished run. Keeps it if it's your best (splits and ghost too) and pays for any medal tier won for the first

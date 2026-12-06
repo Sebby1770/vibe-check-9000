@@ -4,6 +4,21 @@ All notable changes to VIBE CHECK 9000™ are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [40.0.0] - 2026-12-06
+
+### Street happenings
+
+- **Something always turns up** (`js/happenings.js`, `js/happenings-world.js`). Through the night, one small job at a time appears somewhere in the city, with a pin on the map, a bar at the top of the screen saying what to do next, and a clock. The first comes about forty seconds after you step out, the next a minute or two after each one ends. Each night offers them in its own order, in its own places. No new offers while a Midnight Run, Floor Fever or a chase is on.
+- **Lost dog.** Mrs. Kaplan, Mr. Okafor or Mrs. Delgado is out on the stoop calling for Biscuit, Duchess or Pepper. Go and ask (on foot), then search the dashed circle on the map: she's somewhere in it, and she barks every few seconds from where she is. Find her and she trots after you, a little behind, and catches up if she falls far back; she won't get in a stranger's car or follow you up the stairs, and waits where you left her. Walk her home inside four minutes for $30 (she stays by her owner for a moment, tail going). Too slow and she finds her own way home.
+- **The scoop.** The Gazette's night desk phones a tip: fire engines on 45th Street (smoke pouring out of burning windows), a film star on the Astoria's red carpet (flashbulbs popping), or a piano that fell four floors onto 50th Street. Get there inside three minutes and photograph it with the camera (**C**); if you haven't borrowed one, a copy boy brings you a press camera. Near the scene a viewfinder marks the part of the frame that counts and says whether you've got it (in frame, aim at it, get closer, something's in the way). The Gazette pays $25, up to $40 for a close, centred shot. Cars, railings and stands don't hide it; walls and buildings do.
+- **The late edition.** A scoop you sell leads the Midtown Gazette at the newsstand on 47th Street that night: "LATE EDITION · STOP THE PRESSES", with your photograph in newsprint black and white, the headline and a credit to our own correspondent. It's kept with the save for the night.
+- **Rush delivery.** Sid needs a crate of records at the club's back door in Arcade Passage before his next set. Stop at the pickup in any car (the end of Pier 47 Road, a loading dock on 45th Street, or Park Drive by Belmont Park) and the crate goes on the roof; beat the par time (35–50 s) for $20 plus a dollar a second under par, up to $45. Late still pays $10. Every hard knock costs $5, and three smash the records.
+- **The Night Ledger grows to twenty lines:** Good Dog (walk a lost dog home), Front Page (sell the Gazette a scoop), Special Delivery (Sid's crate inside par) and Odd Jobs (five happenings, all told). The pause screen counts your happenings.
+- **Fixes.** Night Ledger stamps used to sit half off the left edge of the screen (they borrowed the centred card's entrance animation); they slide in where they belong now. One crash is now seen by both the chase and Sid's crate.
+- New sound: `audio.bark`, placed in the street, two woofs (higher and quicker when she's glad); follows Mute.
+- Saves: the `games` section gains `stats.happenings` and `lateEdition`, normalised on load.
+- Tests: `tests/happenings.test.js` (every owner, hiding place and scene on the pavement and clear of walls, a clear shot of each scoop from the street, fair par times on the real routes, the schedule, each job's phases, the dog's follow and walls, framing maths, pay and failures) and `tests/happenings-browser.test.js` (`npm run test:happenings`, muted: all three jobs played through, the viewfinder, the late edition at the newsstand, and a reload).
+
 ## [39.0.0] - 2026-11-15
 
 ### Heat and the Night Ledger
