@@ -242,3 +242,17 @@
     .job-title { font-size: 15px; }
     .job-line { font-size: 13px; }
 }
+
+/* The scoop's viewfinder */
+.viewfinder { position: absolute; inset: 7.5%; pointer-events: none; --vf: #f2c14a; }
+.viewfinder[hidden] { display: none; }
+.viewfinder[data-state="in"] { --vf: #a6d99c; }
+.viewfinder[data-state="blocked"], .viewfinder[data-state="far"] { --vf: rgba(239, 227, 196, 0.6); }
+.viewfinder .corner { position: absolute; width: 34px; height: 34px; border: 0 solid var(--vf); opacity: 0.85; }
+.viewfinder .tl { left: 0; top: 0; border-left-width: 3px; border-top-width: 3px; }
+.viewfinder .tr { right: 0; top: 0; border-right-width: 3px; border-top-width: 3px; }
+.viewfinder .bl { left: 0; bottom: 0; border-left-width: 3px; border-bottom-width: 3px; }
+.viewfinder .br { right: 0; bottom: 0; border-right-width: 3px; border-bottom-width: 3px; }
+.finder-label { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 4px 10px; background: rgba(10, 9, 8, 0.72); color: var(--vf); font-weight: 700; font-size: 13px; letter-spacing: 0.12em; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) { .viewfinder[data-state="in"] .corner { animation: finder-in 0.9s ease-in-out infinite alternate; } }
+@keyframes finder-in { from { opacity: 0.6; } to { opacity: 1; } }

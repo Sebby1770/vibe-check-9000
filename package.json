@@ -19,6 +19,7 @@
     "test:map": "AGENT_BROWSER_ARGS=--mute-audio node tests/map-browser.test.js",
     "test:taxi": "AGENT_BROWSER_ARGS=--mute-audio node tests/taxi-browser.test.js",
     "test:games": "AGENT_BROWSER_ARGS=--mute-audio node tests/games-browser.test.js",
-    "test:heat": "AGENT_BROWSER_ARGS=--mute-audio node tests/heat-browser.test.js"
+    "test:heat": "AGENT_BROWSER_ARGS=--mute-audio node tests/heat-browser.test.js",
+    "test:happenings": "AGENT_BROWSER_ARGS=--mute-audio node tests/happenings-browser.test.js"
   }
 }

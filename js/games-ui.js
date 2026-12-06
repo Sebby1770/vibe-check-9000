@@ -26,6 +26,12 @@ export function createGamesUI() {
   heatMeter.append(heatFill);
   heat.append(heatTitle, heatDist, heatMeter);
   heat.hidden = true;
+  // The scoop's viewfinder: corners at the edge of what counts as "in the picture" (85% of the frame), and a label.
+  const finder = el("div", "viewfinder"), finderLabel = el("span", "finder-label");
+  for (const c of ["tl", "tr", "bl", "br"]) finder.append(el("i", `corner ${c}`));
+  finder.append(finderLabel);
+  finder.hidden = true;
+  let shownFinder = "";
   // A street happening: what it is, what to do next, and the clock.
   const job = el("div", "job-bar"), jobTitle = el("strong", "job-title"), jobLeft = el("span", "job-left"), jobLine = el("span", "job-line");
   job.append(jobTitle, jobLeft, jobLine);
@@ -33,7 +39,7 @@ export function createGamesUI() {
   // Night Ledger ticks: small stamps in the corner that stack and fade, so they never cover the toast line.
   const stamps = el("div", "ledger-stamps");
   stamps.setAttribute("aria-live", "polite");
-  root.append(bar, heat, job, count, card, stamps);
+  root.append(finder, bar, heat, job, count, card, stamps);
   let shownJob = "";
   // The Night Ledger: a list over the pause screen.
   const ledger = el("section", "ledger-panel");
@@ -113,6 +119,16 @@ export function createGamesUI() {
       heatFill.style.width = `${Math.round(Math.max(0, Math.min(1, shake)) * 100)}%`;
     },
     heatEnd() { heat.hidden = true; },
+    /** The scoop's viewfinder: {state: "in" | "aim" | "blocked" | "far", text}, or null to hide it. */
+    viewfinder(info) {
+      const key = info ? `${info.state}|${info.text}` : "";
+      if (key === shownFinder) return;
+      shownFinder = key;
+      finder.hidden = !info;
+      if (!info) return;
+      finder.dataset.state = info.state;
+      finderLabel.textContent = info.text;
+    },
     /** A happening's bar: {title, line, left} (happenings.js jobLine), or null to hide it. */
     job(info) {
       if (!info) { job.hidden = true; shownJob = ""; return; }

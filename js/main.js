@@ -36,7 +36,7 @@ import { recordRun, recordFever, collectRecord, tickGoal, bump, RECORD_PAY, COLL
 import { GOALS } from "./ledger.js";
 import { drawsHeat, createChase, stepChase, FINE, LOSE_RANGE, LOSE_TIME } from "./heat.js";
 import { buildCruiser } from "./heat-world.js";
-import { createHappenings, stepHappenings, shootScoop, offerNow, frameSubject, jobTarget, jobPins, jobLine, ownerOf, scoopOf, rushOf, KIND_NAME } from "./happenings.js";
+import { createHappenings, stepHappenings, shootScoop, offerNow, frameSubject, jobTarget, jobPins, jobLine, ownerOf, scoopOf, rushOf, KIND_NAME, SCOOPS } from "./happenings.js";
 import { buildHappeningsWorld } from "./happenings-world.js";
 import { resolveMovement } from "./collision.js";
 import { createGamesUI } from "./games-ui.js";
@@ -1121,7 +1121,7 @@ async function boot() {
     }
 
     // Street happenings (happenings.js): a lost dog, the Gazette's scoop, Sid's rush crate. One at a time.
-    let happen = createHappenings(dayHash(today)), routeBeforeJob = null, barkIn = 1.5;
+    let happen = createHappenings(dayHash(today)), routeBeforeJob = null, barkIn = 1.5, finder = null, finderIn = 0;
     const happenWorld = buildHappeningsWorld(world.scene, world.colliders), _hd = new Vector3();
     const dogCollide = (p, prev) => resolveMovement({ x: p.x, y: 0.5, z: p.z }, { x: prev.x, y: 0.5, z: prev.z }, world.colliders);
     /** Points the wayfinder at the job (or gives the route back when target is null). */
@@ -1131,6 +1131,13 @@ async function boot() {
         destination = { id: "job", name: target.name, x: target.x, z: target.z, y: 0 };
     }
     const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    /** Hands tonight's late edition (if you sold the Gazette a scoop tonight) to the paper at the newsstand. */
+    function refreshLateEdition() {
+        const le = commerce.games.lateEdition, s = le && le.day === today ? SCOOPS.find((q) => q.id === le.scoop) : null;
+        const photo = s && le.photo ? commerce.expansion.photos.find((p) => p.id === le.photo) : null;
+        hud.run.lateEdition = s ? { headline: s.title, image: photo?.image || "", caption: `${s.line} Photograph by our own correspondent${le.clock ? `, ${le.clock}` : ""}.` } : null;
+    }
+    refreshLateEdition();
     function happeningEvent(ev) {
         const job = ev.job, o = job?.kind === "dog" ? ownerOf(job) : null;
         if (ev.type === "offer") {
@@ -1180,7 +1187,9 @@ async function boot() {
                 const words = ev.quality > 0.8 ? "Sharp, close and dead centre." : ev.quality > 0.5 ? "A good clear shot." : "Grainy, but it's the only one they've got.";
                 gamesUI.card({ kicker: "THE GAZETTE · LATE EDITION", title: "FRONT PAGE", color: "#a6d99c", ms: 7000, lines: [
                     { text: `${scoopOf(job).title}. ${words}`, cls: "strong" }, `+$${ev.reward} for the photograph`,
+                    { text: "It leads the late edition: read it at the Gazette rack on 47th Street.", cls: "foot" },
                 ] });
+                refreshLateEdition();
                 goal("front-page");
             } else {
                 const under = ev.time <= ev.par;
@@ -1215,12 +1224,22 @@ async function boot() {
             happen = r.state;
             for (const ev of r.events) happeningEvent(ev);
             const job = happen.job;
+            // The scoop's viewfinder: within 70 m of the scene, a live read of how a photograph would frame it.
+            if (job?.kind === "scoop" && commerce.expansion.camera) {
+                const s = scoopOf(job), eye = world.camera.position, d = Math.hypot(s.aim.x - eye.x, s.aim.z - eye.z);
+                if (d < 70) {
+                    if ((finderIn -= dt) <= 0) { finderIn = 0.2; finder = scoopFrame(s); }
+                    const f = finder?.frame;
+                    gamesUI.viewfinder(finder?.blocked ? { state: "blocked", text: "SOMETHING'S IN THE WAY" } : f?.dist > 45 ? { state: "far", text: `GET CLOSER · ${Math.round(f.dist)} M` } : f?.inFrame ? { state: "in", text: `IN FRAME · PRESS C · ${Math.round(f.dist)} M` } : { state: "aim", text: "AIM AT THE SCENE" });
+                } else gamesUI.viewfinder(null);
+            } else gamesUI.viewfinder(null);
             // A lost dog barks every few seconds, from wherever she is.
             if (job?.kind === "dog" && job.phase === "live" && !job.dog.with && (barkIn -= dt) <= 0) { barkIn = 3.2 + Math.random() * 1.4; audio.bark(job.dog); }
         }
         happenWorld.update(dt, t, happen.job, { car: driving.active ? driving.car : null, reduced: hud.reducedFx });
         happenPins = jobPins(happen.job);
         gamesUI.job(explore ? jobLine(happen.job) : null);
+        if (!explore) gamesUI.viewfinder(null);
     }
     /** How the camera frames the scoop right now: {frame, blocked, walls} (walls: what's in the way). */
     function scoopFrame(s) {
@@ -1231,13 +1250,14 @@ async function boot() {
         const blocked = walls.length > 0;
         return { blocked, walls, frame: frameSubject({ x: eye.x, y: eye.y, z: eye.z, forward: { x: _hd.x, y: _hd.y, z: _hd.z }, fov: world.camera.fov, aspect: world.camera.aspect }, s.aim, { blocked }) };
     }
-    /** A photograph was just taken: if the scoop's on and it's in the picture, the Gazette pays. */
-    function scoopPhoto() {
+    /** A photograph was just taken: if the scoop's on and it's in the picture, the Gazette pays (and runs it). */
+    function scoopPhoto(photo) {
         const job = happen.job;
         if (job?.kind !== "scoop") return;
         const { frame, blocked } = scoopFrame(scoopOf(job));
         const r = shootScoop(happen, frame);
         happen = r.state;
+        if (r.events.length) commerce = { ...commerce, games: { ...commerce.games, lateEdition: { scoop: job.id, day: today, photo: photo?.id || null, clock: clock.clock, quality: frame.quality } } };
         if (!r.events.length) hud.toast(blocked ? "SOMETHING'S IN THE WAY · THE GAZETTE NEEDS THE SCENE ITSELF" : frame.dist > 45 ? "TOO FAR OFF · GET CLOSER" : "NOT IN THE PICTURE · AIM AT THE SCENE", "#f2c14a");
         for (const ev of r.events) happeningEvent(ev);
     }
@@ -1572,6 +1592,7 @@ async function boot() {
                 chase:chase&&{why:chase.why,phase:chase.phase,cop:chase.cop,far:chase.far,shown:cruiser.car.visible},ledger:g.ledger,stats:g.stats};},
             startHeat(why="speeding"){if(driving.active&&!chase)startChase(why);return !!chase;},
             happenings(){const j=happen.job;return {job:j&&{kind:j.kind,id:j.id,phase:j.phase,t:j.t,dog:j.dog,knocks:j.knocks},n:happen.n,wait:happen.wait,done:happen.done,line:jobLine(j),bar:!gamesUI.root.querySelector('.job-bar').hidden,barText:gamesUI.root.querySelector('.job-bar').textContent,dest:destination?.id==="job"?destination.name:null,pins:happenPins.map(p=>p.kind),roof:!!driving.car?.children.some(c=>c.userData?.crate),camera:!!commerce.expansion.camera};},
+            lateEdition(){return {run:hud.run.lateEdition&&{...hud.run.lateEdition,image:!!hud.run.lateEdition.image},saved:commerce.games.lateEdition,finder:gamesUI.root.querySelector('.viewfinder').hidden?null:gamesUI.root.querySelector('.viewfinder').dataset.state};},
             scoopCheck(){const j=happen.job;if(j?.kind!=="scoop")return null;const c=scoopFrame(scoopOf(j));return {frame:c.frame,blocked:c.blocked,walls:c.walls.map(w=>({...w})),eye:{...world.camera.position}};},
             offerHappening(kind,place=null){const r=offerNow(happen,kind,place);happen=r.state;r.events.forEach(happeningEvent);return {kind:happen.job.kind,id:happen.job.id};},
             skid(){return {skid:driving.skid,marks:driving.skids.count,speed:driving.speed};},
@@ -1815,7 +1836,7 @@ async function boot() {
             try {
                 const photo={id:String(Date.now()),image:world.captureFrame(framePhoto),title:zoneLabel(zone),clock:clock.clock};
                 const result=addPhoto(commerce.expansion,photo,zone);applyExpansion(result);audio.playShopSound("ticket");hud.toast(result.message,"#bdd3b2");
-                scoopPhoto();
+                scoopPhoto(photo);
             } catch {hud.toast("That frame didn’t develop. Try another photograph.");}
         }
     });

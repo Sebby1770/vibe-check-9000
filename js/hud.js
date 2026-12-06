@@ -168,6 +168,17 @@ export function createHud(hooks) {
         $("paperDate").textContent = g.date;
         $("paperHeadline").textContent = g.headline;
         $("paperLede").textContent = g.lede;
+        // A scoop you sold tonight leads the paper, with your photograph.
+        const late = run.lateEdition, fig = $("paperLate");
+        if (fig) {
+            fig.hidden = !late;
+            if (late) {
+                $("paperLateImg").hidden = !late.image;
+                if (late.image) $("paperLateImg").src = late.image;
+                $("paperLateHead").textContent = late.headline;
+                $("paperLateCap").textContent = late.caption;
+            }
+        }
         $("paperCols").innerHTML = (g.columns || []).map((c) => `<p>${c}</p>`).join("");
         if (run.classifieds?.length) {
             $("paperCols").innerHTML += `<p class="paper-ad">${run.classifieds.map((line) => line).join("<br>")}</p>`;
