@@ -93,6 +93,11 @@ assert.ok(gap > 1 && gap < 3, `she trots ${gap.toFixed(1)} m behind`);
 r = run(r.state, 2, () => ({ player: { x: px, z: dog0.z, floorY: 0, driving: true } }));
 assert.deepEqual(r.events.map((e) => e.type), ["wait"]);
 assert.match(jobLine(r.state.job).line, /waiting where you left her/);
+{
+  const w = r.state.job.dog, t = jobTarget(r.state.job), pins = jobPins(r.state.job);
+  assert.deepEqual([t.x, t.z, t.name], [w.x, w.z, "Biscuit (waiting)"], "the wayfinder points at her where she waits");
+  assert.deepEqual([pins[0].kind, pins[0].x, pins[0].z], ["job", w.x, w.z], "and so does the map, not the old search circle");
+}
 const left = r.state.job.dog;
 r = run(r.state, 2, () => ({ player: { x: left.x + 1, z: left.z, floorY: 0 } }));
 assert.deepEqual(r.events.map((e) => e.type), ["rejoin"]);

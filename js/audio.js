@@ -1011,7 +1011,7 @@ export function createAudio() {
             out.gain.value = 0.9;
             out.connect(pan);
             pan.connect(trafficLp);
-            place(pan, at.x, 0.5, at.z);
+            if (pan.positionX) { pan.positionX.value = at.x; pan.positionY.value = 0.5; pan.positionZ.value = at.z; } else pan.setPosition(at.x, 0.5, at.z);
             const t0 = ctx.currentTime + 0.02;
             for (let i = 0; i < 2; i++) {
                 const t = t0 + i * (glad ? 0.17 : 0.24), f = (glad ? 560 : 430) * (1 + i * 0.06);

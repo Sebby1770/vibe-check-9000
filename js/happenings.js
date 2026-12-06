@@ -77,6 +77,7 @@ export function jobTarget(job) {
   if (job.kind === "dog") {
     const o = ownerOf(job);
     if (job.phase === "offer" || job.dog.with) return { x: o.x, z: o.z, name: job.phase === "offer" ? `${o.owner} · ${o.where}` : `${o.dog} home to ${o.owner}` };
+    if (job.dog.waiting) return { x: job.dog.x, z: job.dog.z, name: `${o.dog} (waiting)` };
     return { x: job.zone.x, z: job.zone.z, name: `Search for ${o.dog}` };
   }
   if (job.kind === "scoop") { const s = scoopOf(job); return { x: s.x, z: s.z, name: `The scoop · ${s.where}` }; }
@@ -101,7 +102,7 @@ export function jobLine(job) {
   const left = clockText(job.limit - job.t);
   if (job.kind === "dog") {
     const o = ownerOf(job);
-    if (job.phase === "offer") return { title: `${KIND_NAME.dog} · ${o.dog.toUpperCase()}`, line: `${o.owner} is calling for ${o.dog} on ${o.where}. Go and ask.`, left };
+    if (job.phase === "offer") return { title: `${KIND_NAME.dog} · ${o.dog.toUpperCase()}`, line: `${o.owner} is calling for ${o.dog} on ${o.where}. Go and ask her, on foot.`, left };
     if (job.dog.with) return { title: `${KIND_NAME.dog} · ${o.dog.toUpperCase()}`, line: `${o.dog} is with you. Walk her home to ${o.owner}.`, left };
     if (job.dog.waiting) return { title: `${KIND_NAME.dog} · ${o.dog.toUpperCase()}`, line: `${o.dog} is waiting where you left her. Come back for her on foot.`, left };
     return { title: `${KIND_NAME.dog} · ${o.dog.toUpperCase()}`, line: `Search the circle on the map. Listen for barking.`, left };

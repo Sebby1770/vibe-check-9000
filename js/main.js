@@ -1126,6 +1126,12 @@ async function boot() {
     const dogCollide = (p, prev) => resolveMovement({ x: p.x, y: 0.5, z: p.z }, { x: prev.x, y: 0.5, z: prev.z }, world.colliders);
     /** Points the wayfinder at the job (or gives the route back when target is null). */
     function jobRoute(target) {
+        if (run) {
+            // A Midnight Run holds the wayfinder (gate to gate); the job's route waits behind it, in routeBeforeRun.
+            if (target) { if (routeBeforeRun?.id !== "job") routeBeforeJob = routeBeforeRun; routeBeforeRun = { id: "job", name: target.name, x: target.x, z: target.z, y: 0 }; }
+            else if (routeBeforeRun?.id === "job") { routeBeforeRun = routeBeforeJob; routeBeforeJob = null; }
+            return;
+        }
         if (!target) { if (destination?.id === "job") destination = routeBeforeJob; routeBeforeJob = null; return; }
         if (destination?.id !== "job") routeBeforeJob = destination;
         destination = { id: "job", name: target.name, x: target.x, z: target.z, y: 0 };
@@ -1144,7 +1150,7 @@ async function boot() {
             audio.chime([1318.5, 1046.5, 1318.5, 1046.5], { gap: 0.07, dur: 0.12, level: 0.05, type: "triangle" });
             if (job.kind === "dog") {
                 gamesUI.card({ kicker: "STREET HAPPENING · LOST DOG", title: `${o.dog.toUpperCase()}'S SLIPPED HER LEAD`, color: "#f2a541", ms: 7000, lines: [
-                    { text: `${o.owner} is calling for her on ${o.where}.`, cls: "strong" }, "Go and ask; the way is marked.",
+                    { text: `${o.owner} is calling for her on ${o.where}.`, cls: "strong" }, "Go and ask her, on foot; the way is marked.",
                 ] });
             } else if (job.kind === "scoop") {
                 const s = scoopOf(job), lines = [{ text: s.line, cls: "strong" }, "Photograph it before the other papers get there (C). Three minutes."];
@@ -1168,7 +1174,7 @@ async function boot() {
             jobRoute(jobTarget({ ...job, dog: { ...job.dog, with: true } }));
         } else if (ev.type === "wait") {
             hud.toast(ev.why === "car" ? `${o.dog.toUpperCase()} WON'T GET IN A STRANGER'S CAR · SHE'LL WAIT HERE` : `${o.dog.toUpperCase()} WAITS AT THE BOTTOM OF THE STAIRS`, "#f2c14a");
-            jobRoute({ x: job.dog.x, z: job.dog.z, name: `${o.dog} (waiting)` });
+            jobRoute(jobTarget(job));
         } else if (ev.type === "knock") {
             hud.toast(`THE CRATE TOOK A KNOCK · ${ev.knocks} OF 3`, "#ff8a7a");
         } else if (ev.type === "done") {
@@ -1440,6 +1446,7 @@ async function boot() {
             hud.toast("JUKEBOX — a nickel well spent", "#e0b25a");
             note({ flags: { jazz: true } });
         } else if (action === "paper") {
+            refreshLateEdition();
             hud.openPaper();
             note({ flags: { paper: true } });
         } else if (action === "phone") {
