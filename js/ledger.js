@@ -1,4 +1,4 @@
-/* The Night Ledger: twenty things to do in the city, from your first fare to seeing the dawn. Each is ticked
+/* The Night Ledger: twenty-two things to do in the city, from your first fare to seeing the dawn. Each is ticked
    once and pays $10 the first time; the pause screen lists them all. Pure: games.js keeps the ticks with the save,
    main.js notices when you've done one. */
 
@@ -25,6 +25,8 @@ export const GOALS = [
   { id: "front-page", name: "Front Page", hint: "Sell the Gazette a scoop photograph (C)." },
   { id: "special-delivery", name: "Special Delivery", hint: "Get Sid's crate to the club inside par." },
   { id: "odd-jobs", name: "Odd Jobs", hint: "Finish five street happenings, all told." },
+  { id: "tour-guide", name: "Tour Guide", hint: "Walk lost visitors to their landmark." },
+  { id: "collared", name: "Collared", hint: "Run down a pickpocket on foot." },
 ];
 
 const KNOWN = new Set(GOALS.map((g) => g.id));

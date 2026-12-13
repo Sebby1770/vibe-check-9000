@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync} from 'node:fs';
-import {DOG_PAY, OWNERS, DROP} from '../js/happenings.js';
+import {DOG_PAY, OWNERS, DROP, TOURISTS, LANDMARKS, THIEF_PAY, TOURIST_PAY} from '../js/happenings.js';
 import {GOAL_PAY} from '../js/ledger.js';
 const url=process.env.VIBE_TEST_URL||'http://127.0.0.1:8000',session=process.env.VIBE_TEST_SESSION||'happenings-40',out='/tmp/vibe-happenings';mkdirSync(out,{recursive:true});
 const cli=(...args)=>execFileSync('npx',['--yes','agent-browser@0.37.1','--session',session,...args],{encoding:'utf8',timeout:120000,maxBuffer:64*1024*1024});
@@ -57,8 +57,9 @@ try{
  ev('__vibeInspect.look(27.6,1.6,15.8);true');frames(2);
  tap('c');frames(8);
  h=hap();assert.equal(h.job,null,'sold');
- g=games();const scoopPay=wallet()-w0-GOAL_PAY;
+ g=games();const scoopPay=wallet()-w0-GOAL_PAY-5; // $5 more: on a roll after the dog
  assert.ok(scoopPay>=25&&scoopPay<=40,`$${scoopPay} for the photograph`);
+ assert.ok(g.card.includes(`+$${scoopPay} for the photograph`),"the card shows the photograph's pay; the roll bonus has its own toast");
  assert.match(g.card,/FRONT PAGE.*A FILM STAR AT THE ASTORIA.*read it at the Gazette rack/);
  assert.ok(g.ledger.includes('front-page'));
  const le=ev('__vibeInspect.lateEdition()');
@@ -91,13 +92,61 @@ try{
  assert.ok(wallet()-w0>=20+GOAL_PAY,'paid for the crate and the ledger line');
  console.log('ok  rush delivery: loaded at the dock, on the roof, delivered inside par; Special Delivery');
 
+ // --- Lost tourists: ask them, and they walk your footsteps to their landmark.
+ ev("window.dispatchEvent(new KeyboardEvent('keydown',{key:'f'}));window.dispatchEvent(new KeyboardEvent('keyup',{key:'f'}));true");frames();
+ assert.equal(ev('__vibeInspect.drive().active'),false,'back on foot');
+ const hen=TOURISTS[0];
+ w0=wallet();
+ ev("__vibeInspect.offerHappening('tourists','hendersons')");frames();
+ h=hap();
+ assert.equal(h.job.kind,'tourists');assert.match(h.barText,/LOST TOURISTS · THE HENDERSONS.*from Dayton, Ohio/);
+ assert.match(games().card,/THE HENDERSONS, FROM DAYTON, OHIO/);
+ place(hen.x+1,hen.z,hen.x,hen.z);
+ h=hap();assert.equal(h.job.phase,'live','asked them');
+ const land=LANDMARKS.find(l=>l.id===h.job.to);
+ assert.equal(h.dest,`${land.name} with The Hendersons`);
+ // Walk a few metres at walking pace: they follow, a pace behind.
+ const trail=ev(`(async()=>{const f=()=>new Promise(r=>requestAnimationFrame(r));for(let k=0;k<70;k++){__vibeInspect.place(${hen.x+1}+k*0.1,${hen.z},${hen.x+30},${hen.z});await f();await f();}for(let i=0;i<40;i++)await f();const h=__vibeInspect.happenings(),p=__vibeInspect.snapshot().position,g=h.job.group;return {lead:Math.hypot(g[0].x-p.x,g[0].z-p.z),pair:Math.hypot(g[1].x-g[0].x,g[1].z-g[0].z),moved:g[0].x-${hen.x}}})()`);
+ assert.ok(trail.lead>1&&trail.lead<2.6,`they stop ${trail.lead.toFixed(1)} m behind you`);
+ assert.ok(trail.pair>0.6&&trail.pair<1.8,'one behind the other');
+ assert.ok(trail.moved>4,'and came along');
+ cli('screenshot',out+'/tourists.png');
+ // Then the walk itself (straight there, at their pace): they arrive with you.
+ const arrived=ev(`(async()=>{const f=()=>new Promise(r=>requestAnimationFrame(r));window.__walk=null;(async()=>{let p=__vibeInspect.snapshot().position;const L={x:${land.x},z:${land.z}};let last=performance.now();while(__vibeInspect.happenings().job){const now=performance.now(),dt=Math.min(0.05,(now-last)/1000);last=now;const d=Math.hypot(L.x-p.x,L.z-p.z);if(d>0.5){p={x:p.x+(L.x-p.x)/d*2.6*dt,z:p.z+(L.z-p.z)/d*2.6*dt};}__vibeInspect.place(p.x,p.z,L.x,L.z);await f();if(performance.now()-last>200000)break;}window.__walk=true;})();return true})()`);
+ assert.ok(arrived);
+ cli('wait','--fn','window.__walk===true','--timeout','240000');
+ g=games();
+ assert.match(g.card,/LOST TOURISTS · FOUND THEIR WAY/);
+ assert.ok(g.ledger.includes('tour-guide'));
+ assert.ok(wallet()-w0>=TOURIST_PAY+GOAL_PAY,'paid by the Hendersons, and Tour Guide');
+ console.log(`ok  lost tourists: they walk your footsteps a pace behind, all the way to ${land.name}; Tour Guide`);
+
+ // --- Stop, thief: he strikes on your street, runs for it, and is collared on foot.
+ place(-20,26,10,26);
+ w0=wallet();
+ ev("__vibeInspect.offerHappening('thief')");frames(4);
+ h=hap();
+ assert.equal(h.job.kind,'thief');assert.match(h.barText,/STOP, THIEF!/);assert.equal(h.dest,'The thief');assert.deepEqual(h.pins,['job']);
+ const startGap=h.job.gap;
+ assert.ok(startGap>15&&startGap<40,`he's ${Math.round(startGap)} m up the street`);
+ const collared=ev(`(async()=>{const f=()=>new Promise(r=>requestAnimationFrame(r));window.__chase=null;(async()=>{let last=performance.now();while(__vibeInspect.happenings().job){const now=performance.now(),dt=Math.min(0.05,(now-last)/1000);last=now;const t=__vibeInspect.happenings().job.thief,p=__vibeInspect.snapshot().position,d=Math.hypot(t.x-p.x,t.z-p.z),k=Math.min(d,5.8*dt);__vibeInspect.place(p.x+(t.x-p.x)/d*k,p.z+(t.z-p.z)/d*k,t.x,t.z);await f();}window.__chase=true;})();return true})()`);
+ assert.ok(collared);
+ cli('wait','--fn','window.__chase===true','--timeout','120000');
+ g=games();
+ assert.match(g.card,/STOP, THIEF! · COLLARED.*GOT HIM/);
+ assert.ok(g.ledger.includes('collared'));
+ assert.ok(wallet()-w0>=THIEF_PAY+GOAL_PAY,'the reward, and Collared');
+ assert.ok(hap().streak>=2,'on a roll');
+ console.log(`ok  stop, thief: he snatches ${Math.round(startGap)} m up your street, you sprint him down; Collared, and on a roll ×${hap().streak}`);
+
  // --- Everything kept: ledger lines, the count, and tonight's late edition.
  cli('wait','800');cli('reload');cli('wait','--fn','!!window.__vibeInspect');
  cli('click','#enterBtn');cli('wait','--fn',"document.body.dataset.phase==='explore'");
  g=games();
- for(const id of ['good-dog','front-page','special-delivery'])assert.ok(g.ledger.includes(id),`${id} kept`);
- assert.equal(g.stats.happenings,3);
+ for(const id of ['good-dog','front-page','special-delivery','tour-guide','collared'])assert.ok(g.ledger.includes(id),`${id} kept`);
+ assert.equal(g.stats.happenings,5);
+ assert.ok(g.ledger.includes('odd-jobs'),'five happenings: Odd Jobs');
  assert.equal(ev('__vibeInspect.lateEdition().run?.headline'),'A FILM STAR AT THE ASTORIA','the late edition survives a reload');
  assert.equal(cli('errors').trim(),'');
- console.log('ok  ledger lines, the happenings count and the late edition survive a reload; no browser errors');
+ console.log('ok  ledger lines (Odd Jobs at five), the happenings count and the late edition survive a reload; no browser errors');
 }finally{try{cli('close');}catch{}}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   OWNERS, SCOOPS, RUSHES, DROP, KINDS, FIRST_WAIT, OFFER_TIME, SCOOP_TIME, DOG_TIME, DOG_PAY, KNOCK, SMASH, SHOT_RANGE,
   createHappenings, stepHappenings, offerNow, makeJob, jobTarget, jobPins, jobLine, stepDog, frameSubject, scoopPay, rushPay, shootScoop,
+  TOURISTS, LANDMARKS, TOURIST_PAY, TOURIST_TIP, LAG_FAIL, LAG_TIME, THIEF_PAY, THIEF_ESCAPE, THIEF_ESCAPE_TIME, COLLAR, streakBonus, fleePath, thiefStart,
 } from "../js/happenings.js";
 import { buildColliders, isOutside } from "../js/zones.js";
 import { blockedSegment } from "../js/interactions.js";
@@ -63,8 +64,19 @@ r = run(r.state, Math.round((OFFER_TIME + SCOOP_TIME) * 30) + 10, () => idle);
 assert.equal(r.events.filter((e) => e.type === "expire" || e.type === "fail")[0].kind, h.order[0]);
 const kinds = [];
 let s2 = createHappenings(99);
-for (let i = 0; i < 3; i++) { s2 = { ...s2, wait: 0 }; const rr = stepHappenings(s2, { dt: 0.1, ...idle }); kinds.push(rr.state.job.kind); s2 = { ...rr.state, job: null, n: rr.state.n + 1 }; }
-assert.deepEqual([...kinds].sort(), [...KINDS].sort(), "three offers, one of each");
+for (let i = 0; i < KINDS.length; i++) { s2 = { ...s2, wait: 0 }; const rr = stepHappenings(s2, { dt: 0.1, ...idle }); kinds.push(rr.state.job.kind); s2 = { ...rr.state, job: null, n: rr.state.n + 1 }; }
+assert.deepEqual([...kinds].sort(), [...KINDS].sort(), `${KINDS.length} offers, one of each`);
+// The thief only strikes when you're out on the street on foot; otherwise the next kind comes instead.
+{
+  let st = createHappenings(99);
+  st = { ...st, wait: 0, n: st.order.indexOf("thief") };
+  const inCar = stepHappenings(st, { dt: 0.1, player: { x: 0, z: 22.8, floorY: 0, driving: true } });
+  assert.notEqual(inCar.state.job.kind, "thief", "not while you're driving");
+  const indoors = stepHappenings(st, { dt: 0.1, player: { x: 0, z: 0, floorY: 0, outdoors: false } });
+  assert.notEqual(indoors.state.job.kind, "thief", "not while you're inside");
+  const street = stepHappenings(st, { dt: 0.1, player: { x: 0, z: 22.8, floorY: 0, outdoors: true } });
+  assert.equal(street.state.job.kind, "thief");
+}
 
 // --- Lost dog: ask the owner, find the dog, walk her home.
 const kap = OWNERS[0];
@@ -181,4 +193,122 @@ r = run(r.state, Math.round(pier.par * 2 * 30) + 5, () => ({ player: { x: 200, z
 assert.equal(r.events.at(-1).type, "fail");
 assert.ok(makeJob(createHappenings(3), "rush").id);
 
-console.log(`happenings: ${OWNERS.length} lost dogs with ${OWNERS.reduce((n, o) => n + o.hides.length, 0)} hiding places, ${SCOOPS.length} scoops with a clear shot, ${RUSHES.length} rush deliveries with fair par times; schedule, follow, framing, pay and failure`);
+// --- Lost tourists: the visitors and their landmarks stand on the pavement, a fair walk apart.
+for (const l of LANDMARKS) assert.ok(pavement(l.x, l.z), `${l.name} at ${l.x},${l.z} is out in the open`);
+for (const v of TOURISTS) {
+  assert.ok(pavement(v.x, v.z), `${v.who} stand on the pavement at ${v.x},${v.z}`);
+  for (const id of v.to) {
+    const l = LANDMARKS.find((q) => q.id === id), len = routeLength(v.x, v.z, l.x, l.z);
+    assert.ok(len > 100 && len < 360, `${v.who} to ${l.name}: ${len.toFixed(0)} m by the streets`);
+  }
+}
+// Ask them, then walk them there: they follow your footsteps, a little behind.
+const hen = TOURISTS[0];
+h = offerNow(createHappenings(5), "tourists", "hendersons").state;
+assert.equal(jobTarget(h.job).x, hen.x);
+assert.match(jobLine(h.job).line, /The Hendersons, from Dayton, Ohio, are lost on 47th Street/);
+r = run(h, 2, () => ({ player: { x: hen.x + 1, z: hen.z, floorY: 0, driving: true } }));
+assert.equal(r.state.job.phase, "offer", "you ask them on foot");
+r = run(r.state, 2, () => ({ player: { x: hen.x + 1, z: hen.z, floorY: 0 } }));
+assert.deepEqual(r.events.map((e) => e.type), ["start"]);
+const dest = LANDMARKS.find((l) => l.id === r.state.job.to);
+assert.equal(jobTarget(r.state.job).name, `${dest.name} with The Hendersons`);
+// An L-shaped walk (east 20 m, then 20 m up): the visitors take the corner too, never cutting it.
+const path = (k) => (k <= 20 ? [hen.x + 1 + k, hen.z] : [hen.x + 21, hen.z + (k - 20)]);
+let cut = 0, k = 0, at = path(0);
+r = run(r.state, 520, () => { k = Math.min(40, k + 2.6 / 30); at = path(k); return { player: { x: at[0], z: at[1], floorY: 0 } }; });
+for (const f of r.state.job.group) if (f.x > hen.x + 2 && f.x < hen.x + 20 && f.z > hen.z + 1) cut++;
+const lead = r.state.job.group[0], [ex, ez] = at;
+assert.equal(cut, 0, "they walk round the corner you walked");
+assert.ok(Math.hypot(lead.x - ex, lead.z - ez) < 2.5 && Math.hypot(lead.x - ex, lead.z - ez) > 1.2, "and stop a pace behind you");
+assert.ok(Math.hypot(r.state.job.group[1].x - lead.x, r.state.job.group[1].z - lead.z) > 0.8, "the second a pace behind the first");
+// Walk off at a sprint and they fall behind: a warning, then they give up on you.
+let sx = ex;
+r = run(r.state, 150, () => { sx += 5.8 / 30; return { player: { x: sx, z: ez, floorY: 0 } }; });
+assert.ok(r.events.some((e) => e.type === "lag"), "wait up!");
+assert.match(jobLine(r.state.job).line, /Wait up!/);
+const gone = run(r.state, Math.round((LAG_TIME + 12) * 30), () => { sx += 5.8 / 30; return { player: { x: sx, z: ez, floorY: 0 } }; });
+assert.equal(gone.events.at(-1).type, "fail");
+assert.equal(gone.events.at(-1).why, "lost");
+// Into a car: they wait (no failing while you're gone); back on foot beside them, they come along again.
+let c = run(r.state, 2, () => ({ player: { x: sx, z: ez, floorY: 0, driving: true } }));
+assert.deepEqual(c.events.map((e) => e.type), ["wait"]);
+c = run(c.state, 30 * 30, () => ({ player: { x: sx + 300, z: ez, floorY: 0, driving: true } }));
+assert.equal(c.state.job.kind, "tourists", "they wait patiently while you drive about");
+const wl = c.state.job.group[0];
+c = run(c.state, 2, () => ({ player: { x: wl.x + 2, z: wl.z, floorY: 0 } }));
+assert.deepEqual(c.events.map((e) => e.type), ["rejoin"]);
+// Straight to the landmark (teleport-walk) and they arrive with you: paid with a tip for being quick.
+{
+  let t2 = offerNow(createHappenings(5), "tourists", "hendersons").state;
+  t2 = run(t2, 1, () => ({ player: { x: hen.x, z: hen.z + 1, floorY: 0 } })).state;
+  const l = LANDMARKS.find((q) => q.id === t2.job.to), done = [];
+  let wx = hen.x, wz = hen.z + 1;
+  for (let i = 0; i < 30 * 400 && t2.job; i++) {
+    const d = Math.hypot(l.x - wx, l.z - wz);
+    if (d > 1) { wx += ((l.x - wx) / d) * (2.8 / 30); wz += ((l.z - wz) / d) * (2.8 / 30); }
+    const rr = stepHappenings(t2, { dt: 1 / 30, player: { x: wx, z: wz, floorY: 0 } });
+    t2 = rr.state; done.push(...rr.events);
+  }
+  const ev = done.find((e) => e.type === "done");
+  assert.ok(ev, "they got there");
+  assert.equal(ev.reward, TOURIST_PAY + ev.tip);
+  assert.ok(ev.tip === TOURIST_TIP, `a $${ev.tip} tip for walking them straight there`);
+}
+
+// --- Stop, thief: he runs the streets away from you, tires, and is collared on foot.
+const you = { x: 0, z: 22.8, floorY: 0, outdoors: true, heading: { x: 1, z: 0 } };
+let th = offerNow(createHappenings(5), "thief", null, you).state;
+assert.equal(th.job.phase, "live");
+const g0 = Math.hypot(th.job.thief.x - you.x, th.job.thief.z - you.z);
+assert.ok(g0 > 12 && g0 < 46, `he snatches it ${g0.toFixed(0)} m from you`);
+assert.ok(th.job.thief.path.length > 0, "and has somewhere to run");
+for (const [x, z] of [th.job.thief, ...th.job.thief.path].map((p) => Array.isArray(p) ? p : [p.x, p.z])) assert.ok(onRoad(x, z, 1), `his run stays on the streets (${x.toFixed(0)},${z.toFixed(0)})`);
+// Stand still: he gets 75 m clear and is gone.
+r = run(th, Math.round(40 * 30), () => ({ player: you }));
+assert.equal(r.events.at(-1).type, "fail");
+assert.equal(r.events.at(-1).why, "escaped");
+// Sprint after him (5.8 m/s): he starts at 5, tires to 4.2, and you collar him.
+{
+  let p = { ...you }, st = th, evs = [], tmax = 0;
+  for (let i = 0; i < 30 * 90 && st.job; i++) {
+    const t = st.job.thief, d = Math.hypot(t.x - p.x, t.z - p.z);
+    if (d > 0.5) { p = { ...p, x: p.x + ((t.x - p.x) / d) * (5.8 / 30), z: p.z + ((t.z - p.z) / d) * (5.8 / 30) }; }
+    const rr = stepHappenings(st, { dt: 1 / 30, player: p });
+    st = rr.state; evs.push(...rr.events); tmax = i / 30;
+  }
+  const ev = evs.find((e) => e.type === "done");
+  assert.ok(ev, "collared him");
+  assert.equal(ev.reward, THIEF_PAY);
+  assert.ok(tmax > 8 && tmax < 60, `in ${tmax.toFixed(0)} s`);
+}
+// In a car you can keep up, but you have to get out and grab him.
+{
+  const t = th.job.thief, rr = stepHappenings(th, { dt: 1 / 30, player: { ...you, x: t.x + 1, z: t.z, driving: true } });
+  assert.equal(rr.state.job?.kind, "thief", "no collar from behind the wheel");
+}
+assert.ok(fleePath({ x: 0, z: 22.8 }, { x: 0, z: 30 }).length > 0);
+// He strikes on your own street, about 28 m along it and ahead of you (never round the back of a building).
+for (const [x, z, hx, expect] of [[-20, 28.5, 1, [8, 22.8]], [-20, 28.5, -1, [-48, 22.8]]]) {
+  const st = thiefStart({ x, z, heading: { x: hx, z: 0 } });
+  assert.ok(Math.abs(st.x - expect[0]) < 0.5 && Math.abs(st.z - expect[1]) < 0.5, `facing ${hx > 0 ? "east" : "west"} on 47th: he's at ${st.x.toFixed(1)},${st.z.toFixed(1)}`);
+}
+
+// --- On a roll: each done job in a row pays $5 more (up to $15); a miss starts you again.
+assert.deepEqual([0, 1, 2, 3, 5].map(streakBonus), [0, 5, 10, 15, 15]);
+{
+  let st = createHappenings(5), pays = [];
+  for (let i = 0; i < 4; i++) {
+    st = offerNow(st, "scoop", "star").state;
+    const rr = shootScoop(st, { inFrame: true, quality: 0 });
+    st = rr.state; pays.push(rr.events[0].reward);
+  }
+  assert.deepEqual(pays, [25, 30, 35, 40], "on a roll");
+  assert.equal(st.streak, 4);
+  assert.match(jobLine(offerNow(st, "scoop", "fire").state.job, st.streak).title, /ON A ROLL ×5/);
+  st = offerNow(st, "scoop", "star").state;
+  st = run(st, Math.round(SCOOP_TIME * 30) + 5, () => idle).state;
+  assert.equal(st.streak, 0, "a miss ends the run");
+}
+
+console.log(`happenings: ${OWNERS.length} lost dogs with ${OWNERS.reduce((n, o) => n + o.hides.length, 0)} hiding places, ${SCOOPS.length} scoops with a clear shot, ${RUSHES.length} rush deliveries with fair par times, ${TOURISTS.length} lost tourists and ${LANDMARKS.length} landmarks, a thief on the streets; schedule, follow, trails, framing, pay, streaks and failure`);

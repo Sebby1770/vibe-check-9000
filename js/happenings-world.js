@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { buildVehicle } from "./vehicles/models.js";
 import { createHuman, randomPedestrian, animateHuman, nameSprite } from "./human.js";
-import { OWNERS, RUSHES, DROP } from "./happenings.js";
+import { OWNERS, RUSHES, DROP, TOURISTS, LANDMARKS } from "./happenings.js";
 
 const LINGER = 25;
 const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...extra });
@@ -298,6 +298,40 @@ export function buildHappeningsWorld(scene, colliders) {
   // A dog job that just ended well: the dog sits at her owner's feet for a moment before they go in.
   let reunion = null;
 
+  // --- Lost tourists: a couple per group, built the first time they're needed; the first carries their name.
+  const LOOK = {
+    hendersons: [{ outfit: "jacket", skin: 0xe9c4a6, hair: 0x8a6a4a }, { outfit: "lady", hairStyle: "bob", skin: 0xeccab0, hair: 0xb08850 }],
+    kowalskis: [{ outfit: "overcoat", skin: 0xe2bea0, hair: 0x3a2a1c }, { outfit: "lady", hairStyle: "victory", skin: 0xe5c0a2, hair: 0x5a3a22 }],
+    pruitts: [{ outfit: "suit", skin: 0x7a5038, hair: 0x1a1210 }, { outfit: "lady", hairStyle: "waves", skin: 0x82563c, hair: 0x1a1210 }],
+  };
+  const groups = new Map();
+  function groupFor(id) {
+    if (!groups.has(id)) {
+      const v = TOURISTS.find((t) => t.id === id), [a, b] = LOOK[id];
+      const figs = [createHuman({ ...a, name: v.who.toUpperCase(), color: "#cfe3f2", anim: "idle" }), createHuman({ ...b, anim: "idle" })];
+      for (const f of figs) { f.visible = false; root.add(f); }
+      groups.set(id, figs);
+    }
+    return groups.get(id);
+  }
+  let arrived = null; // tourists who just got there: they stand and look about for a moment
+  // --- Stop, thief: the pickpocket (with a tag to follow), and the lady he robbed, waving at the spot.
+  let thief = null, victim = null, thanks = null;
+  function thiefFigs() {
+    if (!thief) {
+      thief = createHuman({ outfit: "hood", skin: 0xd6a886, hair: 0x1a1412, anim: "walk" });
+      const tag = nameSprite("STOP, THIEF!", "#ff8a7a");
+      tag.position.y = 2.3;
+      tag.scale.set(1.5, 0.37, 1);
+      thief.add(tag);
+      victim = createHuman({ outfit: "lady", hairStyle: "victory", skin: 0xf0cfb4, hair: 0x6a3a1e, anim: "idle" });
+      thief.visible = victim.visible = false;
+      root.add(thief, victim);
+    }
+    return [thief, victim];
+  }
+  const faceYaw = (fig, yaw) => { fig.rotation.set(0, Math.atan2(Math.cos(yaw), Math.sin(yaw)), 0); };
+
   return {
     root,
     /** The scenes' own boxes: a scoop's subject is never hidden behind itself. */
@@ -305,6 +339,8 @@ export function buildHappeningsWorld(scene, colliders) {
     /** A happening ended: {kind, id, ok}. Keeps the scene (or the reunion) up a little while. */
     finished({ kind, job, ok }) {
       if (kind === "dog" && ok) reunion = { id: job.id, t: 6, x: job.dog.x, z: job.dog.z };
+      if (kind === "tourists" && ok) arrived = { id: job.id, t: 8, group: job.group.map((f) => ({ x: f.x, z: f.z, yaw: f.yaw })) };
+      if (kind === "thief") { if (thief) thief.visible = false; if (ok) thanks = { t: 6, x: job.thief.x, z: job.thief.z, vx: job.victim.x, vz: job.victim.z }; }
       if (kind === "scoop") sceneFor(job.id).linger = LINGER;
       if (kind === "rush") { onRoof.removeFromParent(); onRoof.visible = false; roofCar = null; if (ok) { delivered.visible = true; deliveredFor = LINGER; } }
     },
@@ -334,6 +370,42 @@ export function buildHappeningsWorld(scene, colliders) {
         }
       }
       if (reunion && (reunion.t -= dt) <= 0) reunion = null;
+
+      // Lost tourists: waiting together to be asked, then walking your trail; a moment at the landmark after.
+      const tour = job?.kind === "tourists" ? job : null;
+      for (const v of TOURISTS) {
+        if (!groups.has(v.id) && tour?.id !== v.id) continue;
+        const figs = groupFor(v.id), mine = tour?.id === v.id, here = arrived?.id === v.id;
+        figs.forEach((f, i) => {
+          f.visible = mine || here;
+          if (!f.visible) return;
+          if (mine && tour.phase === "offer") {
+            f.position.set(v.x + i * 0.8, 0, v.z);
+            animateHuman(f, t + i, { mode: i === 0 ? "hail" : "idle" });
+          } else {
+            const g = mine ? tour.group[i] : arrived.group[i];
+            f.position.set(g.x, 0, g.z);
+            faceYaw(f, g.yaw);
+            animateHuman(f, t + i * 0.37, { mode: mine && g.v > 0.4 ? "walk" : "idle" });
+          }
+        });
+      }
+      if (arrived && (arrived.t -= dt) <= 0) arrived = null;
+
+      // Stop, thief.
+      const chase = job?.kind === "thief" ? job : null;
+      if (chase || thanks || thief) {
+        const [th, vic] = thiefFigs();
+        th.visible = !!chase;
+        if (chase) {
+          th.position.set(chase.thief.x, 0, chase.thief.z);
+          faceYaw(th, chase.thief.yaw);
+          animateHuman(th, t * 1.9, { mode: "walk" }); // a run: the walk, quicker
+        }
+        vic.visible = !!chase || !!thanks;
+        if (chase) { vic.position.set(chase.victim.x, 0, chase.victim.z); animateHuman(vic, t, { mode: "hail" }); }
+        else if (thanks) { vic.position.set(thanks.vx, 0, thanks.vz); animateHuman(vic, t, { mode: "idle" }); if ((thanks.t -= dt) <= 0) thanks = null; }
+      }
 
       // The scoops: up while live, and a little while after.
       for (const id of Object.keys(builders)) {

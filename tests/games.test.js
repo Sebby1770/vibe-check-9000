@@ -187,11 +187,11 @@ assert.deepEqual(commerce.games.records, ["pier"]);
 assert.equal(commerce.games.fever.grade, "B");
 assert.deepEqual(normalizeCommerce({}).games, normalizeGames({}));
 
-// --- The Night Ledger: twenty goals, each pays once; counts kept with the save.
+// --- The Night Ledger: twenty-two goals, each pays once; counts kept with the save.
 const { GOALS, GOAL_PAY } = await import("../js/ledger.js");
 const { tickGoal, bump } = await import("../js/games.js");
-assert.equal(GOALS.length, 20);
-assert.equal(new Set(GOALS.map((x) => x.id)).size, 20);
+assert.equal(GOALS.length, 22);
+assert.equal(new Set(GOALS.map((x) => x.id)).size, 22);
 let led = normalizeGames({});
 let t1 = tickGoal(led, "shake-a-tail");
 assert.ok(t1.fresh); assert.equal(t1.reward, GOAL_PAY); assert.deepEqual(t1.games.ledger, ["shake-a-tail"]);
