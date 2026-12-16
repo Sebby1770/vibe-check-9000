@@ -251,6 +251,9 @@ Delivered in v40.0.0: street happenings. A lost dog to find and walk home, the G
 a viewfinder, and your picture on the late edition's front page), and Sid's rush crate to drive across town inside
 par; one at a time through the night, with map pins and a clock. The ledger grows to twenty lines.
 
+Delivered in v41.0.0: two more happenings (lost tourists who follow your footsteps to a landmark; a pickpocket to
+run down on foot along the street graph), a streak bonus for jobs done in a row, and twenty-two ledger lines.
+
 Not done yet (next steps):
 
 - Instanced far-LOD crowds (`createCrowd`).

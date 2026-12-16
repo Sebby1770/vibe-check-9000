@@ -97,7 +97,7 @@ try{
  assert.equal(ev('__vibeInspect.drive().active'),false,'back on foot');
  const hen=TOURISTS[0];
  w0=wallet();
- ev("__vibeInspect.offerHappening('tourists','hendersons')");frames();
+ ev("__vibeInspect.offerHappening('tourists','hendersons:mercer')");frames(); // a short walk, for the test's sake
  h=hap();
  assert.equal(h.job.kind,'tourists');assert.match(h.barText,/LOST TOURISTS · THE HENDERSONS.*from Dayton, Ohio/);
  assert.match(games().card,/THE HENDERSONS, FROM DAYTON, OHIO/);
@@ -128,7 +128,9 @@ try{
  h=hap();
  assert.equal(h.job.kind,'thief');assert.match(h.barText,/STOP, THIEF!/);assert.equal(h.dest,'The thief');assert.deepEqual(h.pins,['job']);
  const startGap=h.job.gap;
- assert.ok(startGap>15&&startGap<40,`he's ${Math.round(startGap)} m up the street`);
+ frames(30);h=hap();
+ assert.ok(Math.hypot(h.destAt[0]-h.job.thief.x,h.destAt[1]-h.job.thief.z)<0.5,'the wayfinder follows him as he runs');
+ assert.ok(startGap>15&&startGap<40,`he's ${Math.round(startGap)} m up the street: ${JSON.stringify({me:state().position,thief:h.job.thief,heading:ev('(()=>{const s=__vibeInspect.snapshot();return s.look||null})()')})}`);
  const collared=ev(`(async()=>{const f=()=>new Promise(r=>requestAnimationFrame(r));window.__chase=null;(async()=>{let last=performance.now();while(__vibeInspect.happenings().job){const now=performance.now(),dt=Math.min(0.05,(now-last)/1000);last=now;const t=__vibeInspect.happenings().job.thief,p=__vibeInspect.snapshot().position,d=Math.hypot(t.x-p.x,t.z-p.z),k=Math.min(d,5.8*dt);__vibeInspect.place(p.x+(t.x-p.x)/d*k,p.z+(t.z-p.z)/d*k,t.x,t.z);await f();}window.__chase=true;})();return true})()`);
  assert.ok(collared);
  cli('wait','--fn','window.__chase===true','--timeout','120000');

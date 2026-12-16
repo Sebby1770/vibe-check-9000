@@ -1263,6 +1263,8 @@ async function boot() {
             happen = r.state;
             for (const ev of r.events) happeningEvent(ev);
             const job = happen.job;
+            // The thief keeps running: the wayfinder follows him, not the spot where he snatched the purse.
+            if (job?.kind === "thief" && destination?.id === "job") { destination.x = job.thief.x; destination.z = job.thief.z; }
             // The scoop's viewfinder: within 70 m of the scene, a live read of how a photograph would frame it.
             if (job?.kind === "scoop" && commerce.expansion.camera) {
                 const s = scoopOf(job), eye = world.camera.position, d = Math.hypot(s.aim.x - eye.x, s.aim.z - eye.z);
@@ -1631,7 +1633,7 @@ async function boot() {
                 card:gamesUI.cardOpen?gamesUI.root.querySelector(".game-card").textContent:"",stamps:[...gamesUI.root.querySelectorAll(".ledger-stamp strong")].map(s=>s.textContent),frozen:controls.frozen,pins:gamePins.length,
                 chase:chase&&{why:chase.why,phase:chase.phase,cop:chase.cop,far:chase.far,shown:cruiser.car.visible},ledger:g.ledger,stats:g.stats};},
             startHeat(why="speeding"){if(driving.active&&!chase)startChase(why);return !!chase;},
-            happenings(){const j=happen.job;return {job:j&&{kind:j.kind,id:j.id,phase:j.phase,t:j.t,dog:j.dog,knocks:j.knocks,to:j.to,group:j.group,waiting:j.waiting,lag:j.lag,thief:j.thief&&{x:j.thief.x,z:j.thief.z},gap:j.gap},streak:happen.streak,n:happen.n,wait:happen.wait,done:happen.done,line:jobLine(j),bar:!gamesUI.root.querySelector('.job-bar').hidden,barText:gamesUI.root.querySelector('.job-bar').textContent,dest:destination?.id==="job"?destination.name:null,pins:happenPins.map(p=>p.kind),roof:!!driving.car?.children.some(c=>c.userData?.crate),camera:!!commerce.expansion.camera};},
+            happenings(){const j=happen.job;return {job:j&&{kind:j.kind,id:j.id,phase:j.phase,t:j.t,dog:j.dog,knocks:j.knocks,to:j.to,group:j.group,waiting:j.waiting,lag:j.lag,thief:j.thief&&{x:j.thief.x,z:j.thief.z},gap:j.gap},streak:happen.streak,n:happen.n,wait:happen.wait,done:happen.done,line:jobLine(j),bar:!gamesUI.root.querySelector('.job-bar').hidden,barText:gamesUI.root.querySelector('.job-bar').textContent,dest:destination?.id==="job"?destination.name:null,destAt:destination?.id==="job"?[destination.x,destination.z]:null,pins:happenPins.map(p=>p.kind),roof:!!driving.car?.children.some(c=>c.userData?.crate),camera:!!commerce.expansion.camera};},
             lateEdition(){return {run:hud.run.lateEdition&&{...hud.run.lateEdition,image:!!hud.run.lateEdition.image},saved:commerce.games.lateEdition,finder:gamesUI.root.querySelector('.viewfinder').hidden?null:gamesUI.root.querySelector('.viewfinder').dataset.state};},
             scoopCheck(){const j=happen.job;if(j?.kind!=="scoop")return null;const c=scoopFrame(scoopOf(j));return {frame:c.frame,blocked:c.blocked,walls:c.walls.map(w=>({...w})),eye:{...world.camera.position}};},
             offerHappening(kind,place=null){world.camera.getWorldDirection(_hd);const pp=driving.active?driving.car.position:world.camera.position;const r=offerNow(happen,kind,place,{x:pp.x,z:pp.z,floorY:controls.floorY,heading:{x:_hd.x,z:_hd.z},outdoors:true});happen=r.state;r.events.forEach(happeningEvent);return {kind:happen.job.kind,id:happen.job.id};},

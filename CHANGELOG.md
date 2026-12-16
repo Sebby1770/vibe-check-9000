@@ -4,6 +4,16 @@ All notable changes to VIBE CHECK 9000™ are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [41.0.0] - 2026-12-14
+
+### More happenings, and a streak
+
+- **Lost tourists.** The Hendersons from Dayton, the Kowalskis from Chicago or the Pruitts from Atlanta are lost on the street and want Times Square, Mercer Garden, Hawthorne Park, Belmont Park or the end of Pier 47 Road. Ask them on foot, then walk them there. They follow your own footsteps (a breadcrumb trail every 0.6 m, so they take the corners you take and never cut through a building), one a pace behind the other, and they walk slower than you (2.9 m/s against your 3.6, and a sprint is 5.8). Get more than 14 m ahead and they call "Wait up!"; stay more than 40 m ahead for ten seconds and they ask a policeman instead. They won't get in your car or follow you up the stairs: they wait, and fall in behind you again when you come back on foot. $20, plus a tip of up to $15 for getting them there briskly.
+- **Stop, thief!** A pickpocket snatches a lady's purse on your own street, about 28 m along it and ahead of you, and runs for it along the streets, always heading away from you (a route through the city's street graph, picked again whenever he reaches the end of one). He starts at 5 m/s and tires to 4.2 after ten seconds, so a sprint (Shift) catches him; you have to grab him on foot. Let him get 75 m clear for eight seconds and he's gone. A red STOP, THIEF! tag rides over his head so you can follow him down the block, traffic stops for him, and he only strikes when you're out on the street on foot. $25 reward.
+- **On a roll.** Each happening you finish in a row pays $5 more than the last, up to $15 extra; the job bar shows ON A ROLL ×n, and a miss (a failed or expired job) starts you again. Result cards show each job's own pay, and the bonus has its own toast.
+- **The Night Ledger grows to twenty-two lines:** Tour Guide (walk lost visitors to their landmark) and Collared (run down a pickpocket on foot).
+- Tests: `tests/happenings.test.js` adds every visitor and landmark on the pavement a fair walk apart, the visitors taking the corner you walk and stopping a pace behind, the "wait up" and giving up, waiting while you drive and rejoining, a tip for walking them straight there; the thief striking 28 m up your own street, his run staying on the streets, escaping when you stand still, caught at a sprint, and never from behind the wheel; and the streak. `npm run test:happenings` plays both new jobs in the browser (muted) and checks Odd Jobs at five.
+
 ## [40.0.0] - 2026-12-06
 
 ### Street happenings

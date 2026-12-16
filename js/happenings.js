@@ -135,7 +135,9 @@ export const landmarkOf = (job) => LANDMARKS.find((l) => l.id === job.to);
 export function makeJob(state, kind = state.order[state.n % state.order.length], placeId = null, player = null) {
   const r = rng(state.seed + 7919 * (state.n + 1));
   if (kind === "tourists") {
-    const v = TOURISTS.find((p) => p.id === placeId) || pick(TOURISTS, r), to = pick(v.to, r), l = LANDMARKS.find((q) => q.id === to);
+    // placeId "who" or "who:landmark" (the inspector can pick where they're going).
+    const [who, forced] = String(placeId || "").split(":");
+    const v = TOURISTS.find((p) => p.id === who) || pick(TOURISTS, r), to = LANDMARKS.some((l) => l.id === forced) ? forced : pick(v.to, r), l = LANDMARKS.find((q) => q.id === to);
     const par = Math.round(Math.hypot(l.x - v.x, l.z - v.z) * 1.25 / WALK + 20);
     return { kind, id: v.id, to, phase: "offer", t: 0, limit: OFFER_TIME, par, lag: 0, lagT: 0, warned: false, waiting: false, trail: null,
       group: [{ s: 0, x: v.x, z: v.z, yaw: 0, v: 0 }, { s: 0, x: v.x + 0.8, z: v.z, yaw: 0, v: 0 }] };

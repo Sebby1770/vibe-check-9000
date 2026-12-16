@@ -192,6 +192,7 @@ r = run(h, 1, () => ({ player: { x: pier.x, z: pier.z, driving: true, speed: 0 }
 r = run(r.state, Math.round(pier.par * 2 * 30) + 5, () => ({ player: { x: 200, z: 22.8, driving: true, speed: 20 } }));
 assert.equal(r.events.at(-1).type, "fail");
 assert.ok(makeJob(createHappenings(3), "rush").id);
+assert.equal(makeJob(createHappenings(3), "tourists", "hendersons:mercer").to, "mercer", "the inspector can choose where they're going");
 
 // --- Lost tourists: the visitors and their landmarks stand on the pavement, a fair walk apart.
 for (const l of LANDMARKS) assert.ok(pavement(l.x, l.z), `${l.name} at ${l.x},${l.z} is out in the open`);
