@@ -36,7 +36,7 @@ import { recordRun, recordFever, collectRecord, tickGoal, bump, RECORD_PAY, COLL
 import { GOALS } from "./ledger.js";
 import { drawsHeat, createChase, stepChase, FINE, LOSE_RANGE, LOSE_TIME } from "./heat.js";
 import { buildCruiser } from "./heat-world.js";
-import { createHappenings, stepHappenings, shootScoop, offerNow, frameSubject, jobTarget, jobPins, jobLine, ownerOf, scoopOf, rushOf, KIND_NAME, SCOOPS } from "./happenings.js";
+import { createHappenings, stepHappenings, shootScoop, offerNow, frameSubject, jobTarget, jobPins, jobLine, ownerOf, scoopOf, rushOf, touristsOf, landmarkOf, KIND_NAME, SCOOPS } from "./happenings.js";
 import { buildHappeningsWorld } from "./happenings-world.js";
 import { resolveMovement } from "./collision.js";
 import { createGamesUI } from "./games-ui.js";
@@ -1156,6 +1156,16 @@ async function boot() {
                 const s = scoopOf(job), lines = [{ text: s.line, cls: "strong" }, "Photograph it before the other papers get there (C). Three minutes."];
                 if (!commerce.expansion.camera) { applyExpansion({ state: { ...commerce.expansion, camera: true }, ok: true }); lines.push({ text: "A copy boy brought you a press camera. Press C to take a picture.", cls: "foot" }); }
                 gamesUI.card({ kicker: "THE GAZETTE · NIGHT DESK", title: s.title, color: "#f2a541", ms: 7000, lines });
+            } else if (job.kind === "tourists") {
+                const v = touristsOf(job), l = landmarkOf(job);
+                gamesUI.card({ kicker: "STREET HAPPENING · LOST TOURISTS", title: `${v.who.toUpperCase()}, FROM ${v.from.toUpperCase()}`, color: "#f2a541", ms: 7000, lines: [
+                    { text: `They're lost on ${v.where} and they want ${l.name}.`, cls: "strong" }, "Go and ask them, on foot, then walk them there. They can't keep up with a sprint.",
+                ] });
+            } else if (job.kind === "thief") {
+                gamesUI.card({ kicker: "STREET HAPPENING", title: "STOP, THIEF!", color: "#ff8a7a", ms: 5000, lines: [
+                    { text: "A pickpocket just took a lady's purse. He's running for it.", cls: "strong" }, "Run him down on foot: hold Shift to sprint. He tires before you do.",
+                ] });
+                audio.chime([1567.98, 1318.51, 1567.98, 1318.51, 1567.98], { gap: 0.05, dur: 0.1, level: 0.06, type: "square" });
             } else {
                 const p = rushOf(job);
                 gamesUI.card({ kicker: "SID · THE CLUB", title: "A CRATE OF 45s, ON THE DOUBLE", color: "#f2a541", ms: 7000, lines: [
@@ -1163,6 +1173,14 @@ async function boot() {
                 ] });
             }
             jobRoute(jobTarget(job));
+        } else if (ev.type === "start" && job.kind === "tourists") {
+            const v = touristsOf(job), l = landmarkOf(job);
+            hud.toast(`${v.who.toUpperCase()} ARE WITH YOU · WALK THEM TO ${l.name.toUpperCase()} · NOT TOO FAST`, "#f2c14a");
+            jobRoute(jobTarget(job));
+        } else if (job?.kind === "tourists" && (ev.type === "wait" || ev.type === "rejoin" || ev.type === "lag")) {
+            const v = touristsOf(job);
+            hud.toast(ev.type === "lag" ? `WAIT UP! ${v.who.toUpperCase()} ARE FALLING BEHIND` : ev.type === "rejoin" ? `${v.who.toUpperCase()} FALL IN BEHIND YOU AGAIN` : ev.why === "car" ? `${v.who.toUpperCase()} WOULD RATHER WALK · THEY'LL WAIT HERE` : `${v.who.toUpperCase()} WAIT AT THE BOTTOM OF THE STAIRS`, ev.type === "rejoin" ? "#a6d99c" : "#f2c14a");
+            jobRoute(jobTarget(ev.type === "rejoin" ? { ...job, waiting: false } : job));
         } else if (ev.type === "start") {
             if (job.kind === "dog") hud.toast(`${o.dog.toUpperCase()} RAN OFF ROUND THE CORNER · SEARCH THE CIRCLE ON THE MAP · LISTEN FOR HER`, "#f2c14a");
             else { hud.toast(`CRATE LOADED · PAR ${mmss(rushOf(job).par)} · GO`, "#f2c14a"); audio.chime([523.25, 783.99], { gap: 0.08, dur: 0.3, level: 0.07 }); }
@@ -1186,38 +1204,53 @@ async function boot() {
             if (ev.kind === "dog") {
                 audio.bark({ x: o.x, z: o.z }, { glad: true });
                 gamesUI.card({ kicker: "LOST DOG · FOUND", title: `${o.dog.toUpperCase()} IS HOME`, color: "#a6d99c", ms: 7000, lines: [
-                    { text: `“Oh, you bad girl. Thank you, honey. Here, for your trouble.”`, cls: "strong" }, `+$${ev.reward} from ${o.owner}`,
+                    { text: `“Oh, you bad girl. Thank you, honey. Here, for your trouble.”`, cls: "strong" }, `+$${ev.reward - (ev.bonus || 0)} from ${o.owner}`,
                 ] });
                 goal("good-dog");
             } else if (ev.kind === "scoop") {
                 const words = ev.quality > 0.8 ? "Sharp, close and dead centre." : ev.quality > 0.5 ? "A good clear shot." : "Grainy, but it's the only one they've got.";
                 gamesUI.card({ kicker: "THE GAZETTE · LATE EDITION", title: "FRONT PAGE", color: "#a6d99c", ms: 7000, lines: [
-                    { text: `${scoopOf(job).title}. ${words}`, cls: "strong" }, `+$${ev.reward} for the photograph`,
+                    { text: `${scoopOf(job).title}. ${words}`, cls: "strong" }, `+$${ev.reward - (ev.bonus || 0)} for the photograph`,
                     { text: "It leads the late edition: read it at the Gazette rack on 47th Street.", cls: "foot" },
                 ] });
                 refreshLateEdition();
                 goal("front-page");
+            } else if (ev.kind === "tourists") {
+                const v = touristsOf(job), l = landmarkOf(job);
+                gamesUI.card({ kicker: "LOST TOURISTS · FOUND THEIR WAY", title: l.name.toUpperCase(), color: "#a6d99c", ms: 7000, lines: [
+                    { text: `“Well, would you look at that. Wait till they hear about this in ${v.from.split(",")[0]}.”`, cls: "strong" },
+                    `+$${ev.reward - (ev.bonus || 0)} from ${v.who}${ev.tip ? `, a $${ev.tip} tip included` : ""}`,
+                ] });
+                goal("tour-guide");
+            } else if (ev.kind === "thief") {
+                gamesUI.card({ kicker: "STOP, THIEF! · COLLARED", title: "GOT HIM", color: "#a6d99c", ms: 7000, lines: [
+                    { text: "The purse goes back to its owner, and the pickpocket goes to Officer Muldoon.", cls: "strong" }, `+$${ev.reward - (ev.bonus || 0)} reward`,
+                ] });
+                goal("collared");
             } else {
                 const under = ev.time <= ev.par;
                 gamesUI.card({ kicker: "SID · THE CLUB", title: mmss(ev.time), color: under ? "#a6d99c" : "#e0b25a", ms: 7000, lines: [
                     { text: under ? `${Math.floor(ev.par - ev.time)} s inside par. “Now that's service.”` : `Over par. “Better late than never, I guess.”`, cls: "strong" },
-                    `+$${ev.reward}${job.knocks ? ` · ${job.knocks} ${job.knocks === 1 ? "knock" : "knocks"} off` : ""}`,
+                    `+$${ev.reward - (ev.bonus || 0)}${job.knocks ? ` · ${job.knocks} ${job.knocks === 1 ? "knock" : "knocks"} off` : ""}`,
                 ] });
                 if (under) goal("special-delivery");
             }
             audio.chime([523.25, 659.25, 783.99, 1046.5], { gap: 0.09, dur: 0.6, level: 0.08 });
+            if (ev.bonus) hud.toast(`ON A ROLL · ${happen.streak} IN A ROW · +$${ev.bonus} MORE`, "#f2c14a");
             if (commerce.games.stats.happenings >= 5) goal("odd-jobs");
             showGames();
         } else if (ev.type === "fail" || ev.type === "expire") {
             happenWorld.finished({ kind: ev.kind, job, ok: false });
             jobRoute(null);
-            if (ev.type === "expire") { hud.toast(job.kind === "dog" ? `${o.owner.toUpperCase()} FOUND SOMEONE ELSE TO HELP` : "SID SENT SOMEONE ELSE FOR THE CRATE", "#8d8676"); return; }
-            const title = ev.kind === "dog" ? `${o.dog.toUpperCase()} FOUND HER OWN WAY HOME` : ev.kind === "scoop" ? "THE OTHER PAPERS GOT IT" : ev.why === "smashed" ? "THE RECORDS ARE IN PIECES" : "SID SENT SOMEONE ELSE";
+            if (ev.type === "expire") { hud.toast(job.kind === "dog" ? `${o.owner.toUpperCase()} FOUND SOMEONE ELSE TO HELP` : job.kind === "tourists" ? `${touristsOf(job).who.toUpperCase()} FOUND SOMEONE ELSE TO ASK` : "SID SENT SOMEONE ELSE FOR THE CRATE", "#8d8676"); return; }
+            const title = ev.kind === "dog" ? `${o.dog.toUpperCase()} FOUND HER OWN WAY HOME` : ev.kind === "scoop" ? "THE OTHER PAPERS GOT IT"
+                : ev.kind === "tourists" ? `${touristsOf(job).who.toUpperCase()} ASKED A POLICEMAN INSTEAD` : ev.kind === "thief" ? "HE GOT AWAY"
+                : ev.why === "smashed" ? "THE RECORDS ARE IN PIECES" : "SID SENT SOMEONE ELSE";
             gamesUI.card({ kicker: KIND_NAME[ev.kind], title, color: "#8d8676", ms: 6000, lines: ["Another one will turn up before long."] });
             audio.chime([392, 329.63], { gap: 0.14, dur: 0.5, level: 0.06, type: "triangle" });
         }
     }
-    function happeningsFrame(dt, t, impact) {
+    function happeningsFrame(dt, t, impact, outdoors = true) {
         if (!hud.run.entered) return;
         const explore = hud.phase === "explore";
         if (explore) {
@@ -1225,11 +1258,13 @@ async function boot() {
             world.camera.getWorldDirection(_hd);
             const r = stepHappenings(happen, {
                 dt, impact, collide: dogCollide, busy: !!run || !!fever || !!chase,
-                player: { x: pos.x, z: pos.z, floorY: driving.active ? 0 : controls.floorY, driving: driving.active, speed: driving.active ? driving.speed : 0, heading: { x: _hd.x, z: _hd.z } },
+                player: { x: pos.x, z: pos.z, floorY: driving.active ? 0 : controls.floorY, driving: driving.active, speed: driving.active ? driving.speed : 0, heading: { x: _hd.x, z: _hd.z }, outdoors },
             });
             happen = r.state;
             for (const ev of r.events) happeningEvent(ev);
             const job = happen.job;
+            // The thief keeps running: the wayfinder follows him, not the spot where he snatched the purse.
+            if (job?.kind === "thief" && destination?.id === "job") { destination.x = job.thief.x; destination.z = job.thief.z; }
             // The scoop's viewfinder: within 70 m of the scene, a live read of how a photograph would frame it.
             if (job?.kind === "scoop" && commerce.expansion.camera) {
                 const s = scoopOf(job), eye = world.camera.position, d = Math.hypot(s.aim.x - eye.x, s.aim.z - eye.z);
@@ -1244,7 +1279,7 @@ async function boot() {
         }
         happenWorld.update(dt, t, happen.job, { car: driving.active ? driving.car : null, reduced: hud.reducedFx });
         happenPins = jobPins(happen.job);
-        gamesUI.job(explore ? jobLine(happen.job) : null);
+        gamesUI.job(explore ? jobLine(happen.job, happen.streak) : null);
         if (!explore) gamesUI.viewfinder(null);
     }
     /** How the camera frames the scoop right now: {frame, blocked, walls} (walls: what's in the way). */
@@ -1598,10 +1633,10 @@ async function boot() {
                 card:gamesUI.cardOpen?gamesUI.root.querySelector(".game-card").textContent:"",stamps:[...gamesUI.root.querySelectorAll(".ledger-stamp strong")].map(s=>s.textContent),frozen:controls.frozen,pins:gamePins.length,
                 chase:chase&&{why:chase.why,phase:chase.phase,cop:chase.cop,far:chase.far,shown:cruiser.car.visible},ledger:g.ledger,stats:g.stats};},
             startHeat(why="speeding"){if(driving.active&&!chase)startChase(why);return !!chase;},
-            happenings(){const j=happen.job;return {job:j&&{kind:j.kind,id:j.id,phase:j.phase,t:j.t,dog:j.dog,knocks:j.knocks},n:happen.n,wait:happen.wait,done:happen.done,line:jobLine(j),bar:!gamesUI.root.querySelector('.job-bar').hidden,barText:gamesUI.root.querySelector('.job-bar').textContent,dest:destination?.id==="job"?destination.name:null,pins:happenPins.map(p=>p.kind),roof:!!driving.car?.children.some(c=>c.userData?.crate),camera:!!commerce.expansion.camera};},
+            happenings(){const j=happen.job;return {job:j&&{kind:j.kind,id:j.id,phase:j.phase,t:j.t,dog:j.dog,knocks:j.knocks,to:j.to,group:j.group,waiting:j.waiting,lag:j.lag,thief:j.thief&&{x:j.thief.x,z:j.thief.z},gap:j.gap},streak:happen.streak,n:happen.n,wait:happen.wait,done:happen.done,line:jobLine(j),bar:!gamesUI.root.querySelector('.job-bar').hidden,barText:gamesUI.root.querySelector('.job-bar').textContent,dest:destination?.id==="job"?destination.name:null,destAt:destination?.id==="job"?[destination.x,destination.z]:null,pins:happenPins.map(p=>p.kind),roof:!!driving.car?.children.some(c=>c.userData?.crate),camera:!!commerce.expansion.camera};},
             lateEdition(){return {run:hud.run.lateEdition&&{...hud.run.lateEdition,image:!!hud.run.lateEdition.image},saved:commerce.games.lateEdition,finder:gamesUI.root.querySelector('.viewfinder').hidden?null:gamesUI.root.querySelector('.viewfinder').dataset.state};},
             scoopCheck(){const j=happen.job;if(j?.kind!=="scoop")return null;const c=scoopFrame(scoopOf(j));return {frame:c.frame,blocked:c.blocked,walls:c.walls.map(w=>({...w})),eye:{...world.camera.position}};},
-            offerHappening(kind,place=null){const r=offerNow(happen,kind,place);happen=r.state;r.events.forEach(happeningEvent);return {kind:happen.job.kind,id:happen.job.id};},
+            offerHappening(kind,place=null){world.camera.getWorldDirection(_hd);const pp=driving.active?driving.car.position:world.camera.position;const r=offerNow(happen,kind,place,{x:pp.x,z:pp.z,floorY:controls.floorY,heading:{x:_hd.x,z:_hd.z},outdoors:true});happen=r.state;r.events.forEach(happeningEvent);return {kind:happen.job.kind,id:happen.job.id};},
             skid(){return {skid:driving.skid,marks:driving.skids.count,speed:driving.speed};},
             taxi(){return {on:taxi.on,stage:taxi.stage,fares:taxi.fares,earned:taxi.earned,fare:taxi.fare?{pickup:taxi.fare.pickup,dest:taxi.fare.dest?.name,kerb:taxi.fare.dest?.kerb}:null,npc:!!waiting?.visible,rider:!!rider,riderInCab:!!rider&&rider.parent===driving.car,alighted:alighted.size};},
             get destination(){return destination;},
@@ -1734,6 +1769,7 @@ async function boot() {
             // Avenue cars stop for you on foot, or for the car you're driving.
             trafficObstacles: [
                 ...(chase ? [{ x: chase.cop.x, z: chase.cop.z, r: 3.4, w: 1.1 }] : []),
+                ...(happen.job?.kind === "thief" ? [{ x: happen.job.thief.x, z: happen.job.thief.z, r: 0.7, w: 0.45 }] : []),
                 ...(driving.active ? [{ x: driving.car.position.x, z: driving.car.position.z, r: 3.4, w: 1.1 }]
                     : fy < 0.5 && fy > -0.5 ? [{ x: p.x, z: p.z, r: 0.7, w: 0.45 }] : []),
                 ...(!driving.active && driving.lastCar ? [{ x: driving.lastCar.position.x, z: driving.lastCar.position.z, r: 3.4, w: 1.1 }] : []),
@@ -1760,7 +1796,7 @@ async function boot() {
         if (hud.phase === "explore") runFrame(dt);
         const impact = driving.active ? driving.takeImpact() : 0; // one crash, seen by the chase and Sid's crate alike
         heatFrame(dt, t, impact);
-        happeningsFrame(dt, t, impact);
+        happeningsFrame(dt, t, impact, outdoors);
         ledgerFrame(dt);
         feverFrame();
         runsWorld.update(dt, t, run);

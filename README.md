@@ -18,6 +18,12 @@ The parks have four usable benches. The club plays original jazz-house, while a 
 
 No install. Click **ENTER THE NIGHT**.
 
+## New in v41: lost tourists, a pickpocket, and a streak
+
+- **Lost tourists.** Walk a visiting couple to the landmark they're after. They follow your footsteps, slower than you walk, so don't run off.
+- **Stop, thief!** A pickpocket snatches a purse up the street from you and runs for it. Sprint after him (**Shift**) and grab him: he tires before you do.
+- **On a roll.** Jobs finished one after another pay more each time, until you miss one.
+
 ## New in v40: street happenings
 
 - **Something always turns up.** One job at a time appears around the city through the night, with a pin on the map and a clock. Walk a **lost dog** home (search the circle and listen for the barking), photograph **the scoop** for the Gazette with **C** (a viewfinder tells you when you've got it), or drive Sid's **rush delivery** crate to the club's back door inside par.
