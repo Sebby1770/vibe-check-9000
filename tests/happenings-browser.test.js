@@ -6,13 +6,16 @@ import {GOAL_PAY} from '../js/ledger.js';
 const url=process.env.VIBE_TEST_URL||'http://127.0.0.1:8000',session=process.env.VIBE_TEST_SESSION||'happenings-40',out='/tmp/vibe-happenings';mkdirSync(out,{recursive:true});
 const cli=(...args)=>execFileSync('npx',['--yes','agent-browser@0.37.1','--session',session,...args],{encoding:'utf8',timeout:120000,maxBuffer:64*1024*1024});
 const ev=s=>JSON.parse(cli('eval',s).trim());
+// On a busy machine the page can take longer to fire load than agent-browser's open waits for; the boot wait that
+// follows each open is what matters, so an open that only timed out is fine.
+const open=(...args)=>{try{cli(...args);}catch(e){if(!/timed out/i.test(String(e.stderr||e.message)))throw e;}};
 const state=()=>ev('__vibeInspect.snapshot()'),games=()=>ev('__vibeInspect.games()'),hap=()=>ev('__vibeInspect.happenings()');
 const wallet=()=>state().commerce.life.wallet;
 const tap=k=>ev(`window.dispatchEvent(new KeyboardEvent('keydown',{key:'${k}'}));window.dispatchEvent(new KeyboardEvent('keyup',{key:'${k}'}));true`);
 const frames=(n=6)=>ev(`(async()=>{for(let i=0;i<${n};i++)await new Promise(r=>requestAnimationFrame(r));return true})()`);
 const place=(x,z,lx,lz)=>{ev(`__vibeInspect.place(${x},${z},${lx},${lz});true`);frames(4);};
 try{
- cli('open',url+'/?inspect=1');cli('wait','--fn','!!window.__vibeInspect');
+ open('open',url+'/?inspect=1');cli('wait','--fn','!!window.__vibeInspect','--timeout','120000');
  cli('click','#enterBtn');cli('wait','--fn',"document.body.dataset.phase==='explore'");
  ev("document.getElementById('recapClose')?.click();true");
 
@@ -142,7 +145,7 @@ try{
  console.log(`ok  stop, thief: he snatches ${Math.round(startGap)} m up your street, you sprint him down; Collared, and on a roll ×${hap().streak}`);
 
  // --- Everything kept: ledger lines, the count, and tonight's late edition.
- cli('wait','800');cli('reload');cli('wait','--fn','!!window.__vibeInspect');
+ cli('wait','800');open('reload');cli('wait','--fn','!!window.__vibeInspect','--timeout','120000');
  cli('click','#enterBtn');cli('wait','--fn',"document.body.dataset.phase==='explore'");
  g=games();
  for(const id of ['good-dog','front-page','special-delivery','tour-guide','collared'])assert.ok(g.ledger.includes(id),`${id} kept`);
