@@ -9,6 +9,13 @@ import { isOutside } from "../zones.js";
 const BOX = 28;          // half-width of the box of rain kept round you
 const TOP = 22;          // how high above your feet the rain starts
 
+// Both projecting marquees shelter the queue underneath. Keep the pavement here
+// free of splashes while leaving water on the surrounding street.
+function underCanopy(x, z) {
+  return (z > 12.6 && z < 15.05 && Math.abs(x) < 4.9)
+      || (z > 29.4 && z < 31.6 && x > 0 && x < 12);
+}
+
 function ringTexture() {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
@@ -59,8 +66,12 @@ export function buildWeather(scene, { low = false } = {}) {
   const pos = new Float32Array(N * 6), len = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  // Fine tapered streaks. Fade nearest the camera so a single passing raindrop
+  // doesn't draw a bright line from the top of the screen to the bottom.
+  const color = new Float32Array(8 * N).fill(1);
+  geo.setAttribute("color", new THREE.BufferAttribute(color, 4));
   geo.setDrawRange(0, 0);
-  const rainMat = new THREE.LineBasicMaterial({ color: 0xc5d4de, transparent: true, opacity: 0.3, depthWrite: false });
+  const rainMat = new THREE.LineBasicMaterial({ color: 0xadcede, vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false });
   const rain = new THREE.LineSegments(geo, rainMat);
   rain.frustumCulled = false;
   rain.userData.noShadow = true;
@@ -68,7 +79,7 @@ export function buildWeather(scene, { low = false } = {}) {
   scene.add(rain);
   function drop(i, x, y, z) {
     pos[i * 6] = x; pos[i * 6 + 1] = y; pos[i * 6 + 2] = z;
-    len[i] = 0.45 + Math.random() * 0.4;
+    len[i] = 0.27 + Math.random() * 0.31;
   }
   for (let i = 0; i < N; i++) drop(i, 0, -999, 0);
 
@@ -160,19 +171,26 @@ export function buildWeather(scene, { low = false } = {}) {
         rainMat.opacity = 0.16 + r * 0.24;
         for (let i = 0; i < count; i++) {
           let x = pos[i * 6] + wind * dt, y = pos[i * 6 + 1] - fall * dt, z = pos[i * 6 + 2];
-          if (y - len[i] * stretch < floorY || Math.abs(x - position.x) > BOX || Math.abs(z - position.z) > BOX) {
+          const ground = underCanopy(x, z) ? 4.8 : floorY;
+          if (y - len[i] * stretch < ground || Math.abs(x - position.x) > BOX || Math.abs(z - position.z) > BOX) {
             // Back to the top, or scattered through the height if you've moved on (so it never falls in sheets).
-            const fresh = y - len[i] * stretch < floorY && y > -900;
+            const fresh = y - len[i] * stretch < ground && y > -900;
             x = position.x + (Math.random() - 0.5) * 2 * BOX;
             z = position.z + (Math.random() - 0.5) * 2 * BOX;
             y = floorY + (fresh ? TOP * (0.7 + Math.random() * 0.3) : Math.random() * TOP);
+            if (underCanopy(x, z) && y < 6) y += 6;
             drop(i, x, y, z);
           }
           const l = len[i] * stretch;
+          const dx = x - position.x, dz = z - position.z;
+          const alpha = Math.min(1, (dx * dx + dz * dz) * .045);
+          color[i * 8 + 3] = alpha * .04;
+          color[i * 8 + 7] = alpha;
           pos[i * 6] = x; pos[i * 6 + 1] = y; pos[i * 6 + 2] = z;
           pos[i * 6 + 3] = x + wind * l / fall; pos[i * 6 + 4] = y - l; pos[i * 6 + 5] = z;
         }
         geo.attributes.position.needsUpdate = true;
+        geo.attributes.color.needsUpdate = true;
       }
 
       // Rings on the ground (only out in the street, at street level).
@@ -188,10 +206,10 @@ export function buildWeather(scene, { low = false } = {}) {
             const a = Math.random() * Math.PI * 2, d = 1.2 + Math.sqrt(Math.random()) * 11;
             g.x = position.x + Math.cos(a) * d;
             g.z = position.z + Math.sin(a) * d;
-            if (isOutside(g.x, g.z, 1.7)) break;
+            if (!underCanopy(g.x, g.z) && isOutside(g.x, g.z, 1.7)) break;
           }
         }
-        const u = g.age / g.life, size = 0.06 + (1 - (1 - u) * (1 - u)) * 0.36;
+        const u = g.age / g.life, size = underCanopy(g.x, g.z) ? 0 : 0.06 + (1 - (1 - u) * (1 - u)) * 0.36;
         _m.compose(_p.set(g.x, 0.03, g.z), _q, _s.set(size, 1, size));
         ripples.setMatrixAt(i, _m);
         ripples.setColorAt(i, _c.setRGB(0.55, 0.66, 0.75).multiplyScalar((1 - u) * (0.35 + 0.4 * r)));

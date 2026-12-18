@@ -25,8 +25,15 @@ export const FIRE_ESC = {
 export const SUBWAY_Y = -5.2;
 export const SUB_STAIRS = {
     minX: -23.55, maxX: -21.25, minZ: 26.85, maxZ: 29.55,
-    zStreet: 26.85, zPlat: 29.55,
+    zStreet: 26.85, zPlat: 29.10,
 };
+// The pavement, block foundation and station ceiling share one stairwell.
+export function aroundStairwell(x0,x1,z0,z1) {
+    const { minX:a, maxX:b, minZ:c, maxZ:d } = SUB_STAIRS;
+    return [[x0,a,z0,z1],[b,x1,z0,z1],[a,b,z0,c],[a,b,d,z1]]
+        .filter(([l,r,n,s]) => r>l && s>n)
+        .map(([l,r,n,s]) => [(l+r)/2,(n+s)/2,r-l,s-n]);
+}
 export const PLATFORM = { minX: -36.5, maxX: 6.5, minZ: 27.15, maxZ: 31.05 };
 
 export const HOTEL_STAIRS = {
@@ -372,7 +379,13 @@ export function buildColliders(interiorBoxes = []) {
     wall(boxes, PLATFORM.minX - 0.2, PLATFORM.maxX + 0.2, PLATFORM.maxZ - 0.15, PLATFORM.maxZ + 0.2, -7.2, -1.2);
     wall(boxes, PLATFORM.minX - 0.2, PLATFORM.minX + 0.15, PLATFORM.minZ, PLATFORM.maxZ, -7.2, -1.2);
     wall(boxes, PLATFORM.maxX - 0.15, PLATFORM.maxX + 0.2, PLATFORM.minZ, PLATFORM.maxZ, -7.2, -1.2);
-    wall(boxes, PLATFORM.minX, PLATFORM.maxX, 29.85, 31.1, -4.35, -1.4); // don't walk the tracks
+    // A level cross passage at the bottom lets you walk past the stair
+    // without being pulled a storey up by the upper treads.
+    wall(boxes,-23.62,-23.42,26.85,28.96,-5.3,.2);
+    wall(boxes,-21.38,-21.18,26.85,28.96,-5.3,.2);
+    wall(boxes, PLATFORM.minX, PLATFORM.maxX, 29.37, 31.1, -4.35, -1.4); // don't walk the tracks
+
+    wall(boxes, -9.5, -7.3, 27.57, 28.7, -5.2, -4.17); // token counter
 
     // Hotel stair rails
     wall(boxes, 35.5, 35.78, 1.5, 9.4, -1, 6.4);

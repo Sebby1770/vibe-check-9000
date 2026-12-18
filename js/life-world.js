@@ -1,3 +1,4 @@
+import {furnishHome} from './interiors/apartments.js';
 import * as THREE from 'three';
 import {roomDecor} from './interiors/decor.js';
 import {addBox,unitBox} from './kit.js';
@@ -12,7 +13,7 @@ export function buildLifeWorld(scene,colliders){
  const box=(g,m,x,y,z,w,h,d)=>addBox(g,unitBox,m,x,y,z,w,h,d);
  const sign=(g,lines,x,y,z,w,h,rotation=0,paper='#e7d8b8',ink='#294c42')=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:printedCard(lines,{paper,ink,width:768,height:384}),side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rotation;const holder=new THREE.Group();holder.add(m);g.add(holder);return m;};
  const windowPainters=[];let lastDaylight=-1;
- function skylineWindow(g,x,y,z,color) {
+ function skylineWindow(g,x,y,z) {
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=384;
   const ctx=canvas.getContext('2d');
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
@@ -31,7 +32,7 @@ export function buildLifeWorld(scene,colliders){
   // Three-light sash: frame, two mullions and a transom rail, all proud of the painted view.
   for(const dx of [-1.46,-.47,.47,1.46])box(g,white,x+dx,y,z+.07,.06,1.45,.08);
   for(const dy of [-.71,.3,.71])box(g,white,x,y+dy,z+.07,2.98,.05,.08);
-  const curtain=mat(color);for(const dx of [-1.7,1.7]){box(g,curtain,x+dx,y-.12,z+.12,.36,1.85,.12);box(g,brass,x+dx,y-.5,z+.2,.4,.055,.04);}
+
   box(g,wood,x,y+.87,z+.15,3.85,.08,.1);
  }
  const doors=new Map(),decor=new Map();
@@ -49,17 +50,17 @@ export function buildLifeWorld(scene,colliders){
   for(const z of [home.doorZ-.86,home.doorZ+.86])box(room,brass,r.maxX+.08,5.8,z,.08,2.8,.065);
   const door=box(room,wood,r.maxX,5.75,home.doorZ,.16,2.55,1.65);doors.set(home.id,door);
   sign(room,[home.number,home.name.toUpperCase()],r.maxX+.132,7.4,home.doorZ,1.7,.55,Math.PI/2);
-  // Bed, headboard and two pillows. West-side furniture leaves the entry aisle open.
+  // Bed and headboard. West-side furniture leaves the entry aisle open.
   const bx=r.minX+1.6,bz=r.minZ+1.95;
   box(room,wood,bx,4.8,bz,2.2,.55,2.6);box(room,white,bx,5.1,bz,2.15,.25,2.5);box(room,color,bx,5.25,bz+.45,2.15,.12,1.55);
   box(room,wood,bx,5.35,bz-1.32,2.4,1.2,.14);
-  for(const x of [bx-.52,bx+.52])box(room,white,x,5.3,bz-.82,.9,.2,.55);
+
   const deskX=r.maxX-1.25,deskZ=r.minZ+.7;
   box(room,wood,deskX,5.25,deskZ,1.8,.12,.72);
   for(const x of [deskX-.73,deskX+.73])box(room,brass,x,4.88,deskZ,.06,.7,.06);
   box(room,cream,deskX,5.35,deskZ,.45,.03,.3);
   // Framed skyline window painted in the room's palette.
-  skylineWindow(room,cx,6.5,r.minZ+.1,home.color);
+  skylineWindow(room,cx,6.5,r.minZ+.1);
   box(room,brass,cx,5.69,r.minZ+.16,2.95,.06,.06);
   // Reading chair and a low side table.
   box(room,color,r.minX+1.05,4.88,r.maxZ-1.1,1.3,.65,1.25);box(room,color,r.minX+.55,5.32,r.maxZ-1.1,.3,.95,1.25);
@@ -95,10 +96,10 @@ export function buildLifeWorld(scene,colliders){
   for(const x of [r.minX+.15,r.maxX-.15])trim.b(tm.ivory,x,7.53,cz,.12,.08,d-.2);
   for(let x=bx-.9;x<=bx+.91;x+=.3)trim.b(tm.brass,x,5.46,bz-1.23,.022,.92,.035);
   trim.lamp(deskX+.55,5.31,deskZ);
-  trim.frame(['MIDTOWN STUDIES',home.number+' · A PLACE OF YOUR OWN'],r.minX+.18,6.6,cz,1.5,1.15,Math.PI/2,{paper:home.color,ink:'#eadabd'});
   trim.b(tm.wood,cx,7.39,cz,.035,.6,.035);trim.cyl(tm.ivory,cx,7.06,cz,.38,.16,.5);trim.cyl(tm.glow,cx,6.98,cz,.36,.015);
   trim.flush();
   homeArchitecture(room,r);
+  furnishHome(room,r,home);
   decor.set(home.id,items);
  }
  // Street listings board is backed and mounted on two posts, outside the entry halls.

@@ -5,6 +5,8 @@
    shop = the SHOPS entry, or { id, minX, maxX, minZ, maxZ, doorX, floorY } for the diner / hotel rooms.
    place(human, x, z, yaw, mode, { sitHips }) + crowds.push(...) adds an NPC (animated only near its room).
    zones.js stays three-free for the node tests, so world.js feeds interiorColliders() into buildColliders(). */
+import {dressShop} from './counters.js';
+import {grandRoom} from './grand-rooms.js';
 import {polishShop,shopPolishColliders} from './shop-polish.js';
 import { finishInterior } from './finishes.js';
 import { roomArchitecture, updateArchitecture } from './architecture.js';
@@ -66,6 +68,8 @@ export function buildInteriors({ root, scene, mats }) {
     finishInterior(root,room.id,room.rect);
     polishShop(root,room.id,room.rect);
     roomArchitecture(root, room.id, room.rect);
+    if (room.rect.floorY != null) grandRoom(root,room.id,lamp);
+    else dressShop(root,room.id,room.rect);
     for (let i = start; i < crowds.length; i++) crowds[i].userData.room = room.zone;
     rooms[room.id] = res;
     if (res.update) live.push(res);

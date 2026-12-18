@@ -1,0 +1,11 @@
+/* Local Latin subsets. The cover art and display faces are shared with the website. */
+@font-face { font-family: Anton; src: url("site/fonts/anton.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("site/fonts/barlow-condensed.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: Newsreader; src: url("site/fonts/newsreader.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Big Shoulders Display"; src: url("assets/fonts/big-shoulders-display.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Big Shoulders Text"; src: url("assets/fonts/big-shoulders-text.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Orbitron; src: url("assets/fonts/orbitron.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Special Elite"; src: url("assets/fonts/special-elite.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Limelight; src: url("assets/fonts/limelight.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Space Mono"; src: url("assets/fonts/space-mono.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Space Mono"; src: url("assets/fonts/space-mono-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }

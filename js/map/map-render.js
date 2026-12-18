@@ -180,7 +180,26 @@ function drawLabels(ctx, view, mini) {
 }
 
 /** You, your marked route and the story's next stop. Off-screen targets get an arrow on the frame edge. */
-export function drawMarkers(ctx, view, { player = null, destination = null, objective = null, pins = [], t = 0, mini = false } = {}) {
+export function drawMarkers(ctx, view, { player = null, destination = null, objective = null, roads = null, pins = [], t = 0, mini = false } = {}) {
+  if (player && roads?.length && destination) {
+    const start = toMap(view, player.x, player.z);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    for (const node of roads) {
+      const p = toMap(view, node.x, node.z);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#713517";
+    ctx.lineWidth = mini ? 4 : 5;
+    ctx.stroke();
+    ctx.strokeStyle = C.tungsten;
+    ctx.lineWidth -= 2;
+    ctx.stroke();
+    ctx.restore();
+  }
   // The night's games: a chequered flag where a Midnight Run starts, a disc for each Lost 45 you've found and a
   // dashed circle to search for each one you haven't. The minimap keeps only the flags.
   for (const pin of pins) {
@@ -226,7 +245,8 @@ export function drawMarkers(ctx, view, { player = null, destination = null, obje
   }
   const edge = (p) => {
     const m = mini ? 10 : 18, cx = view.w / 2, cy = view.h / 2;
-    if (p.x >= m && p.y >= m && p.x <= view.w - m && p.y <= view.h - m) return null;
+    if (mini ? Math.hypot(p.x - cx, p.y - cy) <= Math.min(cx, cy) - m
+        : p.x >= m && p.y >= m && p.x <= view.w - m && p.y <= view.h - m) return null;
     const ang = Math.atan2(p.y - cy, p.x - cx);
     const rx = cx - m, ry = cy - m, k = Math.min(Math.abs(rx / Math.cos(ang)), Math.abs(ry / Math.sin(ang)));
     const r = mini ? Math.min(rx, ry) : k;

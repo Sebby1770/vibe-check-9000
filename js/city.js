@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { addBox, unitBox, neonCanvas, marqueeCanvas, verticalNeonCanvas, zipperCanvas } from "./kit.js";
+import { addBox, unitBox, zipperCanvas } from "./kit.js";
 import { brickTex, darkBrickTex, asphaltTex, sidewalkTex, plasterTex, woodTex, checkerTex, gazetteTex, windowPaneTex, stoneTex } from "./textures.js";
+import { buildVelvetFront } from "./velvet-front.js";
 import { buildBillboards } from "./billboards.js";
 import { mergeAdConfig } from "./ads.js";
 import { randomPedestrian } from "./human.js";
@@ -8,12 +9,15 @@ import { buildShops, RIVOLI_ZIPPER } from "./shops.js";
 import { boxBatch } from "./interiors/batch.js";
 import { updateInteriors } from "./interiors/index.js";
 import { buildSubway, updateSubway } from "./under.js";
-import { SECOND_Y, HOTEL_STAIRS } from "./zones.js";
+import { SECOND_Y, HOTEL_STAIRS, aroundStairwell } from "./zones.js";
 import { buildVehicle, animateVehicle } from "./vehicles/models.js";
 import { stepTraffic, ROAD } from "./traffic.js";
 import { junctionStops47th } from "./openworld/avenue-sim.js";
+import { windowDisplays } from "./openworld/windows.js";
+import { southFronts } from "./fortyseventh.js";
+import { fireEscape, waterTowers } from "./roofline.js";
 import { dressFacades } from "./facade-kit.js";
-import { registerLamp } from "./render/street-lights.js";
+import { buildStreetFittings } from "./street-fittings.js";
 import { createLightPool } from "./render/light-pool.js";
 import { addNightLights } from "./vehicles/night-lights.js";
 
@@ -42,11 +46,11 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     const root = new THREE.Group();
     scene.add(root);
 
-    const brick = new THREE.MeshStandardMaterial({ map: brickTex(), roughness: 0.88, metalness: 0.04, color: 0x8a5a4a });
-    const brickDark = new THREE.MeshStandardMaterial({ map: darkBrickTex(), roughness: 0.9, color: 0x5a3a32 });
-    const brickBrown = new THREE.MeshStandardMaterial({ map: brickTex("#241814", "#5a3a28"), roughness: 0.9, color: 0x6a4a38 });
-    const asphalt = new THREE.MeshStandardMaterial({ map: asphaltTex(), roughness: 0.28, metalness: 0.55, color: 0x1c222c });
-    const walk = new THREE.MeshStandardMaterial({ map: sidewalkTex(), roughness: 0.8, metalness: 0.05, color: 0x4a4a50 });
+    const brick = new THREE.MeshStandardMaterial({ map: brickTex(), roughness: 0.88, metalness: 0.04, color: 0xe0c2b6 });
+    const brickDark = new THREE.MeshStandardMaterial({ map: darkBrickTex(), roughness: 0.9, color: 0xd0c0ba });
+    const brickBrown = new THREE.MeshStandardMaterial({ map: brickTex("#4a3930", "#845343"), roughness: 0.9, color: 0xd4bcad });
+    const asphalt = new THREE.MeshStandardMaterial({ map: asphaltTex(), roughness: 0.28, metalness: 0.55, color: 0xb8c5db });
+    const walk = new THREE.MeshStandardMaterial({ map: sidewalkTex(), roughness: 0.8, metalness: 0.05, color: 0xb9bcc5 });
     // How wet these look follows the weather (render/weather.js).
     asphalt.userData.wet = "asphalt";
     walk.userData.wet = "pavement";
@@ -65,32 +69,23 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     // Street + sidewalks — long Midtown block
     addBox(root, unitBox, walk, 0, -0.04, 15.6, 180, 0.08, 6.4);
     addBox(root, unitBox, asphalt, 0, -0.06, 22.8, 180, 0.08, 8.2);
-    addBox(root, unitBox, walk, 0, -0.04, 29.4, 180, 0.08, 5.2);
+    for (const [x,z,w,d] of aroundStairwell(-90,90,26.8,32)) addBox(root, unitBox, walk, x, -.04, z, w, .08, d);
     addBox(root, unitBox, walk, 0, -0.04, -23.2, 120, 0.08, 13.6);
     addBox(root, unitBox, brickDark, 48, 10, -2, 18, 20, 29);
     addBox(root, unitBox, brick, -48, 9, -2, 18, 18, 29);
     addBox(root, unitBox, rusticated, -48, 3.35, -2, 18.6, 6.7, 29.5);
     addBox(root, unitBox, rusticated, 48, 3.35, -2, 18.6, 6.7, 29.5);
 
-    // Curb paint
-    addBox(root, unitBox, neonAmber, 0, 0.01, 18.75, 180, 0.02, 0.12);
-    addBox(root, unitBox, neonAmber, 0, 0.01, 26.85, 180, 0.02, 0.12);
-
-    const stripe = new THREE.MeshBasicMaterial({ color: 0xf2eee0 });
+    // Painted lines pick up headlamps and spill from the marquees.
+    const curb = new THREE.MeshStandardMaterial({ color: 0xd8a247, roughness: .7 });
+    const stripe = new THREE.MeshStandardMaterial({ color: 0xd7d0ba, roughness: .68 });
+    const paint = boxBatch();
+    for (const z of [18.75, 26.85]) paint.box(curb, 0, .01, z, 180, .02, .12);
     for (const cx of [0, -27, 25]) {
-        for (let i = 0; i < 9; i++) {
-            addBox(root, unitBox, stripe, cx, 0.02, 19.4 + i * 0.85, 1.8, 0.02, 0.38);
-        }
+        for (let i = 0; i < 9; i++) paint.box(stripe, cx, .02, 19.4 + i * .85, 1.8, .02, .38);
     }
-
-    const signal = new THREE.Group();
-    addBox(signal, unitBox, black, 0, 1.7, 0, 0.12, 3.4, 0.12);
-    const sigRed = addBox(signal, unitBox, new THREE.MeshBasicMaterial({ color: 0xff3355 }), 0, 3.35, -0.12, 0.28, 0.28, 0.12);
-    const sigAmb = addBox(signal, unitBox, new THREE.MeshBasicMaterial({ color: 0x3a2810 }), 0, 2.95, -0.12, 0.28, 0.28, 0.12);
-    const sigGrn = addBox(signal, unitBox, new THREE.MeshBasicMaterial({ color: 0x1a4a32 }), 0, 2.55, -0.12, 0.28, 0.28, 0.12);
-    signal.position.set(-2.4, 0, 18.35);
-    root.add(signal);
-    signal.userData.lamps = { red: sigRed.material, amber: sigAmb.material, green: sigGrn.material };
+    paint.flush(root);
+    const fittings = buildStreetFittings(root, { glass, chrome, black });
 
     // Puddles
     const puddleG = new THREE.CircleGeometry(1.4, 16);
@@ -108,38 +103,13 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     addBox(root, unitBox, brick, 0, 6.2, 12.72, 33, 4.2, 0.18);
 
     // Diner shell — walls only, so the counter is walkable
-    addBox(root, unitBox, chrome, -33.7, 2.1, 12.62, 10.2, 4.2, 0.22);
-    addBox(root, unitBox, chrome, -21.05, 2.1, 12.62, 9.1, 4.2, 0.22);
-    addBox(root, unitBox, chrome, -27.0, 5.3, 12.62, 5.0, 2.2, 0.22);
+    southFronts(root, { chrome, black, brick: brickBrown, stone: rusticated, mint: neonCyan, red: neonRed, amber: neonAmber });
     addBox(root, unitBox, cream, -27.65, 6.55, -2, 22.3, 0.35, 29.1);
     addBox(root, unitBox, chrome, -38.72, 3.4, -2, 0.24, 6.8, 29);
     addBox(root, unitBox, chrome, -27.65, 3.4, -16.58, 22.2, 6.8, 0.24);
-    addBox(root, unitBox, chrome, -27.65, 0.55, 12.62, 22.2, 1.1, 0.2);
-    for (const x of [-34, -30, -22, -18.5]) {
-        addBox(root, unitBox, glass, x, 1.7, 12.68, 2.6, 1.8, 0.08);
-        addBox(root, unitBox, chrome, x, 1.7, 12.74, 2.8, 2.0, 0.04);
-    }
-    // Enamel sign board across the diner front, sitting on the chrome wall head: two rows of neon.
-    const signCan = new THREE.MeshStandardMaterial({ color: 0x15191c, roughness: 0.5, metalness: 0.45 });
-    const sb = boxBatch();
-    sb.box(signCan, -27.6, 4.83, 12.78, 15.6, 2.96, 0.08);
-    sb.box(chrome, -27.6, 6.34, 12.8, 15.8, 0.06, 0.12);
-    sb.box(chrome, -27.6, 3.32, 12.8, 15.8, 0.06, 0.12);
-    for (const x of [-35.44, -19.76]) sb.box(chrome, x, 4.83, 12.8, 0.08, 3.04, 0.12);
-    sb.box(neonRed, -27.6, 4.42, 12.85, 7.8, 0.035, 0.035);
-    const dottie = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 1.5), new THREE.MeshBasicMaterial({ map: neonCanvas("DOTTIE'S", "#FF3355", 1024, 183, "#100808") }));
-    dottie.position.set(-27.6, 5.3, 12.832);
-    root.add(dottie);
-    const dinerSub = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 0.7), new THREE.MeshBasicMaterial({ map: neonCanvas("OPEN ALL NIGHT", "#66FFE0", 1024, 116, "#081010") }));
-    dinerSub.position.set(-27.6, 3.93, 12.832);
-    root.add(dinerSub);
-
     // Diner interior: js/interiors/diner.js (built with the shop row)
 
     // Hotel shell — lobby is walkable
-    addBox(root, unitBox, brickBrown, 20.05, 7.2, 12.62, 7.1, 14.5, 0.28);
-    addBox(root, unitBox, brickBrown, 32.6, 7.2, 12.62, 12.4, 14.5, 0.28);
-    addBox(root, unitBox, brickBrown, 25.0, 10.4, 12.62, 5.2, 8.2, 0.28);
     addBox(root, unitBox, brickBrown, 38.72, 7.2, -2, 0.28, 14.5, 29);
     addBox(root, unitBox, brickBrown, 27.65, 7.2, -16.58, 22.2, 14.5, 0.28);
     addBox(root, unitBox, brickBrown, 27.65, 14.4, -2, 22.2, 0.4, 29);
@@ -158,46 +128,8 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
         addBox(root, unitBox, cream, 36.95, y + 0.09, z, 2.4, 0.02, 0.08);
     }
     // Lobby + 2F furnishings: js/interiors/hotel-lobby.js, hotel-upstairs.js
-    // Vertical HOTEL blade projecting over the 47th St sidewalk on three steel arms, both faces lettered.
-    const hx = 36.6, hy = 8.6, hz = 14.0;
-    sb.box(signCan, hx, hy, hz, 0.2, 7.8, 2.2);
-    sb.box(chrome, hx, hy + 3.93, hz, 0.24, 0.06, 2.24);
-    sb.box(chrome, hx, hy - 3.93, hz, 0.24, 0.06, 2.24);
-    for (let y = hy - 3.7; y <= hy + 3.7; y += 0.3) sb.box(neonAmber, hx, y, hz + 1.13, 0.1, 0.08, 0.08);
-    for (const y of [hy - 3.4, hy, hy + 3.4]) {
-        sb.box(black, hx, y, 12.83, 0.1, 0.1, 0.16);
-        sb.box(black, hx, y, 12.78, 0.26, 0.26, 0.04);
-    }
-    const hotelTex = verticalNeonCanvas("HOTEL", "#E0B25A", 256, 960, "#120c08");
-    for (const side of [1, -1]) {
-        const hotelSign = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 7.5), new THREE.MeshBasicMaterial({ map: hotelTex }));
-        hotelSign.position.set(hx + side * 0.112, hy, hz);
-        hotelSign.rotation.y = side * Math.PI / 2;
-        root.add(hotelSign);
-    }
-    sb.box(signCan, 27.6, 10.4, 12.8, 10.3, 1.55, 0.06);
-    const astoria = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.3), new THREE.MeshBasicMaterial({ map: neonCanvas("ASTORIA", "#FFB25A", 1024, 133, "#120c08") }));
-    astoria.position.set(27.6, 10.4, 12.842);
-    root.add(astoria);
-    sb.flush(root);
-    addBox(root, unitBox, black, 25, 3.4, 12.78, 6.4, 0.2, 1.8);
-    addBox(root, unitBox, neonAmber, 25, 3.35, 13.6, 6.6, 0.06, 0.08);
-    addBox(root, unitBox, rusticated, 20.05, 1.15, 12.78, 7.1, 2.3, 0.22);
-    addBox(root, unitBox, rusticated, 32.6, 1.15, 12.78, 12.4, 2.3, 0.22);
 
-    // Club marquee
-    const marquee = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 3.2), new THREE.MeshBasicMaterial({ map: marqueeCanvas("VIBE CHECK", "9000  ·  TONIGHT") }));
-    marquee.position.set(0, 6.6, 12.95);
-    root.add(marquee);
-    addBox(root, unitBox, black, 0, 6.6, 12.82, 11.2, 3.6, 0.2);
-    const bulbs = [];
-    for (let i = 0; i < 24; i++) {
-        const b = addBox(root, unitBox, neonAmber, -5.2 + i * 0.45, 8.45, 13.0, 0.1, 0.1, 0.1);
-        bulbs.push(b.material);
-    }
-
-    const canopy = addBox(root, unitBox, black, 0, 3.35, 13.7, 8.4, 0.12, 2.2);
-    addBox(root, unitBox, neonRed, 0, 3.3, 14.7, 8.5, 0.05, 0.08);
+    const velvet = buildVelvetFront(root);
 
     const winGeo = new THREE.PlaneGeometry(0.85, 1.25);
     const winOn = new THREE.MeshBasicMaterial({ map: windowPaneTex("on") });
@@ -208,7 +140,7 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
 
     function addWindows(cx, y0, zFace, w, h, rotY, seed) {
         const cols = Math.max(3, Math.floor(w / 1.75));
-        const rows = Math.max(2, Math.floor(h / 3.35));
+        const rows = Math.max(1, Math.round(h / 3.35));
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
                 const n = ((r * 17 + c * 11 + seed * 13) % 10) / 10;
@@ -225,26 +157,8 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
         }
     }
 
-    function fireEscape(x, z, stories, side = -1) {
-        for (let l = 0; l < stories; l++) {
-            const y = 4.7 + l * 3.05;
-            addBox(root, unitBox, chrome, x, y, z, 2.55, 0.05, 1.15);
-            addBox(root, unitBox, chrome, x - 1.18, y + 1.15, z, 0.05, 2.3, 0.05);
-            addBox(root, unitBox, chrome, x + 1.18, y + 1.15, z, 0.05, 2.3, 0.05);
-            addBox(root, unitBox, chrome, x - 0.85, y + 0.55, z + side * 0.42, 0.05, 0.05, 0.9);
-            addBox(root, unitBox, chrome, x + 0.85, y + 1.5, z + side * 0.2, 0.04, 1.6, 0.04);
-        }
-    }
-
-    function waterTower(x, y, z) {
-        const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.2, 10), brickDark);
-        tank.position.set(x, y + 1.1, z);
-        root.add(tank);
-        addBox(root, unitBox, black, x, y + 2.3, z, 2.4, 0.12, 2.4);
-        for (const [dx, dz] of [[0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) {
-            addBox(root, unitBox, black, x + dx, y - 1.1, z + dz, 0.12, 2.2, 0.12);
-        }
-    }
+    const iron = new THREE.MeshStandardMaterial({ color: 0x42525a, roughness: .53, metalness: .32, emissive: 0x0c131e });
+    const trim = boxBatch(), tanks = [];
 
     function addTower({ x, z, w, d, floors, mat, spire = false, seed = 1 }) {
         const story = 3.35;
@@ -271,11 +185,20 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
             for (let bz = z - cd / 2 + 0.7; bz <= z + cd / 2 - 0.6; bz += 1.3) {
                 brackets.push({ x: x - cw / 2, y: cy + h - 0.2, z: bz, ry: -Math.PI / 2 }, { x: x + cw / 2, y: cy + h - 0.2, z: bz, ry: Math.PI / 2 });
             }
-            if (t === 0 && seed % 2 === 0) fireEscape(x - cw * 0.18, z - cd / 2 - 0.58, Math.min(5, n), -1);
+            // Vertical piers at the setbacks and the corners define the silhouette.
+            for (const side of [-1, 1]) {
+                const px = x + side * (cw / 2 - .37);
+                trim.box(seed % 2 ? cream : rusticated, px, cy + h / 2, z - cd / 2, .48, h, .56);
+                trim.box(black, px, cy + h / 2, z - cd / 2 - .3, .16, h, .08);
+                if (t > 0 && remaining === n && (spire || seed % 3 === 0)) {
+                    trim.box(cream, px, cy + h - 1.1, z - cd / 2, .86, 5, .86);
+                    trim.box(neonAmber, px, cy + h - 1, z - cd / 2 - .45, .15, 4.7, .04);
+                }
+            }
             addWindows(x, cy, z - cd / 2 - 0.05, cw, h, Math.PI, seed + t * 9);
             addWindows(x, cy, z + cd / 2 + 0.05, cw * 0.9, h, 0, seed + t * 5);
             const sideCols = Math.max(2, Math.floor(cd / 1.9));
-            const sideRows = Math.max(2, Math.floor(h / 3.35));
+            const sideRows = Math.max(1, Math.round(h / 3.35));
             for (const side of [1, -1]) {
                 for (let r = 0; r < sideRows; r++) {
                     for (let c = 0; c < sideCols; c++) {
@@ -294,7 +217,14 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
             remaining -= n;
             cy += h;
         }
-        if (floors >= 16) waterTower(x + cw * 0.18, cy + 2.2, z);
+        if (floors >= 16 && !spire) tanks.push([x + cw * .18, cy + .5, z]);
+        if (seed % 3 === 0 || spire) {
+            for (let i = 0; i < 3; i++) {
+                const w = cw * (.7 - i * .16), d = cd * (.6 - i * .16);
+                trim.box(mat, x, cy + 1.6 + 2.2 * i, z, w, 2.2, d);
+                trim.box(neonAmber, x, cy + 2.62 + 2.2 * i, z, w + .14, .14, d + .14);
+            }
+        }
         if (spire) {
             addBox(root, unitBox, black, x, cy + 8, z, 1.2, 16, 1.2);
             addBox(root, unitBox, chrome, x, cy + 16.4, z, 0.18, 4.8, 0.18);
@@ -329,25 +259,66 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     // Panes sit 5 cm proud of the wall faces (z 40.2 and 46.1), where the facade kit expects them.
     addWindows(1.2, 0.4, 40.15, 78, 16, Math.PI, 21);
     addWindows(1.2, 0.4, 46.15, 78, 16, 0, 22);
-    waterTower(-18, 18.2, 42.8);
-    waterTower(22, 18.2, 43.6);
+    tanks.push([-16, 17.9, 43.4, .92], [25, 16.7, 43.6]);
 
-    // Bookend lots beside diner / hotel — windows so they read as buildings
-    addWindows(-48, 0.4, 12.55, 16, 16, 0, 31);
-    addWindows(-48, 0.4, -16.55, 16, 16, Math.PI, 32);
-    addWindows(48, 0.4, 12.55, 16, 18, 0, 33);
-    addWindows(48, 0.4, -16.55, 16, 18, Math.PI, 34);
+    // The masonry podium extends beyond the brick. Each surface needs
+    // its own setback, including the service windows overlooking the alley.
+    const displays = windowDisplays();
+    for (const [i, cx] of [-48, 48].entries()) {
+        for (const [j, face] of [1, -1].entries()) {
+            const z = -2 + face * 14.75, yaw = face > 0 ? 0 : Math.PI;
+            addWindows(cx, 6.72, z - face * .2, 16, i ? 13 : 11, yaw, 31 + i * 2 + j);
+            trim.box(cream, cx, 6.62, z, 18.81, .22, .46);
+            trim.box(iron, cx, 4.37, z, 18.58, .21, .57);
+            for (let k = -1; k <= 1; k++) {
+                const x = cx + k * 5.9;
+                if (face > 0) {
+                    displays.add(trim, i * 5 + k + 1, x, 2.25, z + .027, 5.68, 4, yaw);
+                    for (const dx of [-1, 1]) trim.box(chrome, x + dx * .91, 2.12, z + .05, .065, 2.6, .08);
+                } else {
+                    trim.box(iron, x, 1.52, z - .035, 3.7, 3.04, .1);
+                    for (let n = 0; n < 12; n++) trim.box(black, x, .13 + n * .248, z - .1, 3.6, .028, .05);
+                    trim.box(neonAmber, x, 3.4, z - .12, 1.42, .08, .18);
+                }
+                for (const dx of [-1, 1]) {
+                    winDummy.push({ x: x + dx * 1.45, y: 5.49, z: z + face * .05, ry: yaw,
+                        sx: 1.58, sy: .95, kind: dx * k ? "off" : i ? "on" : "warm" });
+                }
+            }
+            for (const dx of [-8.85, -2.95, 2.95, 8.85]) trim.box(cream, cx + dx, 2.15, z, .3, 4.3, .41);
+        }
+    }
 
-    for (const x of [20, 25, 30, 35]) {
-        for (const y of [5.2, 8.2, 11.2]) {
-            if ((x + y) % 7 === 0) continue;
+    // The hotel wall is solid above the canopy. Both rows clear its name sign.
+    for (const [i, x] of [18.2, 20.1, 22.8, 25.2, 27.6, 30, 32.4, 35.05, 37.26].entries()) {
+        for (const [j, y] of [5.58, 8.52, 12.56].entries()) {
             winDummy.push({
-                x, y, z: 12.82, ry: 0, sx: 1.55, sy: 1.28,
-                kind: (x + y) % 5 > 2 ? "warm" : (x + y) % 5 ? "on" : "off",
+                x, y, z: 12.81, ry: 0, sx: 1.25, sy: 1.31,
+                kind: (i * 3 + j * 5) % 7 < 3 ? "off" : (i + j) % 2 ? "on" : "warm",
             });
         }
     }
-    for (const x of [-13, -8.5, -4, 4, 8.5, 13]) {
+
+    // The alley windows, front and back rooms over the shops, and their
+    // escape landings are arranged around the existing advertising slots.
+    for (let i = 0; i < 24; i++) {
+        const x = -36.8 + i * 3.2;
+        for (let j = 0; j < 4; j++) {
+            const y = 3.8 + j * 3.12;
+            if ((Math.abs(x) < 4 && j === 0) || (x >= 10 && x <= 20 && j === 0)) continue;
+            winDummy.push({ x, y, z: -30.15, ry: 0, sx: 1.32, sy: 1.35,
+                kind: (i * 5 + j * 3) % 7 < 4 ? "off" : (i + j) % 2 ? "warm" : "on" });
+        }
+    }
+    for (const [i, x] of [-36.6, -34.3, -32, -29.7, -25, -22.9, -20.8, -18.7, -13.4, -11,
+        6.7, 9, 11.3, 13.6, 16.1, 21.3, 23.6, 25.9, 28.2, 32.6, 34.8, 37, 39.2].entries()) {
+        for (const y of [8.05, 11]) {
+            if (y === 11 && ((x < -9 && x > -16) || x > 31)) continue;
+            winDummy.push({ x, y, z: 31.595, ry: Math.PI, sx: 1.5, sy: 1.35,
+                kind: (i * 7 + y) % 11 < 5 ? "off" : i % 3 ? "on" : "warm" });
+        }
+    }
+    for (const x of [-13, -8.5, 8.5, 13]) {
         winDummy.push({ x, y: 7.15, z: 12.82, ry: 0, sx: 1.2, sy: 1.05, kind: Math.abs(x) > 10 ? "off" : "warm" });
     }
 
@@ -370,19 +341,7 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     fillWins(warmList, winWarm);
     fillWins(offList, winOff);
 
-    const sillMesh = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.98, 0.07, 0.18),
-        new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.7 }),
-        Math.max(1, winDummy.length),
-    );
-    winDummy.forEach((w, i) => {
-        _dummy.position.set(w.x, w.y - 0.68 * (w.sy || 1), w.z);
-        _dummy.rotation.set(0, w.ry, 0);
-        _dummy.scale.set(w.sx || 1, 1, 1);
-        _dummy.updateMatrix();
-        sillMesh.setMatrixAt(i, _dummy.matrix);
-    });
-    root.add(sillMesh);
+    // Each carved surround already includes its own sill.
     const acList = winDummy.filter((w, i) => i % 6 === 0 && w.kind !== "off");
     const acMesh = new THREE.InstancedMesh(
         new THREE.BoxGeometry(0.55, 0.28, 0.38),
@@ -399,33 +358,20 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     root.add(acMesh);
 
     const ads = buildBillboards(root, scene, adConfig);
-    const wetRoad = new THREE.Mesh(
-        new THREE.PlaneGeometry(180, 8.2),
-        new THREE.MeshStandardMaterial({
-            color: 0x151c24, metalness: 0.92, roughness: 0.12, transparent: true, opacity: 0.42, envMapIntensity: 1.4,
-        }),
-    );
-    wetRoad.rotation.x = -Math.PI / 2;
-    wetRoad.position.set(0, 0.012, 22.8);
-    root.add(wetRoad);
 
     // Alley back wall
     addBox(root, unitBox, brickDark, -22, 8, -32.2, 36, 16, 4);
     addBox(root, unitBox, brickDark, 22, 8, -32.2, 36, 16, 4);
     addBox(root, unitBox, brickDark, 0, 10.5, -32.2, 8, 11, 4);
-    for (let i = 0; i < 18; i++) {
-        const x = -28 + i * 3.2;
-        const y = Math.abs(x) < 4 ? 8 : 2 + (i % 5) * 2.4;
-        addBox(root, unitBox, Math.random() > 0.4 ? winOn : winOff, x, y, -30.15, 0.9, 1.2, 0.06);
+    for (const x of [-22, -8, 8, 22]) fireEscape(trim, iron, x, -30.2, 1, 2.75, 4, 3.12);
+    for (const x of [-39, -26, -13, -4.3, 4.3, 26, 39]) {
+        trim.box(brickBrown, x, 7.95, -30.12, .52, 15.9, .28);
+        trim.box(rusticated, x, .5, -30.04, .68, 1, .37);
+        trim.cyl(iron, x + .35, 7.92, -29.96, .096, .096, 15.84, 8);
     }
-
-    // Fire escapes on alley wall
-    for (const x of [-22, -8, 8, 22]) {
-        for (let l = 0; l < 4; l++) {
-            addBox(root, unitBox, chrome, x, 2.2 + l * 3.1, -30.4, 2.6, 0.06, 1.2);
-            addBox(root, unitBox, chrome, x - 1.2, 3.4 + l * 3.1, -30.4, 0.05, 2.4, 0.05);
-        }
-    }
+    trim.box(rusticated, 0, 15.97, -30.2, 80.4, .35, .72);
+    trim.box(iron, 0, 5.12, -30.14, 8.4, .26, .45);
+    tanks.push([-25, 16, -32.18, .89], [19, 16, -32.18, .91]);
 
     // Dumpsters, crates, barrel
     addBox(root, unitBox, new THREE.MeshStandardMaterial({ color: 0x2a3a28, roughness: 0.6, metalness: 0.4 }), -7.8, 0.7, -22.1, 2.8, 1.4, 1.6);
@@ -443,14 +389,6 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     alleyLight.position.set(0, 3.7, -22);
     scene.add(alleyLight);
 
-    // Street lamps: every post registers with render/street-lights.js, whose light pool follows you.
-    function lampPost(x, z) {
-        addBox(root, unitBox, black, x, 2.2, z, 0.12, 4.4, 0.12);
-        addBox(root, unitBox, neonAmber, x, 4.35, z + (z < 20 ? -0.9 : 0.5), 0.35, 0.22, 0.35);
-        registerLamp(x, 4.2, z + (z < 20 ? -0.9 : 0.5));
-    }
-    for (const x of [-48, -32, -16, 0, 16, 32, 48]) lampPost(x, 17.85);
-    for (const x of [-40, -24, -8, 8, 24, 40]) lampPost(x, 27.9);
     const dinerGlow = new THREE.Mesh(
         new THREE.PlaneGeometry(8.8, 1.8),
         new THREE.MeshBasicMaterial({ color: 0xff3355, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }),
@@ -477,11 +415,6 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     root.add(paper);
     addBox(root, unitBox, chrome, -11.2, 1.41, 16.775, 0.74, 0.02, 0.02);
 
-    // Phone booth
-    addBox(root, unitBox, new THREE.MeshStandardMaterial({ color: 0x8b1e1e, metalness: 0.3, roughness: 0.45 }), 7.15, 1.2, 16.25, 0.9, 2.4, 0.9);
-    addBox(root, unitBox, glass, 7.15, 1.35, 16.72, 0.7, 1.4, 0.05);
-    addBox(root, unitBox, neonRed, 7.15, 2.5, 16.25, 0.95, 0.12, 0.95);
-
     const under = buildSubway(root, scene, { wood, cream, black, chrome, neonAmber });
 
     const titles = ["NEON IN THE RAIN", "THE MIDNIGHT VISOR", "ALLEY CATS OF 47TH", "A PIE TO REMEMBER"];
@@ -496,7 +429,9 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
         wood, cream, black, chrome, brick, brickDark, neonRed, neonAmber, neonCyan, glass,
     });
     // Fire escapes hang between the shop sign bands and clear of the fascia billboards.
-    for (const x of [-27.5, -16.4, -8.3, 14.6, 30.5]) fireEscape(x, 31.32, 2, -1);
+    for (const x of [-32, -21.8, 11.3, 24.6]) fireEscape(trim, iron, x, 31.645, -1, 6.99, 2, 2.95);
+    for (const mesh of trim.flush(root)) mesh.name = "Piers & ironwork";
+    waterTowers(root, tanks);
     addBox(root, unitBox, rusticated, 1.2, 3.92, 32.16, 80.4, 0.42, 0.4);
 
     // Manholes + steam
@@ -617,6 +552,7 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
         ads,
         winOn,
         winWarm,
+        displays,
         steam,
         steamGeo,
         steamOrigins,
@@ -624,13 +560,13 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
         parked,
         rideCab,
         peds,
-        bulbs,
+        velvet,
         titlePlane,
         titles,
         alleyLight,
         dinerLight,
         hotelLight,
-        marquee,
+        marquee: velvet.marquee,
         shopCrowd: shops.crowds,
         shopDetails: shops.details,
         shopLamps: shopLampPool(scene, shops.lights),
@@ -639,15 +575,10 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
         barberPole: shops.pole,
         rivoliChase: shops.chase,
         film: shops.film,
-        signal,
+        fittings,
         under,
         subwayCrowd: under.crowds,
-        setMarquee(line1, line2) {
-            const tex = marqueeCanvas(String(line1 || "VIBE CHECK").slice(0, 14), String(line2 || "TONIGHT").slice(0, 22));
-            const old = marquee.material.map;
-            marquee.material.map = tex;
-            if (old && old !== tex) old.dispose();
-        },
+        setMarquee: velvet.setMarquee,
         setRivoli(line) {
             const tex = zipperCanvas(String(line || "NOW SHOWING").slice(0, 44));
             const old = titlePlane.material.map;
@@ -657,7 +588,7 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     };
 }
 
-export function updateCity(city, dt, t, { outside, reduced, lampMul = 1, zone, position, camera }) {
+export function updateCity(city, dt, t, { outside, reduced, lampMul = 1, rain = 0, zone, position, camera }) {
     city.ads?.update?.(dt, t, { camera, reduced, outside });
 
     const st = city.steamGeo.attributes.position.array;
@@ -710,14 +641,10 @@ export function updateCity(city, dt, t, { outside, reduced, lampMul = 1, zone, p
         }
     }
 
-    if (city.bulbs.length) {
-        const on = Math.sin(t * 8) > -0.2;
-        for (let i = 0; i < city.bulbs.length; i++) {
-            city.bulbs[i].color.set(on || i % 3 === Math.floor(t * 6) % 3 ? 0xffe7a8 : 0x3a2a10);
-        }
-    }
+    city.velvet.update(t, lampMul, reduced);
 
     const mul = Number.isFinite(lampMul) ? lampMul : 1;
+    city.displays.material.emissiveIntensity = .05 + .66 * mul;
     if (city.winOn) {
         const pulse = (reduced?.9:.9+Math.sin(t*.55)*.035)*Math.max(.38,Math.min(1,mul));
         city.winOn.color.setRGB(1 * pulse, 0.89 * pulse, 0.66 * pulse);
@@ -739,9 +666,10 @@ export function updateCity(city, dt, t, { outside, reduced, lampMul = 1, zone, p
         person.userData.mode=cycle<5?"lean":"idle";
     }
     if (position) city.shopLamps?.update(dt, position, (s) => s.intensity * (zone === "rivoli" ? 0.7 : 1));
-    if (city.signal?.userData.lamps) {
+    city.fittings.update(mul, rain);
+    {
         const phase = Math.floor(t / 3.2) % 3;
-        const L = city.signal.userData.lamps;
+        const L = city.fittings.lamps;
         L.red.color.set(phase === 0 ? 0xff3355 : 0x3a1010);
         L.amber.color.set(phase === 1 ? 0xffb25a : 0x3a2810);
         L.green.color.set(phase === 2 ? 0x39ff14 : 0x1a4a32);

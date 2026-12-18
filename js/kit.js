@@ -34,34 +34,6 @@ export function neonCanvas(text, color, w = 1024, h = 256, bg = "#08060a") {
     return tex;
 }
 
-export function marqueeCanvas(line1, line2, w = 1024, h = 320) {
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    const g = c.getContext("2d");
-    g.fillStyle = "#140c08";
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = "#1a100c";
-    g.fillRect(16, 16, w - 32, h - 32);
-    g.strokeStyle = "#e0b25a";
-    g.lineWidth = 6;
-    g.strokeRect(24, 24, w - 48, h - 48);
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.shadowColor = "#ffb25a";
-    g.shadowBlur = 18;
-    g.fillStyle = "#ffe7a8";
-    g.font = "800 92px Georgia, serif";
-    g.fillText(line1, w / 2, h * 0.4);
-    g.font = "700 48px Georgia, serif";
-    g.fillStyle = "#ff6b6b";
-    g.fillText(line2, w / 2, h * 0.7);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.name = line1;
-    return tex;
-}
-
 export function makeCubeEnv() {
     const faces = ["#f0a060", "#c87890", "#ffd090", "#6a4860", "#ffb070", "#4a3a78"];
     const images = faces.map((hex) => {

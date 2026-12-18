@@ -4,6 +4,29 @@ All notable changes to VIBE CHECK 9000™ are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [43.0.0] - Unreleased
+
+### The cast and the city
+
+- Reworked faces, hair, garments, footwear and accessories on a shared animated rig. Added blinks, speech, performer poses and articulated first-person hands. Corrected stage heights and the bartender’s lighting.
+- Rebuilt the club’s decks, dance floor, mirror ball and supper-club bandstand. Added a grand piano, drum kit, ribbon microphone, framed playbills, table settings and brass winged ornaments.
+- Added shop windows, display stock, awnings, stonework, roof silhouettes and the Times Square clock. Moved supports out of traffic lanes.
+- Furnished the shops, diner, hotel, apartments and entrance halls. Added a transmitter hall at Meridian with a crane, cables, catwalks and analog instruments.
+- Opened the stairwell through the pavement, fitted out the token booth and rebuilt the local train with timed stops and sliding doors. Skip rendering surface scenery under the station ceiling.
+- Added character pose, geometry, collision, texture and scene checks. Updated the six gameplay photographs in the website gallery.
+
+## [42.0.0] - Unreleased
+
+### Midnight Dispatch
+
+- Added ten working payphones and three cases. The Lost Take, The Stand-In and Out of the Fog each have two endings, travel and accuracy bonuses, and a saved call log.
+- Added four ways into the same save, an illustrated title screen, a live view of 47th Street, a redesigned pause menu and a controls guide.
+- Added city map search, routes through the street network, turn directions and a dashboard with speed and radio information. Touch controls now include driving, taxi duty and the visor.
+- Rebuilt the Velvet Tuesday entrance with a lighted marquee, neon signs and wet pavement reflections. Updated street fixtures, passing traffic and vehicle lighting.
+- Reworked the website with a radio sampler, in-game gallery, playable starting points and local fonts. Run `npm run preview` to serve the built site and game together.
+- Remember device settings locally and checkpoint progress when the page is hidden. Fixed reversed bearings, conflicting route markers and the final platform conversation after dismissal.
+- Added unit and browser tests for the new activities, saved preferences, map search, directions and returning to the story.
+
 ## [41.0.0] - 2026-12-14
 
 ### More happenings, and a streak

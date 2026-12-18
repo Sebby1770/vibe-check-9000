@@ -24,11 +24,11 @@ for (const file of walk("js")) {
   assert.deepEqual(missed, [], `${file}: unversioned relative import`);
 }
 
-// index.html: the entry module and local stylesheets are versioned, the CDN font link and importmap are not.
+// The entry module and local stylesheets are versioned. The import map stays pinned.
 const html = readFileSync("index.html", "utf8"), out = stampHtml(html, B, "v31.0.0 · build abc1234");
 assert.ok(out.includes(`<script type="module" src="js/main.js?v=${B}"></script>`));
 assert.ok(out.includes(`href="style.css?v=${B}"`) && out.includes(`href="story.css?v=${B}"`));
-assert.ok(!/fonts\.googleapis\.com[^"]*\?v=/.test(out.replace(/css2\?family/, "")), "Google Fonts URL keeps its own query");
+assert.ok(out.includes(`href="fonts.css?v=${B}"`) && !out.includes("fonts.googleapis.com"), "fonts load from the local build");
 assert.ok(out.includes(`"three": "./vendor/three/build/three.module.js"`), "importmap untouched");
 assert.ok(out.includes(`data-build="${B}">v31.0.0 · build abc1234</p>`), "build stamp filled in");
 assert.equal((out.match(/\?v=abc1234/g) || []).length, (html.match(/<link rel="stylesheet" href="[a-z-]+\.css">/g) || []).length + 1);

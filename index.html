@@ -12,18 +12,19 @@
     <meta property="og:url" content="https://sebby1770.github.io/vibe-check-9000/play/">
     <meta property="og:image" content="assets/ads/taxi.jpg">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2307060c'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e0b25a' font-family='serif'%3E%E2%97%88%3C/text%3E%3C/svg%3E">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Big+Shoulders+Text:wght@500;700&family=Limelight&family=Orbitron:wght@400;700;900&family=Special+Elite&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="fonts.css">
     <script>
         // v10 registered a service worker that cached the old site; v12 dropped it but never unregistered it.
         // Retire it and its caches so returning visitors always get the live game.
-        if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then((list) => {
-            Promise.all(list.map((r) => r.unregister())).then(() => {
-                if (navigator.serviceWorker.controller && !sessionStorage.getItem("vc9k-sw-retired")) { sessionStorage.setItem("vc9k-sw-retired", "1"); location.reload(); }
-            });
+        if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(async (list) => {
+            const scopes = [new URL("./", location).href];
+            if (location.pathname.includes("/play/")) scopes.push(new URL("../", location).href);
+            for (const reg of list) {
+                if (!scopes.includes(reg.scope) || reg.active?.scriptURL !== reg.scope + "sw.js") continue;
+                await reg.unregister();
+            }
         }).catch(() => {});
-        if (window.caches) caches.keys().then((keys) => keys.forEach((k) => caches.delete(k))).catch(() => {});
+        if (window.caches) caches.keys().then(keys => keys.filter(k => /^vc9k-/i.test(k)).forEach(k => caches.delete(k))).catch(() => {});
     </script>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="shops.css">
@@ -45,8 +46,23 @@
     <link rel="stylesheet" href="story.css">
     <link rel="stylesheet" href="map.css">
     <link rel="stylesheet" href="games.css">
+    <link rel="stylesheet" href="dispatch.css">
+    <link rel="stylesheet" href="midtown.css">
 </head>
-<body data-zone="club" data-phase="boot" class="pre-night">
+<body data-zone="club" data-phase="boot" class="pre-night" data-start="story">
+    <noscript>Enable JavaScript to enter Midtown.</noscript>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true" width="0" height="0">
+        <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+        <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M10 2h4l.8 3 2.3 1.3 3-.8 2 3.5-2.2 2v2l2.2 2-2 3.5-3-.8-2.3 1.3-.8 3h-4l-.8-3-2.3-1.3-3 .8-2-3.5 2.2-2v-2L2 9l2-3.5 3 .8L9.2 5z"/></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></symbol>
+        <symbol id="i-view" viewBox="0 0 24 24"><path d="M1 12q11-16 22 0-11 16-22 0Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+        <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="16" rx="3"/><path d="M5 11h14M12 6v5M5 6h14M8 14.5h.5M15.5 14.5h.5M8 18l-3 4m11-4 3 4"/></symbol>
+        <symbol id="i-phone" viewBox="0 0 24 24"><path d="M2 8c0-7 20-7 20 0v2h-5V8H7v2H2zM8 11l-4 6v4h16v-4l-4-6"/><circle cx="12" cy="16" r="2.5"/></symbol>
+        <symbol id="i-car" viewBox="0 0 24 24"><path d="M3 10l2-6h14l2 6 1 2v6H2v-6zM3 10h18M5 14h2m10 0h2M5 18v3m14-3v3"/></symbol>
+        <symbol id="i-city" viewBox="0 0 24 24"><path d="M1 21h22M3 21V10h5v11M8 12V6h2V3h4v3h2v15m0-9h5v9M12 2V1m0 8v2m0 3v2"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M8 4l8 8-8 8"/></symbol>
+    </svg>
     <button id="cameraCapture" class="camera-trigger" type="button" hidden>CAMERA [C]</button>
     <canvas id="gl" aria-hidden="true"></canvas>
 
@@ -71,8 +87,9 @@
                 <button type="button" id="lifeBtn" class="icon-btn life-trigger">LIFE [L] · $120</button>
                 <button type="button" id="journalBtn" class="icon-btn">POCKETS [J]</button>
                 <button type="button" id="deckBtn" class="icon-btn">DECK</button>
-                <button type="button" id="muteBtn" class="icon-btn">MUTE</button>
-                <button type="button" id="settingsBtn" class="icon-btn" aria-label="Settings">⚙</button>
+                <button type="button" id="fieldGuideBtn" class="icon-btn" aria-label="Controls"><svg aria-hidden="true"><use href="#i-book"/></svg><span>Controls</span></button>
+                <button type="button" id="muteBtn" class="icon-btn"><svg aria-hidden="true"><use href="#i-volume"/></svg><span>MUTE</span></button>
+                <button type="button" id="settingsBtn" class="icon-btn" aria-label="Settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
             </nav>
         </header>
 
@@ -92,6 +109,19 @@
             <button type="button" class="hud-menu hud-map" id="hudMap" aria-label="Open the city map">Map</button>
             <span class="hud-hidden" aria-hidden="true"><em id="hudBpm">128</em><em id="hudTrack">HOUSE SYSTEM</em></span>
         </div>
+        <div class="dashboard" id="dashboard" aria-label="Instruments">
+            <svg viewBox="0 0 180 130" aria-hidden="true">
+                <path class="rim" d="M21 119A78 78 0 1 1 159 119Z"/>
+                <path class="scale" pathLength="60" d="M28 108A65 65 0 1 1 152 108"/>
+                <path class="danger" d="M135 42A65 65 0 0 1 152 108"/>
+                <g><text x="39" y="105">0</text><text x="42" y="71">10</text><text x="61" y="49">20</text><text x="90" y="40">30</text><text x="119" y="49">40</text><text x="138" y="71">50</text><text x="141" y="105">60</text></g>
+                <path id="needle" d="M86 90L90 22 94 90Z"/>
+                <circle cx="90" cy="88" r="18" />
+                <text id="dashSpeed" x="90" y="96">0</text>
+                <text id="dashUnit" x="90" y="116">MPH</text>
+            </svg>
+            <span id="dashStation"></span>
+        </div>
         <div class="visor-reticle" aria-hidden="true"></div>
         <button type="button" class="minimap" id="minimap" aria-label="Open the city map (M)">
             <canvas id="minimapCanvas" aria-hidden="true"></canvas>
@@ -100,32 +130,50 @@
         </button>
 
         <section id="boot" class="overlay boot" aria-labelledby="bootTitle">
-            <div class="boot-frame" aria-hidden="true"></div>
-            <p class="boot-build" id="bootBuild" data-build="dev">v41.0.0 · local</p>
+            <div class="boot-poster" aria-hidden="true"></div>
+            <div class="boot-mast">
+                <svg aria-hidden="true" viewBox="0 0 60 46" fill="currentColor">
+                    <path d="M0 33h20V17h3v-6h4V6h2V0h2v6h2v5h4v6h3v16h20l-5 4H38v-3h-3V19h-2v16h-2V13h-2v22h-2V19h-2v15h-3v3H5zM8 40h44l-4 3H12zm-4-11h8V19h4v10h2V14h2v17H4zm38 2V19h5v10h3V15h4v14h3v2z"/>
+                </svg>
+                <div><strong>Midtown, New York</strong><span>Friday &nbsp;·&nbsp; Nov 12, 1954</span></div>
+            </div>
             <div class="boot-card">
                 <h1 id="bootTitle" class="boot-logo" aria-label="Vibe Check 9000">
-                    <span class="flap-row" data-flaps="VIBE CHECK" aria-hidden="true">VIBE CHECK</span>
-                    <span class="flap-row flap-num" data-flaps="9000" aria-hidden="true">9000</span>
+                    <svg viewBox="0 0 500 228" aria-hidden="true">
+                        <text x="250" y="111" textLength="495" lengthAdjust="spacingAndGlyphs">VIBE CHECK</text>
+                        <g class="boot-serial">
+                            <path d="M0 145h123v14L0 151zm13 24h110v12l-110-6zm17 23h93v10l-93-5zM500 145H377v14l123-8zm-13 24H377v12l110-6zm-17 23h-93v10l93-5z"/>
+                            <text x="250" y="218" textLength="230" lengthAdjust="spacingAndGlyphs">9000</text>
+                        </g>
+                    </svg>
                 </h1>
-                <p class="boot-departure" aria-label="The 12:04 uptown local, November 12, 1954">
-                    <span class="flap-row flap-sm" data-flaps="12:04" aria-hidden="true">12:04</span>
-                    <span class="boot-departure-text" aria-hidden="true">Uptown local, 47th Street</span>
-                    <span class="flap-row flap-sm flap-year" id="bootYear" data-flaps="1954" aria-hidden="true">1954</span>
-                </p>
-                <p class="boot-line">Midtown, November 12, 1954. It&rsquo;s raining on 47th Street, the floor is already moving, and the visor on your face is from later.</p>
-                <div class="boot-actions">
-                    <button type="button" class="cta" id="enterBtn">ENTER THE NIGHT</button>
-                    <p class="boot-chip" id="bootDare"></p>
+                <div class="start-picker" role="group" aria-label="Choose where to start">
+                    <div class="start-caption">Choose your night <i></i><span id="startNumber">01 / 04</span></div>
+                    <div class="start-row">
+                        <button id="prevStart" aria-label="Previous start"><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>
+                        <div aria-live="polite" aria-atomic="true">
+                            <strong><svg aria-hidden="true"><use id="startIcon" href="#i-train"/></svg><span id="startName">The 12:04</span></strong>
+                            <p id="startBlurb">Follow the story from the DJ booth.</p>
+                        </div>
+                        <button id="nextStart" aria-label="Next start"><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>
+                    </div>
                 </div>
+                <button type="button" class="cta" id="enterBtn" disabled>
+                    <span id="enterText">Loading Midtown…</span>
+                    <svg viewBox="0 0 32 20" aria-hidden="true"><path d="M0 10h30M21 1l9 9-9 9" /></svg>
+                </button>
+                <div role="status" id="bootProblem" hidden></div>
                 <div id="vr-slot" class="vr-slot"></div>
             </div>
-            <div class="boot-foot">
-                <p class="boot-keys">
-                    <span class="keys-desk"><kbd>WASD</kbd> walk <kbd>Mouse</kbd> look <kbd>E</kbd> use <kbd>F</kbd> drive <kbd>M</kbd> map <kbd>L</kbd> wallet <kbd>Esc</kbd> menu</span>
-                    <span class="keys-touch">Left stick to walk, drag to look, tap Use to talk</span>
-                </p>
-                <p class="boot-sponsor" id="bootSponsor">TONIGHT'S BOARD · THE STREET STILL SELLS LIGHT</p>
-            </div>
+            <button type="button" class="boot-scene" id="sceneBtn" aria-pressed="false" disabled>
+                <svg aria-hidden="true"><use href="#i-view"/></svg>
+                <span>Live street view</span>
+            </button>
+            <footer class="boot-foot">
+                <p class="boot-chip" id="bootDare"></p>
+                <p class="boot-sponsor" id="bootSponsor"></p>
+                <p class="boot-build" id="bootBuild" data-build="dev">v43.0.0 · local</p>
+            </footer>
         </section>
 
         <section id="cityMap" class="overlay city-map hidden" aria-labelledby="cityMapTitle">
@@ -180,33 +228,75 @@
         </section>
 
         <section id="pause" class="overlay panel-wrap hidden" aria-label="Pause">
-            <div class="panel">
-                <h2>NIGHT AIR</h2>
-                <p class="dim" id="pauseBill">Pointer lock off. The night is still going.</p>
-                <p class="bill-line" id="pauseClock">10:00 PM</p>
-                <p class="dim" id="pauseGames"></p>
-                <div class="result-actions"><button type="button" class="btn-secondary" id="waitMorningBtn">WAIT UNTIL 7 AM</button><button type="button" class="btn-secondary" id="waitEveningBtn">WAIT UNTIL 10 PM</button><button type="button" class="btn-secondary" id="waitMidnightBtn">WAIT UNTIL MIDNIGHT</button></div>
-                <p class="dim" id="pauseLook">STOCK VISOR</p>
-                <p class="boot-dare" id="pauseDare"></p>
-                <div class="result-actions">
-                    <button type="button" class="btn-primary" id="resumeBtn">BACK IN</button>
-                    <button type="button" class="btn-secondary" id="pauseJournalBtn">POCKETS & THE BLOCK</button>
-                <button type="button" class="btn-secondary" id="pauseDeckBtn">DECK</button>
-                    <button type="button" class="btn-secondary" id="pauseLookBtn">VISOR</button>
-                    <button type="button" class="btn-secondary" id="pauseShareBtn">STAMP</button>
-                    <button type="button" class="btn-secondary" id="pauseRecapBtn">RECAP</button>
-                    <button type="button" class="btn-secondary" id="pauseLedgerBtn">LEDGER</button>
-                    <button type="button" class="btn-secondary" id="pauseBackupBtn">SAVE & BACKUP</button>
+            <div class="panel programme">
+                <header class="programme-head">
+                    <div><p class="overline" id="pauseClock"></p><h2>Night intermission</h2></div>
+                    <button type="button" class="btn-primary" id="resumeBtn">Resume <kbd>Esc</kbd></button>
+                </header>
+                <div class="programme-grid">
+                    <section>
+                        <h3>Out in Midtown</h3>
+                        <button id="pauseStoryBtn"><svg aria-hidden="true"><use href="#i-train"/></svg>The 12:04 <span>Story</span></button>
+                        <button id="pauseDispatchBtn"><svg aria-hidden="true"><use href="#i-phone"/></svg>Midnight Dispatch <kbd>P</kbd></button>
+                        <button id="pauseMapBtn"><svg aria-hidden="true"><use href="#i-city"/></svg>City map <kbd>M</kbd></button>
+                        <button id="pauseJournalBtn">Pockets &amp; the Block <kbd>J</kbd></button>
+                        <button id="pauseLedgerBtn">Night Ledger <span id="ledgerCount"></span></button>
+                        <h3>Wait until</h3>
+                        <div class="wait-row"><button id="waitMorningBtn">7 am</button><button id="waitEveningBtn">10 pm</button><button id="waitMidnightBtn">Midnight</button></div>
+                    </section>
+                    <section>
+                        <h3>Tonight’s bill</h3>
+                        <p id="pauseBill"></p>
+                        <p id="pauseDare"></p>
+                        <details><summary>Scores &amp; records</summary><p id="pauseGames"></p></details>
+                        <button id="pauseLookBtn">Visor <span id="pauseLook"></span></button>
+                        <div class="wait-row"><button id="pauseDeckBtn">Deck</button><button id="pauseShareBtn">Stamp</button><button id="pauseRecapBtn">Recap</button></div>
+                        <button id="pauseBackupBtn">Save &amp; backup <span>Local</span></button>
+                        <button id="pauseTitleBtn">Return to title <span>Save &amp; leave</span></button>
+                    </section>
                 </div>
-                <a class="pause-ad" id="pauseAd" href="sponsor.html">YOUR NAME IN LIGHTS · RENT A BOARD ON 47TH</a>
-                <p class="tip-line">ION's till is a hat.
-                    <a href="https://github.com/sponsors/Sebby1770" target="_blank" rel="noreferrer" data-till>[KEEP THE LIGHTS ON]</a>
-                    <a href="https://github.com/Sebby1770/vibe-check-9000" target="_blank" rel="noreferrer">[STAR THE ROOM]</a>
-                </p>
-                <p class="footer-links">
-                    <a href="#" data-modal="about">[ABOUT]</a>
-                    <a href="https://github.com/Sebby1770/vibe-check-9000" target="_blank" rel="noreferrer">[GITHUB]</a>
-                </p>
+                <footer>
+                    <a id="pauseAd" href="sponsor.html">47th Street boards</a>
+                    <a href="https://github.com/sponsors/Sebby1770" target="_blank" rel="noreferrer" data-till>Keep the lights on</a>
+                    <a href="#" data-modal="about">About</a>
+                </footer>
+            </div>
+        </section>
+        <section id="fieldGuide" class="overlay panel-wrap hidden" aria-labelledby="guideHeading">
+            <div class="panel programme">
+                <header class="programme-head">
+                    <div><p class="overline">Midtown · pocket guide</p><h2 id="guideHeading">Controls</h2></div>
+                    <button class="btn-primary" id="guideClose">Close <kbd>Esc</kbd></button>
+                </header>
+                <p class="guide-intro">Start at Velvet Tuesday for the story. To explore, turn around and walk through the brass doors to 47th Street. Open the map to mark any destination.</p>
+                <p class="touch-tip">Use the left stick to walk or drive. Drag on the right to look around. Tap Use near a person or a door. Menu opens the switchboard, settings and your journal.</p>
+                <div class="programme-grid">
+                    <section>
+                        <h3>On foot</h3>
+                        <dl>
+                            <dt>Walk / sprint</dt><dd>W A S D / Shift</dd>
+                            <dt>Look around</dt><dd>Mouse or drag</dd>
+                            <dt>Talk or use</dt><dd>E</dd>
+                            <dt>Dance / Floor Fever</dt><dd>Space / G</dd>
+                            <dt>Take a photo</dt><dd>C</dd>
+                            <dt>Echo vision</dt><dd>Hold V</dd>
+                        </dl>
+                        <p>Pick up your camera at the Camera Club. The 12:04 unlocks echo vision.</p>
+                    </section>
+                    <section>
+                        <h3>Behind the wheel</h3>
+                        <dl>
+                            <dt>Get in or out</dt><dd>F</dd>
+                            <dt>Drive / steer</dt><dd>W S / A D</dd>
+                            <dt>Handbrake / horn</dt><dd>Space / H</dd>
+                            <dt>View / radio</dt><dd>Q / R</dd>
+                            <dt>Taxi fares</dt><dd>T</dd>
+                            <dt>Race at a flag</dt><dd>E</dd>
+                        </dl>
+                        <p>Stop beside a raised hand to pick up a fare, then pull over at the marked kerb.</p>
+                    </section>
+                </div>
+                <footer>Map [M] · Life [L] · Pockets [J] · Dispatch [P] · Pause [Esc]</footer>
             </div>
         </section>
 
@@ -263,6 +353,7 @@
                 <label class="check"><input id="muteToggle" type="checkbox"> MUTE AUDIO</label>
                 <label class="check"><input id="fxToggle" type="checkbox"> REDUCED FX</label>
                 <label class="check"><input id="crowdToggle" type="checkbox" checked> SHOW CROWD</label>
+                <label class="check"><input id="handsToggle" type="checkbox" checked> SHOW HANDS</label>
                 <label class="check"><input id="tipsyToggle" type="checkbox"> DRUNK — the room won't sit still</label>
                 <button type="button" class="btn-secondary" id="settingsLookBtn">VISOR LOOKS</button>
                 <button type="button" class="btn-primary" id="settingsClose">CLOSE</button>
@@ -310,11 +401,25 @@
             </div>
         </section>
 
-        <div id="wayfinder" class="wayfinder" hidden></div>
-        <div class="mobile-actions"><button id="mobileInteract" type="button">USE</button><button id="mobileDance" type="button">DANCE</button><button id="mobileFever" type="button" hidden>FEVER</button></div>
+        <div id="wayfinder" class="wayfinder" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L22 22 12 17 2 22Z"/></svg>
+            <span id="wayName"></span><strong id="wayDistance"></strong><small id="wayHint" hidden></small>
+        </div>
+        <div class="mobile-actions">
+            <button id="mobileEcho" type="button" hidden>Echo</button>
+            <button id="mobileDrive" type="button" hidden>Drive</button>
+            <button id="mobileDance" type="button">Dance</button>
+            <button id="mobileFever" type="button" hidden>Fever</button>
+            <button id="mobileSprint" type="button">Run</button>
+            <button id="mobileTaxi" type="button" hidden>Taxi</button>
+            <button id="mobileView" type="button" hidden>View</button>
+            <button id="mobileRadio" type="button" hidden>Radio</button>
+            <button id="mobileBrake" type="button" hidden>Brake</button>
+            <button id="mobileInteract" type="button">Use</button>
+        </div>
         <div id="mobile-controls" class="mobile-controls hidden">
             <div id="stick" class="stick" aria-label="Move stick"><div id="stick-knob" class="stick-knob"></div></div>
-            <div id="look-pad" class="look-pad" aria-label="Look pad">LOOK</div>
+            <div id="look-pad" class="look-pad" aria-label="Look pad" aria-hidden="true"></div>
         </div>
     </div>
 
@@ -325,8 +430,21 @@
             <div class="modal-body" id="modalBody"></div>
         </div>
     </div>
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status"></div>
 
+    <script>
+        // A failed import happens before the game can catch its own boot errors.
+        window.addEventListener("error", event => {
+            if (event.target?.tagName !== "SCRIPT" || event.target.type !== "module") return;
+            const problem = document.getElementById("bootProblem");
+            problem.hidden = false;
+            problem.textContent = "Some game files didn’t arrive. Check your connection and retry.";
+            const button = document.getElementById("enterBtn");
+            button.disabled = false;
+            button.textContent = "Retry";
+            button.onclick = () => location.reload();
+        }, true);
+    </script>
     <script type="module" src="js/main.js"></script>
 </body>
 </html>

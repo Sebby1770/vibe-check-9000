@@ -5,8 +5,14 @@ const cli=(...args)=>execFileSync('npx',['--yes','agent-browser@0.37.1','--sessi
 const ev=s=>JSON.parse(cli('eval',s).trim());
 try{
  cli('open',url+'/?inspect=1');cli('wait','--fn','!!window.__vibeInspect');ev("document.getElementById('enterBtn').click();true");
- const signs=ev(`(async()=>{const {auditSigns}=await import('./tests/tools/sign-audit.js');const a=auditSigns(window.__vibeInspect.world);return {count:a.count,issues:a.issues};})()`);
+ const signs=ev(`(async()=>{
+   const {auditSigns}=await import('./tests/tools/sign-audit.js');
+   const {world,snapshot}=window.__vibeInspect;
+   const a=auditSigns(world);
+   return {count:a.count,issues:a.issues,club:a.signs.some(s=>s.label==='Velvet Tuesday'),bill:world.city.marquee.material.map.name,set:snapshot().set.name};
+ })()`);
  assert.ok(signs.count>100);assert.deepEqual(signs.issues,[]);console.log('ok  every audited billboard and sign has backing, clearance and no overlaps');
+ assert.ok(signs.club);assert.equal(signs.bill,signs.set);console.log('ok  Velvet Tuesday keeps its own sign and the complete house set on the marquee');
  const road=ev(`(async()=>{const {Raycaster,Vector3}=await import('three');const w=window.__vibeInspect.world;w.scene.updateMatrixWorld(true);const result=[];
  const segments=[[[-99,-48],[187,-48]],[[187,-48],[187,96]],[[187,96],[-99,96]],[[-99,96],[-99,-48]],[[0,-46],[0,-24]],[[109,74],[109,96]]];
  const geometry=[];w.scene.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o.geometry?.type==='BoxGeometry'&&!o.material?.transparent)geometry.push(o);});

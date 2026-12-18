@@ -45,7 +45,6 @@ export function build({root,lamp}){
  b(m.wood,20,.8,-13.8,3.4,1.55,.9);d.lamp(19,1.6,-13.8);
  for(let i=0;i<9;i++)b(i%2?m.fabric:m.ivory,19.7+i*.16,1.77,-13.8,.11,.32+(i%3)*.04,.25);
  for(const [x,z] of [[18.1,10.7],[34.4,10.7],[18,-11],[34,-13.8]])d.plant(x,0,z,1.2);
- for(const z of [-10,-2,6]){d.frame(['THE ASTORIA','NEW YORK · 1924'],16.98,2.6,z,2.5,1.5,Math.PI/2);d.frame(['MIDTOWN','A ROOM IN THE CITY'],38.23,2.6,z,2.5,1.5,-Math.PI/2);}
  // Decorative elevator bank: room access remains via the clearly marked east stairs.
  for(const x of [26.4,30.8]){
   b(m.wood,x,1.8,-16.04,3.65,3.55,.18);b(m.brass,x,1.6,-15.91,3.05,3.05,.08);

@@ -178,12 +178,12 @@ export function stepTaxi(state, { pos, speed = 0, dt = 0, rand = Math.random }) 
 }
 
 /** Where the route marker should point, and a line for the HUD. */
-export function taxiTarget(state, pos) {
+export function taxiTarget(state, pos, roadMetres) {
   if (!state.on || !state.fare) return null;
   if (state.stage === "pickup") {
     const k = state.fare.pickup;
-    return { id: "taxi-pickup", name: "Fare hailing", x: k.x, z: k.z, y: 0, hud: `FARE HAILING · ${Math.round(Math.hypot(k.x - pos.x, k.z - pos.z))} M · STOP BESIDE THEM` };
+    return { id: "taxi-pickup", name: "Fare hailing", x: k.x, z: k.z, y: 0, hud: `FARE HAILING · ${Math.round(roadMetres ?? Math.hypot(k.x - pos.x, k.z - pos.z))} M · STOP BESIDE THEM` };
   }
   const d = state.fare.dest, meter = farePay(state.fare.distance, state.fare.ride);
-  return { id: "taxi-dropoff", name: d.name, x: d.kerb.x, z: d.kerb.z, y: 0, hud: `TO ${d.name.toUpperCase()} · ${Math.round(Math.hypot(d.kerb.x - pos.x, d.kerb.z - pos.z))} M · METER $${meter}` };
+  return { id: "taxi-dropoff", name: d.name, x: d.kerb.x, z: d.kerb.z, y: 0, hud: `TO ${d.name.toUpperCase()} · ${Math.round(roadMetres ?? Math.hypot(d.kerb.x - pos.x, d.kerb.z - pos.z))} M · METER $${meter}` };
 }

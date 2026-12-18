@@ -42,6 +42,19 @@ function facade(b, mats, s, trim) {
     b.box(trim, s.doorX - 1.32, 1.28, 31.9, 0.05, 2.56, 0.04);
     b.box(trim, s.doorX + 1.32, 1.28, 31.9, 0.05, 2.56, 0.04);
     b.box(trim, s.doorX, 2.57, 31.9, 2.69, 0.05, 0.04);
+    // Fluted pilasters and milk-glass lanterns sit entirely on the solid
+    // end posts. Keep the door, glass, striped canopies and signs clear.
+    for (const x of [s.minX + .15, s.maxX - .15]) {
+        b.box(mats.cream, x, 2.31, 31.77, .32, 4.62, .21);
+        b.box(mats.black, x, 2.34, 31.648, .17, 4.38, .05);
+        for (const dx of [-.08, .08]) b.box(mats.chrome, x + dx, 2.34, 31.61, .035, 4.38, .055);
+        for (const y of [.18, 4.38]) b.box(mats.cream, x, y, 31.68, .5, .36, .36);
+        b.box(mats.black, x, 2.08, 31.52, .24, .96, .26);
+        b.box(trim, x, 2.08, 31.416, .168, .8, .16);
+        for (const y of [1.72, 2.44]) b.box(mats.chrome, x, y, 31.478, .25, .042, .32);
+    }
+    b.box(mats.cream, cx, 4.66, 31.732, w + .1, .22, .42);
+    b.box(mats.black, cx, 4.51, 31.72, w + .06, .083, .39);
 }
 
 // Sloped canvas awning with a lettered valance hanging from its front edge.
@@ -93,6 +106,20 @@ function rivoliFront(root, b, mats, can, rv) {
     }
     for (const x of [x0 - 0.02, x1 + 0.02]) for (let z = zF + 0.3, j = 0; z < zB; z += 0.3, j++) b.box(chase[j % 3], x, y1 + 0.1, z, 0.08, 0.08, 0.08);
     plane(root, zipperCanvas("NOW SHOWING", "#FF6B6B", 1024, 93, "#120a0a"), 6.6, 0.6, cx, 4.78, zF - 0.012);
+    // A stepped title crown, clear of both the Gazette and the billboard above.
+    b.box(can, cx, 5.98, zF + .22, 7.02, 1.34, .44);
+    plane(root, neonCanvas("R I V O L I", "#ffdc96", 1024, 192, "#140d10"), 6.85, 1.21, cx, 5.98, zF - .016);
+    for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+            const x = cx + side * (3.66 + i * .28);
+            const h = 1.23 - i * .23;
+            b.box(can, x, 5.31 + h / 2, zF + .22, .3, h, .4);
+            b.box(i ? warm : mats.neonRed, x, 5.35 + h / 2, zF, .073, h - .13, .09);
+            const w = 2.04 - .22 * i;
+            b.box(warm, cx + side * (3.25 + w / 2), 4.66 + .115 * i, zF - .024, w, .04, .048);
+        }
+        b.box(can, cx + side * 2.57, 5.66, zc, .1, .1, 2.38, 0, .29);
+    }
     const endTex = zipperCanvas("RIVOLI", "#FFE7A8", 512, 324, "#120a0a", false);
     plane(root, endTex, 1.9, 1.2, x0 - 0.012, 4.38, zc, -Math.PI / 2);
     plane(root, endTex, 1.9, 1.2, x1 + 0.012, 4.38, zc, Math.PI / 2);

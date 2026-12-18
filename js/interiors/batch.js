@@ -10,6 +10,7 @@ const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _n = new THREE.Matrix3();
 const _v = new THREE.Vector3();
+const WHITE = new THREE.Color(0xffffff);
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
 const cylCache = new Map();
 
@@ -26,8 +27,10 @@ export function boxBatch() {
     _q.setFromEuler(_e.set(rotX, rotY, rotZ, "YXZ"));
     _s.set(sx, sy, sz);
     _m.compose(_p, _q, _s);
-    if (!parts.has(mat)) parts.set(mat, []);
-    parts.get(mat).push({ geo, matrix: _m.clone() });
+    // A tinted part still shares a single draw with every other tint of that material.
+    const { material = mat, tint } = mat;
+    if (!parts.has(material)) parts.set(material, []);
+    parts.get(material).push({ geo, matrix: _m.clone(), tint });
   }
   return {
     box(mat, x, y, z, sx = 1, sy = 1, sz = 1, rotY = 0, rotX = 0, rotZ = 0) {
@@ -46,9 +49,10 @@ export function boxBatch() {
         let verts = 0, idx = 0;
         for (const { geo } of list) { verts += geo.attributes.position.count; idx += geo.index ? geo.index.count : geo.attributes.position.count; }
         const pos = new Float32Array(verts * 3), nor = new Float32Array(verts * 3), uv = new Float32Array(verts * 2);
+        const colors = mat.vertexColors && new Float32Array(verts * 3);
         const index = new (verts > 65535 ? Uint32Array : Uint16Array)(idx);
         let vo = 0, io = 0;
-        for (const { geo, matrix } of list) {
+        for (const { geo, matrix, tint } of list) {
           _n.getNormalMatrix(matrix);
           const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv;
           for (let i = 0; i < P.count; i++) {
@@ -57,6 +61,7 @@ export function boxBatch() {
             _v.fromBufferAttribute(N, i).applyMatrix3(_n).normalize();
             nor.set([_v.x, _v.y, _v.z], (vo + i) * 3);
             if (U) uv.set([U.getX(i), U.getY(i)], (vo + i) * 2);
+            if (colors) (tint || WHITE).toArray(colors, (vo + i) * 3);
           }
           if (geo.index) for (let i = 0; i < geo.index.count; i++) index[io++] = geo.index.getX(i) + vo;
           else for (let i = 0; i < P.count; i++) index[io++] = i + vo;
@@ -66,6 +71,7 @@ export function boxBatch() {
         merged.setAttribute("position", new THREE.BufferAttribute(pos, 3));
         merged.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
         merged.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        if (colors) merged.setAttribute("color", new THREE.BufferAttribute(colors, 3));
         merged.setIndex(new THREE.BufferAttribute(index, 1));
         merged.computeBoundingSphere();
         merged.computeBoundingBox();

@@ -1,78 +1,82 @@
-/* Title card: a split-flap departures board over a slow crane shot of 47th Street. */
-
-const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-// The title shot always plays at 10:36 PM, whatever hour the saved night is at.
+/* Choose an entry point into one shared save. The street shot uses the actual city. */
+import { currentObjective } from "./story/story.js";
 export const TITLE_SECONDS = 22.6 * 3600;
 
-function tile(ch) {
-    const el = document.createElement("span");
-    el.className = ch === " " ? "flap flap-gap" : ch === ":" ? "flap flap-colon" : "flap";
-    el.dataset.final = ch;
-    el.innerHTML = `<b>${ch === " " ? "" : ch}</b>`;
-    return el;
-}
+export const STARTS = [
+    { id: "story", icon: "train", name: "The 12:04", line: "Follow the story from the DJ booth." },
+    { id: "dispatch", icon: "phone", name: "Midnight Dispatch", line: "Trace a mystery across the payphones." },
+    { id: "taxi", icon: "car", name: "Checker cab", line: "Take the wheel and pick up your first fare." },
+    { id: "street", icon: "city", name: "Free roam", line: "Step onto 47th Street and explore at your pace." },
+];
 
-function setGlyph(el, ch) {
-    const b = el.firstChild;
-    if (b.textContent === ch) return;
-    b.textContent = ch;
-    el.classList.remove("flip");
-    void el.offsetWidth; // restart the fold animation
-    el.classList.add("flip");
-}
-
-function spin(el, delay, turns, done) {
-    const final = el.dataset.final;
-    if (final === " " || final === ":") { done?.(); return; }
-    let n = 0;
-    window.setTimeout(function step() {
-        if (n++ >= turns) { setGlyph(el, final); done?.(); return; }
-        setGlyph(el, GLYPHS[(GLYPHS.indexOf(final) + n * 7 + turns) % GLYPHS.length]);
-        window.setTimeout(step, 46);
-    }, delay);
-}
-
-/* Builds every [data-flaps] row into tiles and runs the one opening sequence. */
-export function mountTitle(root = document) {
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        || document.documentElement.classList.contains("reduced-fx");
-    const rows = [...root.querySelectorAll("[data-flaps]")];
-    let order = 0;
-    for (const row of rows) {
-        const text = row.dataset.flaps;
-        row.textContent = "";
-        for (const ch of text) row.append(tile(ch));
+export function startDetails(id, story, activeCall) {
+    const pick = STARTS.find(s => s.id === id) || STARTS[0];
+    if (pick.id === "story" && story?.started) {
+        if (story.ending) return { ...pick, line: "Story complete. Return to Velvet Tuesday." };
+        const next = currentObjective(story);
+        if (next) return { ...pick, line: "Continue · " + next.text };
     }
-    if (still) return;
-    for (const row of rows) {
-        for (const el of row.children) {
-            if (el.dataset.final === " " || el.dataset.final === ":") continue;
-            el.firstChild.textContent = "";
-            spin(el, 220 + order * 55, 5 + (order % 4) * 2);
-            order++;
-        }
-    }
-    // Once the board settles, the year slips forward to when the visor was made, then back.
-    const year = root.querySelector(".flap-year");
-    if (!year) return;
-    const settle = 220 + order * 55 + 900;
-    window.setTimeout(() => {
-        year.classList.add("drift");
-        [..."2026"].forEach((ch, i) => window.setTimeout(() => setGlyph(year.children[i], ch), i * 70));
-        window.setTimeout(() => {
-            [..."1954"].forEach((ch, i) => window.setTimeout(() => setGlyph(year.children[i], ch), i * 70));
-            window.setTimeout(() => year.classList.remove("drift"), 400);
-        }, 1500);
-    }, settle);
+    if (pick.id === "dispatch" && activeCall) return { ...pick, line: "Your call is on hold. Pick up where you left off." };
+    return pick;
 }
 
-/* A slow crane down 47th Street above the traffic. Hard cut back to the start every lap. */
-export function attractShot(camera, t) {
-    const lap = 64;
-    const u = (t % lap) / lap;
-    const x = -30 + u * 58;
-    const y = 3.1 + Math.sin(t * 0.21) * 0.25;
-    const z = 22.4 + Math.sin(t * 0.13) * 0.6;
-    camera.position.set(x, y, z);
-    camera.lookAt(x + 14, 2.5 + Math.sin(t * 0.17) * 0.3, 27.5 + Math.sin(t * 0.09) * 2.2);
+export function mountTitle(story, activeCall) {
+    const $ = id => document.getElementById(id);
+    const requested = new URLSearchParams(location.search).get("start");
+    let index = Math.max(0, STARTS.findIndex(s => s.id === requested));
+    function select(step) {
+        index = (index + step + STARTS.length) % STARTS.length;
+        const item = startDetails(STARTS[index].id, story, activeCall);
+        document.body.dataset.start = item.id;
+        $("startName").textContent = item.name;
+        $("startBlurb").textContent = item.line;
+        $("startNumber").textContent = "0" + (index + 1) + " / 0" + STARTS.length;
+        $("startIcon").setAttribute("href", "#i-" + item.icon);
+    }
+    select(0);
+    $("prevStart").onclick = () => select(-1);
+    $("nextStart").onclick = () => select(1);
+    const scene = $("sceneBtn");
+    scene.onclick = () => {
+        const live = $("boot").classList.toggle("live");
+        scene.setAttribute("aria-pressed", String(live));
+        scene.querySelector("span").textContent = live ? "Poster view" : "Live street view";
+    };
+    window.addEventListener("keydown", e => {
+        if (document.body.dataset.phase !== "boot" || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        e.preventDefault();
+        select(e.key === "ArrowRight" ? 1 : -1);
+    });
+    return {
+        get selected() { return STARTS[index].id; },
+        get live() { return $("boot").classList.contains("live"); },
+        ready() {
+            $("enterText").textContent = "ENTER THE NIGHT";
+            $("enterBtn").disabled = scene.disabled = false;
+        },
+    };
+}
+
+export function titleError(message) {
+    const problem = document.getElementById("bootProblem");
+    problem.hidden = false;
+    problem.textContent = message;
+    const enter = document.getElementById("enterBtn");
+    document.getElementById("enterText").textContent = "Retry on low graphics";
+    enter.disabled = false;
+    enter.addEventListener("click", e => {
+        e.stopImmediatePropagation();
+        const next = new URL(location.href);
+        next.searchParams.set("quality", "low");
+        location.assign(next);
+    }, true);
+}
+
+/** A gentle, continuous dolly toward the canopy. Leave room on the left for the title. */
+export function attractShot(camera, t, still) {
+    const u = still ? 0 : Math.sin(t * 0.08);
+    const narrow = camera.aspect < 1;
+    camera.position.set(4 + u * 1.2, 2.25 + u * 0.15, 29.1);
+    camera.lookAt(narrow ? 0 : -8, narrow ? 3.8 : 3.3, 13.5);
 }

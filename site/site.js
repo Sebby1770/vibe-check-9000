@@ -1,40 +1,173 @@
-/* Turns each .row into split-flap tiles and spins the title board in once, like the game's title card.
-   Without JavaScript the rows stay plain text; with reduced motion the tiles appear already settled. */
-const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function tile(ch) {
-  const el = document.createElement("span");
-  el.className = ch === " " ? "flap flap-gap" : ch === ":" ? "flap flap-colon" : "flap";
-  el.dataset.final = ch;
-  el.innerHTML = `<b>${ch === " " ? "" : ch}</b>`;
-  return el;
-}
-function setGlyph(el, ch) {
-  const b = el.firstChild;
-  if (b.textContent === ch) return;
-  b.textContent = ch;
-  el.classList.remove("flip");
-  void el.offsetWidth;
-  el.classList.add("flip");
-}
-function spin(el, delay, turns) {
-  const final = el.dataset.final;
-  if (final === " " || final === ":") return;
-  let n = 0;
-  el.firstChild.textContent = "";
-  setTimeout(function step() {
-    if (n++ >= turns) { setGlyph(el, final); return; }
-    setGlyph(el, GLYPHS[(GLYPHS.indexOf(final) + n * 7 + turns) % GLYPHS.length]);
-    setTimeout(step, 46);
-  }, delay);
+// The built website lives beside play/. The source preview at /site/ lives inside the game.
+const sourcePreview = document.querySelector(".build").textContent.includes("{{BUILD}}");
+if (sourcePreview) {
+    for (const link of document.querySelectorAll('a[href^="play/"]')) {
+        link.href = link.getAttribute("href").replace("play/", "../");
+    }
+    document.querySelector(".build").textContent = "Local preview";
+    document.querySelector(".bulletin .kicker").textContent = "New";
+    document.querySelector("#new summary span").textContent = "New";
 }
 
-let order = 0;
-for (const row of document.querySelectorAll(".row")) {
-  const text = row.textContent.trim();
-  row.textContent = "";
-  for (const ch of text) row.append(tile(ch));
-  // Only the title board spins; the small time boards are already set.
-  if (!still && row.closest(".board")) for (const el of row.children) spin(el, 260 + order++ * 55, 5 + (order % 4) * 2);
+const menu = document.querySelector(".menu-button");
+const radio = document.querySelector(".radio");
+menu.hidden = false;
+menu.addEventListener("click", () => {
+    radio.open = false;
+    menu.setAttribute("aria-expanded", menu.getAttribute("aria-expanded") !== "true");
+});
+document.addEventListener("click", event => {
+    if (!radio.contains(event.target)) radio.open = false;
+    if (!menu.contains(event.target)) menu.setAttribute("aria-expanded", "false");
+});
+document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    if (radio.open) {
+        radio.open = false;
+        radio.querySelector("summary").focus();
+    } else if (menu.getAttribute("aria-expanded") === "true") {
+        menu.setAttribute("aria-expanded", "false");
+        menu.focus();
+    }
+});
+
+// Only enable the tuner if the game's audio engine is available. No audio context
+// is created until a station is selected. Leaving the page stops the broadcast.
+function connectRadio(createAudio) {
+    const label = document.querySelector("#station");
+    const status = document.querySelector("#radio-status");
+    const buttons = radio.querySelectorAll("button");
+    let audio;
+    function show(station) {
+        for (const button of buttons) {
+            const active = button.dataset.station === station;
+            button.setAttribute("aria-pressed", active);
+            if (active) label.textContent = button.querySelector("b").textContent;
+        }
+        radio.classList.toggle("playing", station !== "off");
+    }
+    function stop() {
+        if (!audio) return;
+        audio.stop();
+        audio.context?.close().catch(() => {});
+        audio = null;
+        show("off");
+    }
+    async function tune(station) {
+        status.textContent = "";
+        try {
+            if (station === "off") {
+                stop();
+            } else {
+                audio ??= createAudio();
+                const engine = audio;
+                await engine.unlock();
+                if (audio !== engine) return;
+                engine.setZone("street");
+                engine.setRadio(station);
+                engine.start();
+                show(station);
+            }
+            radio.open = false;
+            radio.querySelector("summary").focus();
+        } catch {
+            stop();
+            status.textContent = "Can’t play audio here. Check your browser’s sound settings.";
+        }
+    }
+    for (const button of buttons) button.addEventListener("click", () => tune(button.dataset.station));
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+    window.addEventListener("pagehide", stop);
+    radio.hidden = false;
+}
+if (window.AudioContext || window.webkitAudioContext) {
+    const root = sourcePreview ? "../" : "./play/";
+    const version = new URL(import.meta.url).search;
+    import(root + "js/audio.js" + version).then(module => connectRadio(module.createAudio)).catch(() => {});
+}
+
+// Enhance the illustrated itinerary into a keyboard-navigable timetable. The
+// source remains usable without JavaScript, with no duplicate captions.
+const tour = document.querySelector(".tour");
+const stops = [...tour.querySelectorAll(".stop")];
+const timetable = document.createElement("div");
+timetable.className = "timetable";
+timetable.setAttribute("role", "tablist");
+timetable.setAttribute("aria-label", "Tonight’s stops");
+const narrow = matchMedia("(max-width: 720px)");
+function orientation() {
+    timetable.setAttribute("aria-orientation", narrow.matches ? "horizontal" : "vertical");
+}
+orientation();
+narrow.addEventListener("change", orientation);
+
+const tabs = stops.map((stop, index) => {
+    const title = stop.querySelector("h3");
+    const tab = document.createElement("button");
+    const name = document.createElement("span");
+    name.textContent = title.lastChild.textContent.trim();
+    tab.type = "button";
+    tab.id = "time-" + index;
+    tab.setAttribute("role", "tab");
+    tab.append(title.querySelector("time").cloneNode(true), " ", name);
+    stop.id = "stop-" + index;
+    stop.setAttribute("role", "tabpanel");
+    stop.setAttribute("aria-labelledby", tab.id);
+    stop.tabIndex = 0;
+    tab.setAttribute("aria-controls", stop.id);
+    tab.addEventListener("click", () => selectStop(index));
+    timetable.append(tab);
+    return tab;
+});
+let current = 0;
+function selectStop(index) {
+    current = (index + stops.length) % stops.length;
+    tabs.forEach((tab, i) => {
+        tab.setAttribute("aria-selected", i === current);
+        tab.tabIndex = i === current ? 0 : -1;
+        stops[i].hidden = i !== current;
+    });
+}
+function navigate(event) {
+    const keys = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: stops.length - 1 };
+    if (!narrow.matches && !gallery.open) {
+        keys.ArrowUp = current - 1;
+        keys.ArrowDown = current + 1;
+    }
+    if (!Object.hasOwn(keys, event.key)) return;
+    event.preventDefault();
+    selectStop(keys[event.key]);
+    if (gallery.open) showImage();
+    else tabs[current].focus();
+}
+tour.prepend(timetable);
+tour.classList.add("interactive");
+timetable.addEventListener("keydown", navigate);
+selectStop(0);
+
+const expand = document.querySelector(".expand");
+const gallery = document.querySelector(".gallery");
+function showImage() {
+    const source = stops[current].querySelector("img");
+    const image = gallery.querySelector("img");
+    image.src = source.src;
+    image.alt = source.alt;
+    gallery.querySelector("p").textContent = stops[current].querySelector("h3").textContent;
+}
+if (gallery.showModal) {
+    expand.hidden = false;
+    expand.addEventListener("click", () => {
+        showImage();
+        gallery.showModal();
+    });
+    gallery.addEventListener("keydown", navigate);
+    gallery.querySelector(".close").addEventListener("click", () => gallery.close());
+    gallery.querySelector(".previous").addEventListener("click", () => {
+        selectStop(current - 1);
+        showImage();
+    });
+    gallery.querySelector(".next").addEventListener("click", () => {
+        selectStop(current + 1);
+        showImage();
+    });
 }

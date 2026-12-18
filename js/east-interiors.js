@@ -4,6 +4,7 @@ import { addBox,unitBox } from './kit.js';
 import { printedCard } from './shop-art.js';
 import { createHuman } from './human.js';
 import { EAST_COUNTERS } from './district-layout.js';
+import { eastRoom } from './interiors/east-rooms.js';
 import { eastVenueArchitecture } from './interiors/architecture.js';
 
 export function buildEastInterior(parent,b) {
@@ -43,9 +44,6 @@ export function buildEastInterior(parent,b) {
       stacks.forEach((items,i)=>{const mesh=new THREE.InstancedMesh(unitBox,spineColors[i],items.length),d=new THREE.Object3D();items.forEach((p,n)=>{d.position.set(...p.slice(0,3));d.scale.set(...p.slice(3));d.updateMatrix();mesh.setMatrixAt(n,d.matrix);});g.add(mesh);});
       for(let row=0;row<5;row++)box(accent,x,.13+row*.48,b.z,1.13,.06,b.d-3);
     }else if(b.id==='bakery'){
-      for(let z=z0+2;z<z1-1.6;z+=1.2)for(let row=0;row<3;row++){
-        const bread=new THREE.Mesh(new THREE.SphereGeometry(.26,8,6),accent);bread.scale.set(.7,.45,1.4);bread.position.set(x-side*.55,.42+row*.62,z);g.add(bread);
-      }
       for(let row=0;row<4;row++)box(paper,x,.2+row*.62,b.z,1.15,.06,b.d-3);
     }else{
       for(let z=z0+2;z<z1-1.5;z+=1.75){
@@ -63,7 +61,7 @@ export function buildEastInterior(parent,b) {
     box(accent,x,1,b.z,.18,.07,b.d-.4);
     box(accent,x,3.78,b.z,.22,.16,b.d-.4);
   }
-  for(let z=z0+1;z<z1;z+=2.5)box(wood,b.x,3.86,z,b.w-.4,.14,.12);
+  for(let z=z0+1;z<z1;z+=2.5)box(wood,b.x,3.795,z,b.w-.4,.14,.12);
   box(accent,b.x,3.74,z1-.22,b.w-.4,.18,.18);
   if(b.id==='books'){
     // Back-wall reading alcove leaves the central aisle open.
@@ -87,14 +85,14 @@ export function buildEastInterior(parent,b) {
   }
   // Pendant shades and ceiling glow use emissive geometry, without new real-time lights.
   const glow=mat(0xffddaa,{emissive:0xffc677,emissiveIntensity:.8});
-  for(const z of [z0+2,z1-2])for(const side of [-1,1]){
+  if(b.id==='arcade')for(const z of [z0+2,z1-2])for(const side of [-1,1]){
     const x=b.x+side*2.4;box(dark,x,3.65,z,.025,.6,.025);
     const shade=new THREE.Mesh(new THREE.ConeGeometry(.42,.3,12,1,true),accent);shade.position.set(x,3.32,z);g.add(shade);
     box(glow,x,3.15,z,.48,.025,.48);
   }
   if(b.id==='bakery'){
     sign(['COURIERS WANTED','$30 · TWO STOPS · NO TIMER'],b.x+3.2,2,z0+.25,2.8,.85,0);
-    for(const x of [b.x-1,b.x,b.x+1]){const pastry=new THREE.Mesh(new THREE.TorusGeometry(.18,.065,6,12),accent);pastry.rotation.x=Math.PI/2;pastry.position.set(x,1.32,counter.z);g.add(pastry);}
   }
   eastVenueArchitecture(g,b);
+  eastRoom(g,b,counter);
 }

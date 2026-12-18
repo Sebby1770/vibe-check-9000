@@ -46,7 +46,7 @@ export function createDriving({ scene, camera, colliders, city, audio, hud, aven
     const keys = {};
     const camPos = new THREE.Vector3();
     window.addEventListener("keydown", (e) => {
-        if (!car) return;
+        if (!car || hud.phase !== "explore") return;
         const k = e.key.toLowerCase();
         keys[k] = true;
         if (k === "q" && !e.repeat) firstPerson = !firstPerson;
@@ -80,6 +80,8 @@ export function createDriving({ scene, camera, colliders, city, audio, hud, aven
     }
 
     return {
+        changeView() { firstPerson = !firstPerson; },
+        setBrake(on) { keys[" "] = on; },
         get active() { return !!car; },
         get car() { return car; },
         /** The car you last got out of, wherever you left it (traffic treats it as solid). */
@@ -104,6 +106,7 @@ export function createDriving({ scene, camera, colliders, city, audio, hud, aven
             return best;
         },
         enter(c) {
+            for (const k of Object.keys(keys)) keys[k] = false;
             car = c;
             speed = 0;
             steer = 0;

@@ -5,6 +5,7 @@
    a room); only the fan blades move. Nothing here is a collider or a sign (paintings use lit materials),
    and every piece sits on a wall, a ceiling or a bench, so routes, sight lines and the sign audit hold. */
 import * as THREE from "three";
+import { transmitter } from "./meridian.js";
 import { boxBatch } from "./batch.js";
 import { withPbr, brickTex } from "../textures.js";
 
@@ -385,11 +386,7 @@ export function meridianInterior(root, site) {
     b.box(m.walnut, site.x + 4, 3.2, fz1 - 0.03, 4.4, 2.3, 0.06);
     b.box(m.walnut, site.x + 4, 2.02, fz1 - 0.12, 4.3, 0.05, 0.16);
     b.geo(m.blackboard, CANVAS, site.x + 4, 3.2, fz1 - 0.065, 4.2, 2.1, 1, Math.PI);
-    // A steel rack of spare valves and parts against the east wall.
-    const rx = x1 - 1.05;
-    for (let s = 0; s < 4; s++) b.box(m.steel, rx, 0.3 + s * 0.6, site.z - 6, 0.6, 0.04, 4);
-    for (const z of [site.z - 8, site.z - 4]) for (const dx of [-0.28, 0.28]) b.box(m.steel, rx + dx, 1.2, z, 0.04, 2.4, 0.04);
-    for (let s = 0; s < 4; s++) for (let k = 0; k < 6; k++) b.box(m.card, rx, 0.45 + s * 0.6, site.z - 7.6 + k * 0.62 + (s % 2) * 0.2, 0.42, 0.24 + ((s + k) % 3) * 0.04, 0.4);
+    transmitter(root, site);
     b.flush(root);
 }
 

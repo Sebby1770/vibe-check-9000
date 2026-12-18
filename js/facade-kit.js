@@ -25,6 +25,24 @@ function surroundGeometry() {
     box(0.16, 0.16, 0.17, 0, H / 2 + t + 0.06, -0.05 + 0.085),           // keystone
   ]);
 }
+
+// Above the sixth floor a lintel and jambs occupy a few pixels. An open
+// bevelled ring preserves the inset, but costs 8 triangles instead of 72.
+function upperSurround() {
+  const geometry = new THREE.BufferGeometry();
+  const points = [], faces = [];
+  for (const [u, v, depth] of [[.508, .72, .03], [.42, .62, -.005]]) {
+    points.push(-u, -v, depth, u, -v, depth, u, v, depth, -u, v, depth);
+  }
+  for (let i = 0; i < 4; i++) {
+    const n = (i + 1) % 4;
+    faces.push(i, n, n + 4, i, n + 4, i + 4);
+  }
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  geometry.setIndex(faces);
+  geometry.computeVertexNormals();
+  return geometry;
+}
 /* A corbel: a stepped bracket under a cornice, facing +z from a wall at z 0. */
 function bracketGeometry() {
   return mergeGeometries([
@@ -50,28 +68,23 @@ export function dressFacades(root, { windows = [], brackets = [] } = {}) {
 
   const stone = new THREE.MeshStandardMaterial({ color: 0x9c907a, roughness: 0.85 });
   const keep = windows.filter((w) => !hidden(w.x, w.y, w.z));
-  const frames = new THREE.InstancedMesh(surroundGeometry(), stone, Math.max(1, keep.length));
-  keep.forEach((w, i) => {
-    _m.compose(_p.set(w.x, w.y, w.z), _q.setFromEuler(_e.set(0, w.ry, 0)), _s.set(w.sx || 1, w.sy || 1, 1));
-    frames.setMatrixAt(i, _m);
-  });
-  frames.count = keep.length;
-  // Too small to be worth a place in the shadow map (markShadows respects noShadow).
-  frames.receiveShadow = true;
-  frames.userData.noShadow = true;
-  frames.name = "window surrounds";
-  root.add(frames);
-
   const keepB = brackets.filter((b) => !hidden(b.x, b.y, b.z));
-  const corbels = new THREE.InstancedMesh(bracketGeometry(), stone, Math.max(1, keepB.length));
-  keepB.forEach((b, i) => {
-    _m.compose(_p.set(b.x, b.y, b.z), _q.setFromEuler(_e.set(0, b.ry, 0)), _s.set(1, 1, 1));
-    corbels.setMatrixAt(i, _m);
-  });
-  corbels.count = keepB.length;
-  corbels.receiveShadow = true;
-  corbels.userData.noShadow = true;
-  corbels.name = "cornice brackets";
-  root.add(corbels);
-  return { frames: keep.length, brackets: keepB.length, skipped: windows.length - keep.length + brackets.length - keepB.length, meshes: [frames, corbels] };
+  const meshes = [];
+  function add(name, geometry, parts) {
+    if (!parts.length) return;
+    const mesh = new THREE.InstancedMesh(geometry, stone, parts.length);
+    parts.forEach((w, i) => {
+      _m.compose(_p.set(w.x, w.y, w.z), _q.setFromEuler(_e.set(0, w.ry, 0)), _s.set(w.sx || 1, w.sy || 1, 1));
+      mesh.setMatrixAt(i, _m);
+    });
+    mesh.receiveShadow = true;
+    mesh.userData.noShadow = true;
+    mesh.name = name;
+    root.add(mesh);
+    meshes.push(mesh);
+  }
+  add("window surrounds", surroundGeometry(), keep.filter(w => w.y <= 20));
+  add("upper surrounds", upperSurround(), keep.filter(w => w.y > 20));
+  add("cornice brackets", bracketGeometry(), keepB);
+  return { frames: keep.length, brackets: keepB.length, skipped: windows.length - keep.length + brackets.length - keepB.length, meshes };
 }

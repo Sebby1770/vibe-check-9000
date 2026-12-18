@@ -1,0 +1,198 @@
+/* Midtown Telephone Co. A green enamel fascia, laid paper, brass and Bakelite. */
+.dispatch {
+  --ds-green: #164541;
+  --ds-red: #9b3523;
+  --ds-gold: #f9cf81;
+  --ds-type: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --ds-title: Anton, Impact, sans-serif;
+  --ds-serif: Newsreader, Georgia, serif;
+  position: fixed;
+  margin: auto;
+  width: min(720px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #1d2928;
+  background: #fff2d6;
+  border: 1px solid #ead8b8;
+  border-radius: 5px;
+  padding: 0;
+  box-shadow: 0 24px 120px #0009;
+  text-align: left;
+  font: 18px/1.35 var(--ds-serif);
+  letter-spacing: normal;
+  scrollbar-width: thin;
+}
+.dispatch[data-page="dial"] { width: min(840px, calc(100vw - 28px)); }
+.dispatch::backdrop { background: #090f15c7; }
+.dispatch button { border: 0; cursor: pointer; touch-action: manipulation; color: inherit; background: none; font: inherit; }
+.dispatch button:focus-visible, .dispatch summary:focus-visible { outline: 3px solid #e16429; outline-offset: -3px; }
+.dispatch header, .ds-brow, .dispatch footer, .ds-receipt {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.dispatch header {
+  position: relative;
+  padding: 17px 25px;
+  gap: 16px;
+  background: linear-gradient(165deg, #23605a, var(--ds-green) 55%, #10332f);
+  color: #ffefcf;
+  border-bottom: 4px double var(--ds-gold);
+}
+.dispatch header::after {
+  content: ""; flex: 1; height: 12px; opacity: .72;
+  background: repeating-linear-gradient(0deg, var(--ds-gold), var(--ds-gold) 1px, transparent 1px, transparent 5px);
+}
+.dispatch header button {
+  order: 1; width: 44px; height: 44px; font: 34px/1 Arial, sans-serif;
+  color: var(--ds-gold); border: 1px solid #f9cf8175; border-radius: 50%;
+}
+.dispatch header button:hover { background: #0a3532; }
+.ds-mark {
+  width: 62px; height: 62px; color: var(--ds-gold); display: grid; place-items: center;
+  border: 4px double; border-radius: 50%;
+}
+.ds-mark svg { width: 75%; }
+.dispatch header span, .ds-label, .ds-copy small, .ds-fee small, .ds-brow span, .ds-receipt, .ds-hub {
+  display: block; font: 600 15px/1.17 var(--ds-type); padding: 0;
+  text-transform: uppercase; letter-spacing: .085em;
+}
+.dispatch header span { color: var(--ds-gold); font-size: 13px; letter-spacing: .21em; }
+.dispatch h2 { font: 400 clamp(25px,4vw,39px)/1.2 var(--ds-title); text-transform: uppercase; margin: 3px 0 0; }
+.ds-paper {
+  outline: none;
+  padding: clamp(20px, 3.5vw, 34px);
+  background: linear-gradient(98deg, #c68d310d, transparent 42%, #ac833a09),
+    repeating-linear-gradient(0deg, #96530004 0, #96530004 1px, transparent 1px, transparent 4px);
+}
+.ds-label, .ds-brow span { color: var(--ds-red); }
+.dispatch h3, .ds-brow b, .ds-copy strong, .ds-entry strong {
+  display: block; font: 400 30px/1.14 var(--ds-title); letter-spacing: .012em;
+}
+.dispatch h3 { margin: 7px 0 13px; font-size: 34px; }
+.ds-brow { padding: 0 0 7px; gap: 12px; }
+.ds-brow b { font-size: 24px; text-transform: uppercase; }
+.ds-paper > p + .ds-brow { padding-top: 24px; }
+.ds-lines, .ds-options { margin-top: 18px; border-top: 2px solid #273331; }
+.dispatch .ds-card {
+  width: 100%; display: grid; grid-template-columns: 44px 1fr 62px; align-items: center;
+  text-align: left; gap: 15px; padding: 15px 6px; border-bottom: 1px solid #63533c66;
+}
+.dispatch .ds-card:last-child { border-bottom: 2px solid #273331; }
+.ds-card:hover, .ds-card:focus-visible { background: #f5d69a69; }
+.ds-index {
+  display: grid; place-items: center; border-radius: 50%; width: 43px; height: 43px;
+  color: #fff1d1; background: var(--ds-green); font: 400 19px var(--ds-title);
+}
+.ds-copy strong { font-size: 24px; margin-bottom: 5px; }
+.ds-copy > span { display: block; font: 17px/1.22 var(--ds-serif); margin-bottom: 5px; }
+.ds-copy small { font-size: 14px; color: var(--ds-green); }
+.ds-fee { font: 400 27px/1.1 var(--ds-title); text-align: right; color: var(--ds-red); }
+.ds-fee small { font-size: 14px; }
+.dispatch footer { flex-wrap: wrap; gap: 10px; margin-top: 20px; font: 600 17px/1.2 var(--ds-type); }
+.dispatch .ds-btn {
+  font: 600 16px/1 var(--ds-type); text-transform: uppercase; letter-spacing: .07em;
+  padding: 13px 19px; border: 1px solid var(--ds-green); background: var(--ds-green); color: #fff2d6;
+}
+.dispatch .ds-btn.minor { background: transparent; color: var(--ds-green); }
+.dispatch .ds-btn:hover { background: #942e1c; color: #fff6e0; border-color: #942e1c; }
+.ds-connect { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .92fr); gap: 24px; align-items: center; }
+.ds-code { display: flex; gap: 6px; margin: 22px 0 15px; }
+.ds-code b {
+  display: grid; place-items: center; width: 45px; height: 54px; border: 1px dashed #916d3d;
+  font: 400 28px/1 var(--ds-title);
+}
+.ds-code .next { background: var(--ds-red); color: #fff6e0; border: 0; }
+.ds-code .done { color: var(--ds-green); border: 1px solid var(--ds-green); background: #bbd9bf; }
+.ds-feedback, .ds-help { font: 600 18px/1.28 var(--ds-type); }
+.ds-feedback { color: var(--ds-green); margin-top: 4px; }
+.ds-feedback.miss { color: var(--ds-red); }
+.ds-phone {
+  width: 100%; padding: 4%;
+  background: linear-gradient(155deg,#356361, var(--ds-green) 40%, #0b2424);
+  border-radius: 15px 15px 36px 36px;
+  box-shadow: inset 0 0 0 3px #203633, inset 0 0 0 5px #f8d48875, inset 0 -10px 0 #0004, 0 6px 6px #15090040;
+}
+.ds-dial {
+  position: relative; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #142321 36%, #000 37%, #424a45 38%, #242922 65%, #050403 68%);
+  box-shadow: inset 0 0 0 4px #191612, 0 0 0 1px #e5be80;
+}
+.ds-wheel {
+  position: absolute; inset: 3.5%; border-radius: 50%; border: 1px solid #0d110f;
+  background: conic-gradient(from 45deg,#463b32,#bc8d51,#ffedb8,#87532e,#574330,#eac289,#463b32);
+  mask: radial-gradient(closest-side, transparent 52%, #000 53%);
+  pointer-events: none;
+}
+.ds-hub {
+  position: absolute; inset: 31%; display: flex; align-items: center; justify-content: center; flex-direction: column;
+  border-radius: 50%; color: #fae3b3; background: #164541; border: 5px double #fbe3b7;
+  box-shadow: 0 3px 8px #0009; font-size: 13px;
+}
+.ds-hub svg { width: 48%; }
+.ds-dial button {
+  display: flex; align-items: center; flex-direction: column; justify-content: center;
+  position: absolute; transform: translate(-50%, -50%); width: 18.5%; aspect-ratio: 1;
+  border-radius: 50%; background: #ffefc9; color: #252420;
+  box-shadow: 0 1px 0 #fff9, inset 0 2px 5px #422409ad, 0 0 0 2px #282624;
+}
+.ds-dial button:hover, .ds-dial button:focus-visible { background: #ffffed; }
+.ds-dial button b { font: 400 clamp(18px, 3.3vw, 25px)/1 var(--ds-title); }
+.ds-dial button small { font: 600 13px/1 var(--ds-type); letter-spacing: .07em; color: #872719; }
+.ds-receipt {
+  display: grid; grid-template-columns: repeat(4, 1fr); color: #645443;
+  margin: 22px 0; padding: 16px 0; border-block: 1px dashed;
+}
+.ds-receipt b { display: block; font: 400 26px var(--ds-title); color: var(--ds-green); }
+.ds-receipt div:last-child { text-align: right; }
+.ds-receipt div:last-child b { color: var(--ds-red); }
+.ds-entry { border-top: 1px solid #63483559; padding: 14px 0; }
+.ds-entry strong { font-size: 22px; margin-bottom: 7px; }
+.ds-entry span, .ds-entry summary { font: 600 18px/1.5 var(--ds-type); display: block; color: #675e47; }
+.ds-entry summary { display: list-item; color: var(--ds-green); cursor: pointer; }
+.ds-entry p { padding: 7px 15px 10px; }
+@media (max-width: 660px) {
+  .dispatch header { gap: 10px; padding: 12px 16px; }
+  .dispatch header span { font-size: 11px; }
+  .dispatch h2 { font-size: 23px; }
+  .ds-mark { width: 48px; height: 48px; }
+  .ds-paper { padding: 17px; }
+  .ds-connect { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  .ds-phone { max-width: 310px; margin: auto; padding: 9px; }
+  .dispatch h3 { font-size: 24px; margin: 5px 0 10px; }
+  .ds-code { margin: 12px 0; }
+  .ds-code b { width: 34px; height: 40px; font-size: 22px; }
+  .ds-copy strong, .ds-brow b { font-size: 21px; }
+  .dispatch, .ds-help, .ds-copy > span, .ds-feedback, .dispatch footer { font-size: 16px; }
+  .dispatch .ds-card { grid-template-columns: 31px 1fr 44px; gap: 10px; padding: 12px 0; }
+  .ds-index { width: 31px; height: 31px; font-size: 16px; }
+  .ds-fee { font-size: 21px; }
+  .ds-label, .ds-copy small, .ds-hub, .ds-fee small, .ds-receipt { font-size: 12px; }
+  .ds-receipt b { font-size: 21px; }
+  .ds-dial button b { font-size: 20px; }
+  .ds-dial button small { font-size: 12px; }
+  .dispatch footer { margin-top: 14px; }
+  .dispatch .ds-btn { font-size: 15px; padding: 13px 12px; }
+}
+@media (max-width: 410px) {
+  .ds-mark { display: none; }
+  .ds-connect + footer { font-size: 14px; }
+}
+@media (max-width: 345px) {
+  .dispatch header::after, .ds-index { display: none; }
+  .dispatch .ds-card { grid-template-columns: 1fr 41px; }
+}
+/* Fixed finger stop, between the last two holes and the edge of the case. */
+.ds-dial::after {
+  content: "";
+  position: absolute;
+  right: .5%;
+  top: 58%;
+  width: 17%;
+  height: 6%;
+  transform: rotate(14deg);
+  border: 1px solid #533e22;
+  border-radius: 2px 12px 12px 2px;
+  box-shadow: 1px 3px 4px #0007;
+  background: linear-gradient(#b28c50, #ffe4a1 18%, #ab8443 48%, #eed09b 72%, #6d4723);
+}

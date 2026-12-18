@@ -13,8 +13,8 @@ function shared() {
     const chrome = new THREE.MeshStandardMaterial({ color: 0xd4d8dc, metalness: 1, roughness: 0.14 });
     const glass = new THREE.MeshPhysicalMaterial({ color: 0x1a2630, metalness: 0.1, roughness: 0.04, transparent: true, opacity: 0.58, clearcoat: 1, clearcoatRoughness: 0.03 });
     const trim = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.05 });
-    const head = new THREE.MeshBasicMaterial({ color: 0xfff1cc });
-    const taxiLamp = new THREE.MeshBasicMaterial({ color: 0xffe2a0 });
+    const head = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.5, 2.28, 1.1) });
+    const taxiLamp = signMaterial("TAXI", true);
     const gumball = new THREE.MeshBasicMaterial({ color: 0xff3a3a });
     const sign = signMaterial("47 CROSSTOWN");
     // One wheel shared by every car: a tyre with a whitewall band, and a chrome hubcap.
@@ -36,13 +36,13 @@ function paintMaterial(color) {
     return m;
 }
 
-function signMaterial(text) {
+function signMaterial(text, cab = false) {
     const c = document.createElement("canvas");
-    c.width = 512; c.height = 64;
+    c.width = cab ? 208 : 512; c.height = 64;
     const g = c.getContext("2d");
-    g.fillStyle = "#101010"; g.fillRect(0, 0, 512, 64);
-    g.fillStyle = "#ffcf70"; g.font = "700 40px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(text, 256, 34);
+    g.fillStyle = cab ? "#ffdb8a" : "#101010"; g.fillRect(0, 0, c.width, 64);
+    g.fillStyle = cab ? "#241718" : "#ffcf70"; g.font = cab ? "900 54px Arial" : "700 40px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text, c.width / 2, 34);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     return new THREE.MeshBasicMaterial({ map: t });
@@ -155,23 +155,25 @@ function profileCar(s, paintHex, kind) {
     }
     const glass = extrudeSide([[c0, s.belt], [c1, s.roof], [c2, s.roof], [c3, s.belt]], s.cabW, 0.02, 2);
 
+    // ExtrudeGeometry extends the profile by its 6 cm bevel. Mount the grille,
+    // bezels and door trim in front of the finished paintwork.
     const chrome = [];
     const bw = s.wid - 0.08;
     chrome.push(at(new THREE.CapsuleGeometry(0.075, bw - 0.15, 4, 10), s.front + 0.04, 0.42, 0, Math.PI / 2));
     chrome.push(at(new THREE.CapsuleGeometry(0.07, bw - 0.15, 4, 10), s.rear - 0.04, 0.42, 0, Math.PI / 2));
-    chrome.push(at(new THREE.BoxGeometry(0.05, 0.26, s.wid * 0.62), s.front + 0.005, 0.64, 0));
+    chrome.push(at(new THREE.BoxGeometry(0.05, 0.26, s.wid * 0.62), s.front + 0.066, 0.64, 0));
     for (const z of [-1, 1]) {
-        chrome.push(at(new THREE.TorusGeometry(0.1, 0.018, 8, 20), s.front - 0.02, s.hood - 0.32, z * (s.wid / 2 - 0.26), 0, Math.PI / 2));
-        chrome.push(at(new THREE.BoxGeometry(s.len * 0.82, 0.022, 0.02), 0, s.belt - 0.2, z * (s.wid / 2 + 0.005)));
-        chrome.push(at(new THREE.BoxGeometry(0.14, 0.025, 0.03), (c1 + c2) / 2 + 0.25, s.belt - 0.08, z * (s.wid / 2 + 0.01)));
-        chrome.push(at(new THREE.TorusGeometry(0.07, 0.014, 6, 16), s.rear + 0.02, s.deck - 0.18 + (s.fins || 0) * 0.6, z * (s.wid / 2 - 0.2), 0, Math.PI / 2));
+        chrome.push(at(new THREE.TorusGeometry(0.1, 0.018, 8, 20), s.front + 0.079, s.hood - 0.32, z * (s.wid / 2 - 0.26), 0, Math.PI / 2));
+        chrome.push(at(new THREE.BoxGeometry(s.len * 0.82, 0.022, 0.02), 0, s.belt - 0.2, z * (s.wid / 2 + 0.022)));
+        chrome.push(at(new THREE.BoxGeometry(0.14, 0.025, 0.03), (c1 + c2) / 2 + 0.25, s.belt - 0.08, z * (s.wid / 2 + 0.022)));
+        chrome.push(at(new THREE.TorusGeometry(0.07, 0.014, 6, 16), s.rear - 0.073, s.deck - 0.18 + (s.fins || 0) * 0.6, z * (s.wid / 2 - 0.2), 0, Math.PI / 2));
     }
     chrome.push(at(new THREE.ConeGeometry(0.03, 0.16, 6), s.front - 0.45, s.hood + 0.05, 0, 0, 0, -Math.PI / 2));
 
     const trim = [];
     // Grille slots, licence plates, interior (bench seats, dash, wheel) seen through the glass.
-    for (let i = 0; i < 7; i++) trim.push(coloured(at(new THREE.BoxGeometry(0.02, 0.2, 0.025), s.front + 0.035, 0.64, (i - 3) * s.wid * 0.085), 0x0c0c0e));
-    trim.push(coloured(at(new THREE.BoxGeometry(0.02, 0.15, 0.32), s.front + 0.09, 0.42, 0), 0xe0a63a));
+    for (let i = 0; i < 7; i++) trim.push(coloured(at(new THREE.BoxGeometry(0.02, 0.2, 0.025), s.front + 0.093, 0.64, (i - 3) * s.wid * 0.085), 0x0c0c0e));
+    trim.push(coloured(at(new THREE.BoxGeometry(0.02, 0.15, 0.32), s.front + 0.12, 0.42, 0), 0xe0a63a));
     trim.push(coloured(at(new THREE.BoxGeometry(0.02, 0.15, 0.32), s.rear - 0.08, 0.6, 0), 0xe0a63a));
     trim.push(coloured(at(new THREE.BoxGeometry(0.5, 0.45, s.cabW - 0.12), c3 - 0.45, s.belt - 0.12, 0), 0x2a2420));
     trim.push(coloured(at(new THREE.BoxGeometry(0.12, 0.55, s.cabW - 0.14), (c1 + c2) / 2 + 0.15, s.belt + 0.02, 0, 0, 0, -0.18), 0x4a3a2c));
@@ -188,13 +190,17 @@ function profileCar(s, paintHex, kind) {
     g.add(paintMesh, glassMesh, chromeMesh, trimMesh);
 
     if (kind === "checker") {
-        const band = new THREE.Mesh(merge([-1, 1].map((z) => at(new THREE.BoxGeometry(s.len * 0.86, 0.1, 0.012), 0, s.belt - 0.11, z * (s.wid / 2 + 0.012)))), checkerMaterial());
-        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.28), S.taxiLamp);
-        lamp.position.set((c1 + c2) / 2, s.roof + 0.1, 0);
+        const band = new THREE.Mesh(mergeGeometries([-1, 1].map((z) => at(new THREE.BoxGeometry(s.len * 0.86, 0.1, 0.012), 0, s.belt - 0.11, z * (s.wid / 2 + 0.022)))), checkerMaterial());
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.16, 0.53), S.taxiLamp);
+        lamp.position.set((c1 + c2) / 2, s.roof + 0.12, 0);
+        // Only the two wide faces are lettered. The short faces pick up the
+        // blank edge of the same ivory texture, keeping the lamp one draw.
+        const uv = lamp.geometry.attributes.uv;
+        for (let i = 8; i < uv.count; i++) uv.setX(i, .02);
         g.add(band, lamp);
     }
     if (kind === "police") {
-        const doors = new THREE.Mesh(merge([-1, 1].map((z) => at(new THREE.BoxGeometry(1.75, 0.5, 0.012), (c1 + c2) / 2 + 0.2, s.belt - 0.32, z * (s.wid / 2 + 0.008)))), paintMaterial(0xf0ece2));
+        const doors = new THREE.Mesh(merge([-1, 1].map((z) => at(new THREE.BoxGeometry(1.75, 0.5, 0.012), (c1 + c2) / 2 + 0.2, s.belt - 0.32, z * (s.wid / 2 + 0.021)))), paintMaterial(0xf0ece2));
         const light = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), S.gumball);
         light.position.set((c1 + c2) / 2, s.roof + 0.02, 0);
         g.add(doors, light);
@@ -212,14 +218,14 @@ function boxyVehicle(s, kind, paintHex) {
     let top, glassPanels = [], chrome = [], trim = [];
     if (kind === "van") {
         top = [[s.rear, 0.36], [s.rear, 2.02], [s.rear + 0.1, 2.1], [-0.2, 2.12], [0.55, 2.06], [1.05, 1.28], [2.05, 1.16], [2.3, 1.0], [s.front, 0.42]];
-        for (const z of [-1, 1]) glassPanels.push(extrudeSide([[0.18, 1.32], [0.18, 1.94], [0.5, 1.96], [0.98, 1.32]], 0.02, 0).translate(0, 0, z * (s.wid / 2 + 0.01)));
+        for (const z of [-1, 1]) glassPanels.push(extrudeSide([[0.18, 1.32], [0.18, 1.94], [0.5, 1.96], [0.98, 1.32]], 0.02, 0).translate(0, 0, z * (s.wid / 2 + 0.022)));
         glassPanels.push(extrudeSide([[0, 0], [0, 0.04], [0.04, 0.04], [0.04, 0]], 0.02, 0)); // keeps merge non-empty
         glassPanels.push(at(new THREE.BoxGeometry(0.03, 0.62, s.wid - 0.3), 0.8, 1.67, 0, 0, 0, 0.98));
     } else {
         top = [[s.rear, 0.36], [s.rear, 2.85], [s.rear + 0.25, 3.02], [s.front - 0.45, 3.05], [s.front - 0.05, 2.75], [s.front, 1.9], [s.front, 0.42]];
         for (const z of [-1, 1]) for (let i = 0; i < 8; i++) {
             const x = -4.4 + i * 1.08;
-            glassPanels.push(at(new THREE.BoxGeometry(0.92, 0.82, 0.02), x, 2.15, z * (s.wid / 2 + 0.01)));
+            glassPanels.push(at(new THREE.BoxGeometry(0.92, 0.82, 0.02), x, 2.15, z * (s.wid / 2 + 0.022)));
         }
         glassPanels.push(at(new THREE.BoxGeometry(0.03, 0.95, s.wid - 0.2), s.front + 0.005, 2.25, 0));
         const cream = new THREE.Mesh(merge([-1, 1].map((z) => at(new THREE.BoxGeometry(s.len - 0.3, 1.18, 0.012), 0, 2.2, z * (s.wid / 2 + 0.006)))), paintMaterial(0xe6dcc0));
@@ -235,7 +241,7 @@ function boxyVehicle(s, kind, paintHex) {
     if (g.userData.destBoard) paintMesh.add(g.userData.destBoard); // the body itself is the board's wall
     chrome.push(at(new THREE.CapsuleGeometry(0.08, s.wid - 0.25, 4, 10), s.front + 0.05, 0.48, 0, Math.PI / 2));
     chrome.push(at(new THREE.CapsuleGeometry(0.08, s.wid - 0.25, 4, 10), s.rear - 0.05, 0.48, 0, Math.PI / 2));
-    for (const z of [-1, 1]) chrome.push(at(new THREE.TorusGeometry(0.11, 0.018, 8, 20), s.front + 0.01, kind === "bus" ? 0.95 : 0.85, z * (s.wid / 2 - 0.3), 0, Math.PI / 2));
+    for (const z of [-1, 1]) chrome.push(at(new THREE.TorusGeometry(0.11, 0.018, 8, 20), s.front + 0.074, kind === "bus" ? 0.95 : 0.85, z * (s.wid / 2 - 0.3), 0, Math.PI / 2));
     trim.push(coloured(at(new THREE.BoxGeometry(s.len * 0.86, 0.16, s.wid - 0.3), 0, 0.3, 0), 0x0c0c0d));
     trim.push(coloured(at(new THREE.BoxGeometry(0.02, 0.3, s.wid * 0.5), s.front + 0.03, 0.75, 0), 0x18181a));
     g.add(paintMesh, new THREE.Mesh(merge(glassPanels), S.glass), new THREE.Mesh(merge(chrome), S.chrome), new THREE.Mesh(merge(trim, true), S.trim));
@@ -272,19 +278,15 @@ export function buildVehicle(kind = "sedan", { color = 0x2a2a32, driver = true, 
         if (wx > 0) steer.push(pivot);
     }
 
-    const headM = S.head;
+    // One paired lens mesh for the lamps and one for the brakes. The lenses
+    // sit just beyond the bezel and the bevel on the front and rear panels.
     const tail = new THREE.MeshBasicMaterial({ color: 0x5a0a12 });
-    const lights = [];
-    for (const z of [-1, 1]) {
-        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16), headM);
-        lens.position.set(s.front + (kind === "bus" || kind === "van" ? 0.03 : 0.0), (kind === "bus" ? 0.95 : kind === "van" ? 0.85 : s.hood - 0.32), z * (s.wid / 2 - (kind === "bus" || kind === "van" ? 0.3 : 0.26)));
-        lens.rotation.y = Math.PI / 2;
-        const tl = new THREE.Mesh(new THREE.CircleGeometry(0.065, 12), tail);
-        tl.position.set(s.rear - 0.03, kind === "bus" ? 1.0 : (s.deck - 0.18 + (s.fins || 0) * 0.6), z * (s.wid / 2 - 0.2));
-        tl.rotation.y = -Math.PI / 2;
-        lights.push(lens, tl);
-    }
-    g.add(...lights);
+    const offset = s.wid / 2 - (kind === "bus" || kind === "van" ? 0.3 : 0.26);
+    const tailY = kind === "bus" ? 1.0 : s.deck - 0.18 + (s.fins || 0) * 0.6;
+    const pair = (x, y, z, radius, facing) => merge([-1, 1].map((side) =>
+        at(new THREE.CircleGeometry(radius, 16), x, y, side * z, 0, facing * Math.PI / 2)));
+    g.add(new THREE.Mesh(pair(s.front + 0.084, s.hood - 0.32, offset, 0.09, 1), S.head));
+    g.add(new THREE.Mesh(pair(s.rear - 0.083, tailY, s.wid / 2 - 0.2, 0.065, -1), tail));
 
     if (driver) {
         const seatY = kind === "bus" ? 1.15 : 0.62;
@@ -317,5 +319,6 @@ export function animateVehicle(car, distance, { steer = 0, braking = false } = {
     const r = car.userData.spec?.wheelRadius || 0.36;
     for (const w of car.userData.wheels || []) w.rotation.z -= distance / r;
     for (const p of car.userData.steer || []) p.rotation.y = -steer;
-    car.userData.tail?.color.setHex(braking ? 0xff2a3a : 0x5a0a12);
+    const tail = car.userData.tail;
+    if (tail) tail.color.setRGB(braking ? 2.8 : .62, braking ? .046 : .006, .024);
 }

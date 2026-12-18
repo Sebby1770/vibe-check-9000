@@ -52,6 +52,12 @@ export const SITES = {
 };
 
 export const FENCE = { x: 296, z0: -40, z1: 80, gate: [17, 29] };
+// The north-east corner leaves the intersection of Broadway and Seventh clear.
+export const BROADCAST_TOWER = { x: SITES.timesSquare.x + 12.5, z: SITES.timesSquare.z + SITES.timesSquare.d / 2 - 4 };
+// Straddle the 45th, 44th and 43rd Street junctions with a clear span.
+// Share the same stations along the deck for rendering and collision.
+export const EL_SUPPORTS = [-60];
+for (let z = -68; z > WORLD_BOUNDS.minZ; z -= 12) EL_SUPPORTS.push(z);
 
 function rand(seed) {
   let s = seed >>> 0 || 1;
@@ -215,6 +221,8 @@ export function openWorldColliders() {
   for (const [x, z, w, d, h] of outerBuildings()) wall(x - w / 2, x + w / 2, z - d / 2, z + d / 2, -1, h);
   const p = SITES.plaza;
   wall(p.x - p.w / 2, p.x + p.w / 2, p.z - p.d / 2, p.z + p.d / 2, -1, p.h);
+  const tower = BROADCAST_TOWER;
+  wall(tower.x - 4.8, tower.x + 4.8, tower.z - 1.9, tower.z + 1.9, -1, 18);
   // The Meridian warehouse: four walls with a door on the yard side, and a roof.
   const m = SITES.meridian, x0 = m.x - m.w / 2, x1 = m.x + m.w / 2, z0 = m.z - m.d / 2, z1 = m.z + m.d / 2;
   wall(x1 - 0.4, x1, z0, z1, -1, m.h);
@@ -225,6 +233,8 @@ export function openWorldColliders() {
   wall(x0, x0 + 0.4, m.door.z0, m.door.z1, m.door.h, m.h);
   wall(m.x + 6, m.x + 14, z0 + 6, z0 + 9, -1, 1.1, { sightMaxY: 1.1 }); // workbench
   wall(m.x + 2, m.x + 8, z1 - 9, z1 - 6, -1, 1.1, { sightMaxY: 1.1 });
+  wall(m.x + 14.8, m.x + 17.2, m.z - 1.2, m.z + 1.2, -1, 7); // Seam coil
+  wall(x1 - 1.32, x1 - .4, m.z - 9.5, m.z + 9.5, -1, 2.4); // transmission banks
   // The river: a bulkhead along the water, open only onto the pier.
   const pier = SITES.pier;
   wall(WATER_X, WATER_X + 0.6, WORLD_BOUNDS.minZ, pier.z - pier.d / 2, -1, 2.4);
@@ -241,7 +251,7 @@ export function openWorldColliders() {
   const bs = SITES.bandshell;
   wall(bs.x - bs.w / 2, bs.x + bs.w / 2, bs.z - bs.d / 2 + 4, bs.z + bs.d / 2, -1, 8);
   // El columns along Third Avenue.
-  for (let z = -60; z > -300; z -= 12) for (const x of [53.6, 66.4]) wall(x - 0.3, x + 0.3, z - 0.3, z + 0.3, -1, 8, { sightMaxY: 8 });
+  for (const z of EL_SUPPORTS) for (const x of [53.6, 66.4]) wall(x - 0.3, x + 0.3, z - 0.3, z + 0.3, -1, 8, { sightMaxY: 8 });
   // Subway stair heads on the pavement.
   boxes.push(...stationColliders());
   return boxes;

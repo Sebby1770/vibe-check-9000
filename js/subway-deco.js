@@ -5,6 +5,7 @@
    signs), and nothing here is a collider, so every route to the train is unchanged. */
 import * as THREE from "three";
 import { boxBatch } from "./interiors/batch.js";
+import { printMaterial } from "./print-shop.js";
 import { withPbr } from "./textures.js";
 import { SUBWAY_Y, PLATFORM, SUB_STAIRS } from "./zones.js";
 
@@ -37,25 +38,6 @@ function mosaic(text, w, h, { bg = "#efe6d2", ink = "#1f4a32", border = "#a8452a
   });
 }
 
-const ADS = [
-  { bg: "#c9302c", ink: "#f6ecd6", lines: ["RHEINGOLD", "EXTRA DRY LAGER", "MY BEER IS RHEINGOLD — THE DRY BEER"] },
-  { bg: "#f2e2b6", ink: "#2a2a2a", lines: ["MISS SUBWAYS", "NOVEMBER 1954", "VOTE AT ANY BOOTH"] },
-  { bg: "#1f3a5a", ink: "#f2e2b6", lines: ["MERIDIAN", "TELEVISION", "SEE TOMORROW TODAY"] },
-  { bg: "#2f6a4a", ink: "#f6ecd6", lines: ["CHECKER CAB", "WHEREVER YOU'RE GOING", "CIRCLE 7-7000"] },
-  { bg: "#e8c25a", ink: "#3a1a10", lines: ["THE RIVOLI", "NEON IN THE RAIN", "NOW SHOWING · 47TH ST"] },
-  { bg: "#6a1e2a", ink: "#f2e2b6", lines: ["VELVET TUESDAY", "DANCING NIGHTLY", "UPSTAIRS: THE LOUNGE"] },
-];
-function adCard(a) {
-  return new THREE.MeshStandardMaterial({ roughness: 0.6, map: canvas(512, 330, (g, w, h) => {
-    g.fillStyle = a.bg; g.fillRect(0, 0, w, h);
-    g.strokeStyle = a.ink; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28);
-    g.fillStyle = a.ink; g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = `800 76px ${FONT}`; g.fillText(a.lines[0], w / 2, h * 0.36);
-    g.font = `700 40px ${FONT}`; g.fillText(a.lines[1], w / 2, h * 0.6);
-    g.font = `600 24px ${FONT}`; g.fillText(a.lines[2], w / 2, h * 0.8);
-  }) });
-}
-
 export function decorateSubway(root) {
   const y = SUBWAY_Y, P = PLATFORM;
   const tileTex = withPbr(canvas(256, 256, (g, s) => {
@@ -81,6 +63,21 @@ export function decorateSubway(root) {
     frame: std(0x2a2620, { roughness: 0.4, metalness: 0.3 }),
   };
   const b = boxBatch();
+  // Honed terrazzo in a six-foot module. Sampling and wrapping the chips
+  // across both boundaries also keeps the derived normals continuous.
+  const aggregate = withPbr(canvas(256,256,(g,w,h) => {
+    g.fillStyle="#837f74"; g.fillRect(0,0,w,h);
+    let seed=99447;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    for(let i=0;i<6200;i++){
+      const x=Math.floor(rand()*w),y=Math.floor(rand()*h),s=rand()*2.8;
+      g.fillStyle=["#675f53","#bab19e","#484941","#736e62"][i%4];
+      for(const ox of [0,-w]) for(const oy of [0,-h]) g.fillRect(x+ox,y+oy,s,s);
+    }
+    g.strokeStyle="#484738";g.lineWidth=2;g.strokeRect(0,0,w,h);
+  }), {worldTile:[1.8,1.8],strength:1.1,rough:[.36,.74],size:256});
+  aggregate.name="Rivoli terrazzo";
+  b.box(std(0xffffff,{map:aggregate}),-15,y-.008,28.2,42.79,.022,2.035);
   const back = P.minZ + 0.12, far = P.maxZ - 0.12, x0 = P.minX + 0.12, x1 = P.maxX - 0.12, len = x1 - x0, cx = (x0 + x1) / 2;
   // Back wall: tile to 1.75 m, mosaic band, cream to the ceiling (2.29). The old poster frames get ad cards.
   for (const [z, n] of [[back, 1], [far, -1]]) {
@@ -98,14 +95,15 @@ export function decorateSubway(root) {
     b.geo(tablet, new THREE.PlaneGeometry(0.62, 0.62), x, y + 1.3, back + 0.03);
   }
   for (let x = P.minX + 5; x < P.maxX - 4; x += 9) b.geo(nameMat, new THREE.PlaneGeometry(4.2, 0.62), x, y + 1.35, far - 0.03, 1, 1, 1, Math.PI);
-  // Ad cards in the existing frames (12 frames, 1.4 × 0.9, every 3.2 m from minX + 2.2).
-  const ads = ADS.map(adCard);
+  // Keep the poster bays at the foot of the stairs and behind Miles clear.
+  const ads = [2,0,3,1].map(index => printMaterial(index));
   for (let i = 0; i < 12; i++) {
     const x = P.minX + 2.2 + i * 3.2;
+    if (Math.abs(x + 8.4) < 1.6 || Math.abs(x + 22.4) < 1.8) continue;
     b.box(m.frame, x, y + 1.6, back + 0.025, 1.46, 0.96, 0.03);
     b.geo(ads[i % ads.length], new THREE.PlaneGeometry(1.34, 0.86), x, y + 1.6, back + 0.042);
   }
-  // Platform edge, trackbed and rails (the train runs at z 30.45).
+  // Platform edge, trackbed and rails.
   b.box(m.edge, cx, y + 0.003, 29.22, len, 0.006, 0.12);
   b.box(m.bed, cx, y + 0.004, 30.1, len, 0.008, 1.7);
   for (const z of [29.72, 30.48, 31.0]) b.box(m.rail, cx, y + 0.03, z, len, 0.05, 0.07);
@@ -119,9 +117,18 @@ export function decorateSubway(root) {
   }
   // Steel ceiling beams across the platform with frosted lamps between them.
   for (let x = x0 + 1.6; x < x1; x += 3.2) {
+    if (x > SUB_STAIRS.minX-.1 && x < SUB_STAIRS.maxX+.1) continue;
     b.box(m.green, x, y + 2.22, (back + far) / 2, 0.12, 0.14, far - back);
-    if (x + 1.6 < SUB_STAIRS.minX - 0.4 || x + 1.6 > SUB_STAIRS.maxX + 0.4) b.geo(m.lamp, new THREE.CylinderGeometry(0.22, 0.26, 0.06, 16), x + 1.6, y + 2.25, 28.3);
+    if (x + 1.6 < SUB_STAIRS.minX - 0.4 || x + 1.6 > SUB_STAIRS.maxX + 0.4) {
+      b.cyl(m.green,x+1.6,y+2.224,28.3,.208,.274,.106,20);
+      b.cyl(m.lamp,x+1.6,y+2.119,28.3,.234,.155,.106,20);
+      b.cyl(m.frame,x+1.6,y+2.06,28.3,.062,.082,.031,12);
+    }
   }
+  for(const z of [27.55,27.63,27.71,28.92,29.0]) {
+    for(const [a,bx] of [[x0,SUB_STAIRS.minX],[SUB_STAIRS.maxX,x1]]) b.cyl(m.frame,(a+bx)/2,y+2.117,z,.026,.026,bx-a,8,0,0,Math.PI/2);
+  }
+  for(let x=x0+.32;x<x1;x+=.61) b.box(m.frame,x,y+.007,29.218,.093,.003,.112,0.47);
   // Slatted benches against the back wall where people already sit and wait.
   for (const bx of [-14.2, -29.5, 4.5]) {
     for (let k = 0; k < 4; k++) b.box(m.wood, bx, y + 0.44, back + 0.25 + k * 0.1, 2.0, 0.035, 0.08);

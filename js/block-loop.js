@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { addBox, unitBox } from './kit.js';
 import { printedCard } from './shop-art.js';
 import { brickTex } from './textures.js';
+import { aroundStairwell } from './zones.js';
 import { BLOCK_ROADS } from './district-layout.js';
 import { outerBuildings } from './openworld/layout.js';
 
@@ -20,7 +21,7 @@ export function buildBlockLoop(scene) {
     const map=printedCard(text,{paper:'#244b47',ink:'#f1ddaf',width:768,height:192});map.name=text.join(' · ');
     const face=new THREE.Mesh(new THREE.PlaneGeometry(4.85,.7),new THREE.MeshBasicMaterial({map}));face.position.set(0,2.85,.076);group.add(face);
   };
-  box(paving,46,-.38,23,312,.3,166);
+  for (const [x,z,w,d] of aroundStairwell(-110,202,-60,106)) box(paving,x,-.38,z,w,.3,d);
   for(const r of BLOCK_ROADS){
     const [x0,z0]=r.a,[x1,z1]=r.b,horizontal=z0===z1;
     // Existing district roads retain their surface; only their extensions are built here.

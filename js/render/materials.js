@@ -3,8 +3,6 @@
 import * as THREE from "three";
 import { lamps } from "./street-lights.js";
 
-const _c = new THREE.Color();
-
 /** Maps a material's textures by world position (planar by dominant normal), so bricks, slabs and asphalt
     keep their real size on every box, batch and instance. */
 function worldUV(material, tile) {
@@ -94,82 +92,122 @@ export function addRoadMarkings(scene) {
     return group;
 }
 
-/** Streaks of colour under lamps and neon, lying across the wet asphalt. Additive and see-through, so the
-    sign audit and road-ray tests never see them. Returns an updater that fades them by daylight. */
+/* One reflection plane for 47th Street. Two strips in a texture represent the illuminated faces
+   of the shops on either side of the street. Reflecting the eye ray into those strips means the
+   lettering moves in perspective as you walk. No extra camera or second scene render. */
 export function addStreetReflections(scene, city) {
-    const grad = document.createElement("canvas");
-    grad.width = 32; grad.height = 256;
-    const g = grad.getContext("2d");
-    const lg = g.createLinearGradient(0, 0, 0, 256);
-    lg.addColorStop(0, "rgba(255,255,255,0)");
-    lg.addColorStop(0.18, "rgba(255,255,255,0.9)");
-    lg.addColorStop(0.5, "rgba(255,255,255,0.35)");
-    lg.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = lg;
-    g.fillRect(0, 0, 32, 256);
-    const rg = g.createLinearGradient(0, 0, 32, 0);
-    rg.addColorStop(0, "rgba(0,0,0,1)"); rg.addColorStop(0.5, "rgba(0,0,0,0)"); rg.addColorStop(1, "rgba(0,0,0,1)");
-    g.globalCompositeOperation = "destination-out";
-    g.fillStyle = rg;
-    g.fillRect(0, 0, 32, 256);
-    const tex = new THREE.CanvasTexture(grad);
-    tex.colorSpace = THREE.SRGBColorSpace;
-
-    const streaks = [];
-    const geo = new THREE.PlaneGeometry(1, 1);
-    const add = (x, z0, z1, color, width, strength) => {
-        const m = new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
-        const mesh = new THREE.Mesh(geo, m);
-        mesh.rotation.x = -Math.PI / 2;
-        mesh.rotation.z = z1 > z0 ? Math.PI : 0;
-        mesh.scale.set(width, Math.abs(z1 - z0), 1);
-        mesh.position.set(x, 0.045, (z0 + z1) / 2);
-        mesh.userData.noShadow = true;
-        mesh.renderOrder = 2;
-        scene.add(mesh);
-        streaks.push({ mesh, strength });
-    };
-    // Street lamps and shop-front lights along 47th.
+    const c = document.createElement("canvas");
+    const scale = 16;
+    c.width = 104 * scale; c.height = 32 * scale;
+    const g = c.getContext("2d");
+    const signs = [];
     scene.updateMatrixWorld(true);
-    const v = new THREE.Vector3();
-    const glowAt = (x, y, z, color, strength) => {
-        if (y < 1.5 || y > 9 || z < 12 || z > 34 || x < -60 || x > 60) return;
-        const toward = z < 22.8 ? 1 : -1;
-        const edge = z < 22.8 ? Math.max(z, 18.6) : Math.min(z, 27);
-        add(x, edge, edge + toward * 5.5, color, 1.1, strength);
-    };
-    scene.traverse((o) => {
-        if (!o.isPointLight) return;
-        o.getWorldPosition(v);
-        glowAt(v.x, v.y, v.z, _c.copy(o.color).getHex(), 0.55);
-    });
-    // The lamps light the street through a moving pool of lights (render/street-lights.js), so their streaks
-    // come from where the lamps stand, every one of them, not from whichever lights happen to be near.
-    for (const l of lamps()) glowAt(l.x, l.y, l.z, 0xffc078, 0.45);
-    // Lit signs facing the street: sample each sign's average colour once.
-    const probe = document.createElement("canvas");
-    probe.width = probe.height = 1;
-    const pg = probe.getContext("2d", { willReadFrequently: true });
-    (city?.root || scene).traverse((o) => {
+    city.root.traverse((o) => {
         const m = o.material;
-        if (!o.isMesh || !m?.isMeshBasicMaterial || !m.map?.image || m.transparent || o.geometry.type !== "PlaneGeometry") return;
-        o.getWorldPosition(v);
-        if (v.y < 2.5 || v.y > 13 || v.z < 11 || v.z > 35) return;
-        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-        const w = (o.geometry.boundingBox.max.x - o.geometry.boundingBox.min.x) * o.scale.x;
-        if (w < 1.2) return;
-        let col = 0xffd9a0;
-        try { pg.drawImage(m.map.image, 0, 0, 1, 1); const d = pg.getImageData(0, 0, 1, 1).data; col = (Math.min(255, d[0] * 2.2) << 16) | (Math.min(255, d[1] * 2.2) << 8) | Math.min(255, d[2] * 2.2); } catch { /* tainted or empty: keep warm white */ }
-        const toward = v.z < 22.8 ? 1 : -1;
-        const edge = v.z < 22.8 ? 18.7 : 26.9;
-        add(v.x, edge, edge + toward * Math.min(6, 2.5 + v.y * 0.4), col, Math.min(3.2, w * 0.5), 0.4);
+        if (!o.isMesh || o.isInstancedMesh || !m?.isMeshBasicMaterial || !m.map?.isCanvasTexture || m.transparent ||
+            m.map.name.startsWith("board:") || o.geometry.type !== "PlaneGeometry") return;
+        const { x, y, z } = o.getWorldPosition(new THREE.Vector3());
+        const w = o.geometry.parameters.width * o.scale.x, h = o.geometry.parameters.height * o.scale.y;
+        const facing = o.getWorldDirection(new THREE.Vector3()).z;
+        if (w < 1 || y < 1.5 || y > 13 || Math.abs(x) > 50 || z < 12 || z > 33 || Math.abs(facing) < .92) return;
+        signs.push({ m, x, y, w, h, facing });
     });
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const sources = lamps().filter(l => l.z > 12 && l.z < 32 && Math.abs(l.x) < 51);
+    let lastBill, lastZipper;
+    function paint() {
+        g.fillStyle = "#010103";
+        g.fillRect(0, 0, c.width, c.height);
+        for (const { m, x, y, w, h, facing } of signs) {
+            g.save();
+            g.translate(c.width / 2 + x * scale, (facing > 0 ? c.height : c.height / 2) - y * scale);
+            g.scale(facing > 0 ? scale : -scale, scale);
+            g.drawImage(m.map.image, -w / 2, -h / 2, w, h);
+            g.restore();
+        }
+        // Extend the vertical spill of the lamps beyond the small bright core.
+        g.globalCompositeOperation = "lighter";
+        for (const l of sources) {
+            g.save();
+            g.translate(c.width / 2 + l.x * scale, (l.z < 22.8 ? c.height : c.height / 2) - l.y * scale);
+            g.scale(scale, scale * 2.6);
+            const glow = g.createRadialGradient(0, 0, 0, 0, 0, 1.8);
+            glow.addColorStop(0, "#ffda91"); glow.addColorStop(.22, "#d87830"); glow.addColorStop(1, "#62250900");
+            g.fillStyle = glow;
+            g.fillRect(-1.8, -1.8, 3.6, 3.6);
+            g.restore();
+        }
+        g.globalCompositeOperation = "source-over";
+        lastBill = city.marquee.material.map;
+        lastZipper = city.titlePlane.material.map;
+        map.needsUpdate = true;
+    }
+    paint();
+
+    // Two scales of repeatable noise break up the light into little pools. Mipmaps keep
+    // the water stable in the distance. The grain stays put when the rain stops.
+    const data = new Uint8Array(128 * 128 * 4);
+    let seed = 1954;
+    for (let i = 0; i < data.length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        data[i] = seed >>> 24;
+    }
+    const noise = new THREE.DataTexture(data, 128, 128);
+    noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
+    noise.magFilter = THREE.LinearFilter;
+    noise.minFilter = THREE.LinearMipmapLinearFilter;
+    noise.generateMipmaps = true;
+    noise.needsUpdate = true;
+    const uniforms = { street: { value: map }, grain: { value: noise }, strength: { value: 0 }, rain: { value: 0 }, time: { value: 0 } };
+    const mat = new THREE.ShaderMaterial({
+        uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `
+            varying vec3 point;
+            void main() {
+                point = (modelMatrix * vec4(position, 1.)).xyz;
+                gl_Position = projectionMatrix * viewMatrix * vec4(point, 1.);
+            }`,
+        fragmentShader: `
+            varying vec3 point;
+            uniform sampler2D street, grain;
+            uniform float strength, rain, time;
+            void main() {
+                vec3 eye = point - cameraPosition;
+                float side = step(0., eye.z);
+                float depth = abs(point.z - mix(13.2, 31.55, side));
+                float distanceToSign = depth / max(.06, abs(eye.z));
+                vec2 hit = vec2(point.x, 0.) + vec2(eye.x, -eye.y) * distanceToSign;
+                vec3 pools = texture2D(grain, point.xz * vec2(.012, .028)).rgb;
+                vec3 grit = texture2D(grain, point.xz * vec2(.18, .52)).rgb - .5;
+                vec2 ripple = texture2D(grain, point.xz * .43 + vec2(.024, .06) * time).rg - .5;
+                vec2 disturbance = grit.xy + .54 * (pools.xy - .5) + .52 * ripple * rain;
+                hit += disturbance * vec2(1.25, 7.) * (1.5 - pools.z);
+                vec2 uv = vec2(hit.x / 104. + .5, (hit.y / 16. + side) * .5);
+                float edge = smoothstep(0., 2., hit.y) * (1. - smoothstep(12., 15.8, hit.y));
+                edge *= 1. - smoothstep(47., 51., abs(hit.x));
+                edge *= 1. - smoothstep(40., 50., abs(point.x));
+                float fresnel = smoothstep(.36, .98, 1. + normalize(eye).y);
+                float gloss = (.15 + .85 * smoothstep(.16, .82, pools.z)) * (1. + grit.z * .95);
+                // Use an explicit blur here. Derivatives of a rippled UV would wash out the neon.
+                vec3 light = textureLod(street, uv, 1.4 + 2. * (1. - pools.z)).rgb;
+                gl_FragColor = vec4(light, strength * edge * fresnel * gloss);
+            }`,
+    });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(100, 18.3), mat);
+    plane.name = "47th Street reflected signs";
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set(0, .043, 22.38);
+    plane.userData.noShadow = true;
+    plane.renderOrder = 2;
+    scene.add(plane);
     return {
-        streaks,
-        update(daylight, outside, wet = 1) {
-            // Lights only streak across a wet road; on a dry one there's barely a glint.
-            const k = (1 - Math.min(1, daylight * 1.4)) * (outside ? 1 : 0.4) * (0.06 + 0.94 * wet);
-            for (const s of streaks) { s.mesh.material.opacity = s.strength * k; s.mesh.visible = k > 0.02; }
+        update(daylight, outside, wet, time, rain) {
+            uniforms.strength.value = (1 - .93 * daylight) * (outside ? 1 : .25) * wet;
+            uniforms.time.value = time;
+            uniforms.rain.value = rain;
+            plane.visible = uniforms.strength.value > .01;
+            if (plane.visible && (lastBill !== city.marquee.material.map || lastZipper !== city.titlePlane.material.map)) paint();
         },
     };
 }

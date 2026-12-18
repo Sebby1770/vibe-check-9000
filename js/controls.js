@@ -33,6 +33,32 @@ export function createControls(camera, domElement, colliders) {
     let drunkDrift = 0;
     let air = null;
     let cool = 0;
+    let escaping = false, relock = false, releasing = false;
+
+    // Wait for the Escape that closed a menu to finish. Otherwise Chromium can
+    // immediately release the new capture and send the player back to pause.
+    function capture() {
+        if (!enabled || riding || document.pointerLockElement === domElement) return;
+        if (escaping) { relock = true; return; }
+        try { domElement.requestPointerLock()?.catch(() => {}); } catch { /* Drag-to-look remains available. */ }
+    }
+    window.addEventListener("keydown", e => {
+        if (e.key === "Escape" && e.isTrusted) escaping = true;
+    }, true);
+    window.addEventListener("keyup", e => {
+        if (e.key !== "Escape") return;
+        escaping = false;
+        if (relock) {
+            relock = false;
+            requestAnimationFrame(capture);
+        }
+    }, true);
+    window.addEventListener("blur", () => { escaping = relock = false; });
+    plc.addEventListener("lock", () => { releasing = false; });
+    plc.addEventListener("unlock", () => {
+        if (!releasing && plc.isLocked) plc.dispatchEvent({ type: "lookexit" });
+        releasing = false;
+    });
 
     camera.position.set(0, EYE, 8);
     camera.lookAt(0, 1.6, -12);
@@ -70,7 +96,7 @@ export function createControls(camera, domElement, colliders) {
     }
 
     function onPointerDown(e) {
-        if (plc.isLocked) return;
+        if (!enabled || plc.isLocked) return;
         if (e.target !== domElement && !domElement.contains(e.target)) return;
         lookDrag = true;
         lastLook = { x: e.clientX, y: e.clientY };
@@ -86,6 +112,7 @@ export function createControls(camera, domElement, colliders) {
     domElement.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
 
 
     return {
@@ -110,11 +137,13 @@ export function createControls(camera, domElement, colliders) {
             return true;
         },
 
-        lock() {
-            // Browsers may reject capture after an overlay or without a fresh gesture.
-            try { domElement.requestPointerLock()?.catch(() => {}); } catch { /* Drag-to-look remains available. */ }
+        lock: capture,
+        unlock() {
+            relock = false;
+            if (document.pointerLockElement !== domElement) return;
+            releasing = true;
+            try { plc.unlock(); } catch { releasing = false; }
         },
-        unlock() { try { plc.unlock(); } catch { /* already free */ } },
         setEnabled(v) { enabled = !!v; if (!enabled) { for (const k of Object.keys(keys)) keys[k]=false; stick.x=stick.y=0; dance=false; sprint=false; lookDrag=false; } },
         setReduced(v) { reduced = !!v; },
         setSensitivity(v) {
@@ -158,6 +187,7 @@ export function createControls(camera, domElement, colliders) {
             camera.updateProjectionMatrix();
         },
         get fov() { return fov; },
+        setSprint(v) { sprint = !!v && enabled && !frozen; },
         setDance(v) { dance=!!v && enabled; },
         /** Floor Fever: feet planted, dancing on the spot; movement and Space are ignored until released. */
         setFrozen(v) { frozen = !!v; for (const k of Object.keys(keys)) keys[k]=false; stick.x=stick.y=0; sprint=false; dance = frozen && enabled; },

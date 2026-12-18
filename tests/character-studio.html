@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Midtown · Costume test</title>
+<style>body{margin:0;background:#274048} canvas{display:block;width:100%;height:auto}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from "three";
+import {createHuman, animateHuman, randomRaver, randomPedestrian, setPersonDetail} from "../js/human.js";
+import {NPCS} from "../js/people.js";
+
+const renderer = new T.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setSize(1440, 780, false);
+renderer.outputColorSpace = T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+document.body.append(renderer.domElement);
+
+const scene = new T.Scene();
+scene.background = new T.Color(0x29444c);
+scene.add(new T.HemisphereLight(0xfff9ea,0xb5a7b9,1.35));
+function light(color,intensity,x,y,z){
+  const key=new T.DirectionalLight(color,intensity);
+  key.position.set(x,y,z);
+  scene.add(key);
+}
+light(0xffe2c5,2.25,-2,4,3);
+light(0xffad76,2,2,2,-2);
+light(0xc5eaff,1,4,1,2);
+const camera = new T.OrthographicCamera(-1,1,1,-1,.01,50);
+const actors = new T.Group();
+scene.add(actors);
+
+window.show = (roles, height=2.2, yaw=0, mode="idle", time=1) => {
+  actors.clear();
+  const n=roles.length, row=height*1440/780;
+  const metrics=[];
+  camera.left=-row/2; camera.right=row/2;
+  camera.top=height/2; camera.bottom=-height/2;
+  camera.position.set(0,height>1 ? 1.0 : 1.63,5);
+  camera.updateProjectionMatrix();
+  for(const [i,role] of roles.entries()){
+    const npc=NPCS.find(p=>p.id===role);
+    const h=typeof role==="number" ? (role>0 ? randomPedestrian(role,{umbrella:false}):randomRaver(-role)) :
+      createHuman(npc ? {...npc,accent:npc.color,name:null} : typeof role==="object" ? role:{outfit:role});
+    h.scale.setScalar(1);
+    h.userData.phase=.6*i+.7;
+    h.userData.danceStyle=i;
+    h.position.x=(i-(n-1)/2)*row/n;
+    h.rotation.y=Array.isArray(yaw) ? yaw[i] : yaw;
+    actors.add(h);
+    animateHuman(h,time,{mode,bpm:122});
+    const g=h.userData.body.geometry;
+    metrics.push({name:role,triangles:g.index.count/3, vertices:g.attributes.position.count});
+  }
+  renderer.render(scene,camera);
+  return {metrics,calls:renderer.info.render.calls};
+};
+const q = new URLSearchParams(location.search);
+setPersonDetail(q.get("detail"));
+window.metrics = window.show(q.get("roles")?.split(",") || ["rexa","velma","ion","salesman","lady","bartender","bruno"],Number(q.get("h"))||2.2, Number(q.get("yaw"))||0);
+</script>

@@ -18,17 +18,12 @@ export function colliders() {
 }
 
 export function build({ root, mats, shop, lamp, place, crowds }) {
-  const { wood, black, chrome } = mats;
-  const { brass, paper, velvet } = sharedMats();
+  const { wood, black } = mats;
+  const { paper } = sharedMats();
   const check = new THREE.MeshStandardMaterial({ color: 0xf2eee0, roughness: 0.7 });
   addBox(root, unitBox, check, 35.9, 0.02, 36.0, 9.0, 0.04, 7.6);
   addBox(root, unitBox, black, 35.9, 0.025, 36.0, 9.0, 0.041, 7.6 * 0.08);
   addBox(root, unitBox, wood, 35.9, 0.7, 37.85, 7.6, 1.15, 0.7);
-  for (const x of [34.15, 37.0]) {
-    addBox(root, unitBox, chrome, x, 0.28, 35.55, 0.7, 0.12, 0.7);
-    addBox(root, unitBox, velvet, x, 0.55, 35.55, 0.62, 0.42, 0.62);
-    addBox(root, unitBox, velvet, x, 0.95, 35.85, 0.62, 0.55, 0.16);
-  }
   lamp(35.9, 35.2, 0xffe7a8, 22);
   crowds.push(place(randomPedestrian(0.58, { outfit: "salesman", anim: "sit" }), 37.0, 35.55, Math.PI, "sit", { sitHips: 0.55 }));
   crowds.push(place(randomPedestrian(0.14, { outfit: "clerk", anim: "idle" }), 33.4, 33.8, 0.5, "idle"));
@@ -40,11 +35,6 @@ export function build({ root, mats, shop, lamp, place, crowds }) {
   for (let i = 0; i < 4; i++) {
     addBox(root, unitBox, paper, 32.8 + i * 0.4, 1.36, 37.7, 0.17, 0.18, 0.17);
     addBox(root, unitBox, black, 36 + i * 0.18, 1.32, 37.7, 0.08, 0.04, 0.3);
-  }
-  const mirrors = new THREE.MeshBasicMaterial({ color: 0x849e99 });
-  for (const x of [34.15, 37]) {
-    addBox(root, unitBox, brass, x, 2.1, 39.68, 1.7, 1.55, 0.08);
-    addBox(root, unitBox, mirrors, x, 2.1, 39.61, 1.56, 1.4, 0.025);
   }
   return {};
 }

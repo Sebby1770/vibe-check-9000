@@ -17,17 +17,21 @@ const DUPLICATE = / \d+(\.[a-z]+)?$/i;
 const keep = (src) => !DUPLICATE.test(src.split("/").pop()) && !src.endsWith(".DS_Store");
 
 function build() {
-  const sha = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || git("rev-parse HEAD") || "local").slice(0, 7);
+  const local = process.env.VIBE_LOCAL === "1";
+  const sha = local ? Date.now().toString(36) : (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || git("rev-parse HEAD") || "local").slice(0, 7);
   const date = git("log -1 --format=%cd --date=format:%d\\ %b\\ %Y") || "";
   const { version } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
-  const label = [`v${version}`, `build ${sha}`, date].filter(Boolean).join(" · ");
+  const label = local ? `v${version} · local preview` : [`v${version}`, `build ${sha}`, date].filter(Boolean).join(" · ");
 
   rmSync(OUT, { recursive: true, force: true });
   const play = join(OUT, "play");
   mkdirSync(play, { recursive: true });
 
   // The game.
-  for (const f of readdirSync(ROOT)) if (/\.css$/.test(f) && keep(f)) cpSync(join(ROOT, f), join(play, f));
+  for (const f of readdirSync(ROOT)) if (/\.css$/.test(f) && keep(f)) {
+    const css = readFileSync(join(ROOT, f), "utf8");
+    writeFileSync(join(play, f), css.replaceAll('url("site/', 'url("../'));
+  }
   for (const f of ["index.html", "ads.config.json", "sponsor.html", "LICENSE"]) if (existsSync(join(ROOT, f))) cpSync(join(ROOT, f), join(play, f));
   for (const d of ["js", "vendor", "assets"]) if (existsSync(join(ROOT, d))) cpSync(join(ROOT, d), join(play, d), { recursive: true, filter: keep });
   let files = 0;

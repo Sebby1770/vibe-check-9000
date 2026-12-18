@@ -62,31 +62,43 @@ function puddleRough(u, v, lum) {
     return 0.64 + lum * 0.2 - puddle * 0.46;
 }
 
-export function brickTex(mortar = "#2a1c18", brick = "#6a3a32", size = 512) {
-    return withPbr(canvasTex((g, s) => {
-        g.fillStyle = mortar;
-        g.fillRect(0, 0, s, s);
-        const rows = 8;
-        const cols = 4;
-        const bh = s / rows;
-        const bw = s / cols;
-        for (let r = 0; r < rows; r++) {
-            const off = r % 2 ? bw / 2 : 0;
-            const header = r % 4 === 3;
-            for (let c = -1; c < cols + 1; c++) {
-                const jitter = ((r * 13 + c * 7) % 5) - 2;
-                const burnt = (r * 11 + c * 5) % 13 === 0;
-                g.fillStyle = shade(brick, jitter * 7 + (header ? -18 : 0) + (burnt ? -28 : 0));
-                g.fillRect(c * bw + off + 2, r * bh + 2, bw - 4, bh - 4);
-                g.fillStyle = "rgba(255,220,180,0.07)";
-                g.fillRect(c * bw + off + 4, r * bh + 3, bw * 0.35, 3);
-            }
+// Running bond with courses carried across the tile boundary. Speckles live in
+// the colour map, while the lower resolution height map keeps the joints soft.
+export function masonry(g, size, mortar, face, cols, rows, seed = 71) {
+    const random = () => ((seed = seed * 16807 % 2147483647) / 2147483647);
+    const w = size / cols, h = size / rows, gap = Math.max(0.4, h * .085);
+    g.fillStyle = mortar;
+    g.fillRect(0, 0, size, size);
+    for (let row = 0; row < rows; row++) {
+        const y = row * h;
+        for (let i = 0; i < cols; i++) {
+            const tone = Math.round(20 * random() - 8 - (random() < .08 ? 12 : 0));
+            const x = w * (i + (row % 2) * .5);
+            const brick = left => {
+                g.fillStyle = shade(face, tone);
+                g.fillRect(left + gap / 2, y + gap / 2, w - gap, h - gap);
+                g.fillStyle = "rgba(255,227,200,.10)";
+                g.fillRect(left + gap, y + gap / 2, w - 2 * gap, gap / 2);
+                g.fillStyle = "rgba(20,8,6,.18)";
+                g.fillRect(left + gap, y + h - 1.5 * gap, w - 2 * gap, gap);
+            };
+            brick(x);
+            if (x + w > size) brick(x - size);
         }
-    }, size, 6, 10), { worldTile: [0.86, 0.6], strength: 3.2, rough: [0.78, 0.2] });
+    }
+    for (let i = 0; i < size * 15; i++) {
+        g.fillStyle = i % 2 ? "rgba(250,230,193,.09)" : "rgba(24,12,7,.12)";
+        g.fillRect(random() * size, random() * size, random() * 3, 1);
+    }
+}
+
+export function brickTex(mortar = "#513d34", brick = "#935747", size = 512) {
+    return withPbr(canvasTex((g, s) => masonry(g, s, mortar, brick, 10, 26),
+        size, 6, 10), { worldTile: [2.2, 2.08], strength: 1.55, rough: [.76, .19] });
 }
 
 export function darkBrickTex() {
-    return brickTex("#1a1210", "#3a2420", 256);
+    return brickTex("#352b2c", "#62433b", 256);
 }
 
 export function asphaltTex() {
@@ -135,90 +147,71 @@ export function sidewalkTex() {
     }, 512, 4, 4), { worldTile: [3, 3], strength: 2.6, rough: [0.72, 0.25] });
 }
 
-export function windowPaneTex(kind = "on") {
-    const lit = kind !== "off";
-    const warm = kind === "warm";
-    const pane = !lit ? "#14161c" : warm ? "#ffb060" : "#ffe2a4";
-    const tex = canvasTex((g, s) => {
-        g.fillStyle = "#2a221c";
-        g.fillRect(0, 0, s, s);
-        g.fillStyle = "#4a3a32";
-        g.fillRect(6, 6, s - 12, s - 12);
-        const wall = warm ? "#6a3a28" : lit ? "#4a4038" : "#1a1c22";
-        g.fillStyle = wall;
-        g.fillRect(18, 18, s - 36, s - 36);
-        if (lit) {
-            const grd = g.createLinearGradient(18, 18, s - 18, s - 18);
-            grd.addColorStop(0, pane);
-            grd.addColorStop(1, warm ? "#c86830" : "#d8a060");
-            g.fillStyle = grd;
-            g.fillRect(22, 22, s - 44, s - 44);
-            g.fillStyle = "rgba(40,24,16,0.45)";
-            g.fillRect(22, 22, 28, s - 44);
-            g.fillStyle = "rgba(90,50,36,0.5)";
-            for (let i = 0; i < 7; i++) g.fillRect(24, 26 + i * 14, 22, 5);
-            g.fillStyle = "rgba(255,236,190,0.55)";
-            g.beginPath();
-            g.arc(s * 0.66, s * 0.58, 18, 0, Math.PI * 2);
-            g.fill();
-            g.fillStyle = "rgba(255,210,140,0.35)";
-            g.beginPath();
-            g.arc(s * 0.66, s * 0.58, 28, 0, Math.PI * 2);
-            g.fill();
-            g.fillStyle = "rgba(24,14,10,0.35)";
-            g.fillRect(s * 0.5, s * 0.5, 36, 42);
-            g.fillStyle = "rgba(30,18,12,0.4)";
-            g.beginPath();
-            g.moveTo(s * 0.72, s - 28);
-            g.lineTo(s * 0.8, s * 0.62);
-            g.lineTo(s * 0.88, s - 28);
-            g.fill();
-        } else {
-            g.fillStyle = "rgba(70,80,96,0.16)";
-            g.fillRect(22, 22, s - 44, s - 44);
-            g.fillStyle = "rgba(20,16,14,0.55)";
-            g.fillRect(22, 22, s - 44, s - 44);
-            g.fillStyle = "rgba(180,190,210,0.08)";
-            g.fillRect(40, 30, 18, 70);
+// Draw the interior separately from the frame so apartment lights never
+// illuminate the sash, even on a tiny distant building's emissive map.
+export function roomPane(g, x, y, w, h, color, variant, grid = false) {
+    g.save();
+    g.translate(x, y);
+    g.scale(w / 100, h / 100);
+    const lit = color !== null;
+    const light = g.createRadialGradient(variant % 2 ? 76 : 25, 45, 8, 50, 38, 82);
+    light.addColorStop(0, color || "#405069");
+    light.addColorStop(1, lit ? "#663835" : "#121925");
+    g.fillStyle = light;
+    g.fillRect(0, 0, 100, 100);
+    if (lit) {
+        const blind = [0, 16, 33, 52][variant % 4];
+        g.fillStyle = "#512c2870";
+        g.fillRect(0, 0, 100, blind);
+        for (let i = 2; i < blind; i += 5) g.fillRect(0, i, 100, 1.5);
+        if (!grid) {
+            g.fillStyle = "#36171999";
+            g.fillRect(0, 0, 7 + variant % 6 * 2, 100);
+            g.fillRect(83, 0, 17, 100);
+            // A lampshade, stem and cabinet in the foreground.
+            if (variant % 3 === 0) {
+                g.fillStyle = "#392124";
+                g.fillRect(55, 84, 45, 16);
+                g.fillRect(69, 71, 3, 15);
+                g.fillStyle = "#ffefb6";
+                g.beginPath();
+                g.moveTo(58, 73); g.lineTo(65, 58); g.lineTo(77, 58); g.lineTo(84, 73);
+                g.fill();
+            }
         }
-        g.fillStyle = "#1c1614";
-        g.fillRect(s / 2 - 5, 14, 10, s - 28);
-        g.fillRect(16, s / 2 - 5, s - 32, 10);
-        g.strokeStyle = "#5a4a40";
-        g.lineWidth = 8;
-        g.strokeRect(14, 14, s - 28, s - 28);
-        g.fillStyle = "#3a3028";
-        g.fillRect(10, s - 22, s - 20, 12);
-        g.strokeStyle = "#1a1410";
-        g.lineWidth = 12;
-        g.strokeRect(4, 4, s - 8, s - 8);
-    }, 256, 1, 1);
+    } else {
+        g.fillStyle = "#aacbde1a";
+        g.beginPath();
+        g.moveTo(0, 53); g.lineTo(100, 14); g.lineTo(100, 30); g.lineTo(0, 69);
+        g.fill();
+    }
+    g.fillStyle = lit ? "#271e22" : "#111419";
+    const cols = grid ? 4 : 2, rows = grid ? 3 : 2;
+    for (let i = 1; i < cols; i++) g.fillRect(100 * i / cols - 2, 0, 4, 100);
+    for (let i = 1; i < rows; i++) g.fillRect(0, 100 * i / rows - 2, 100, 4);
+    g.restore();
+}
+
+export function windowPaneTex(kind = "on") {
+    const tint = kind === "on" ? "#ffe4af" : kind === "warm" ? "#ffae67" : null;
+    const tex = canvasTex((g, s) => {
+        g.fillStyle = "#16151a";
+        g.fillRect(0, 0, s, s);
+        g.fillStyle = "#635448";
+        g.fillRect(6, 6, s - 12, s - 12);
+        g.fillStyle = "#302828";
+        g.fillRect(13, 13, s - 26, s - 26);
+        roomPane(g, 20, 20, s - 40, s - 40, tint, kind === "on" ? 1 : 6);
+        g.fillStyle = "#8a806d";
+        g.fillRect(5, s - 13, s - 10, 9);
+    });
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.repeat.set(1, 1);
     return tex;
 }
 
 export function stoneTex() {
-    return withPbr(canvasTex((g, s) => {
-        g.fillStyle = "#6a5a48";
-        g.fillRect(0, 0, s, s);
-        const rows = 5;
-        const cols = 3;
-        const bh = s / rows;
-        const bw = s / cols;
-        for (let r = 0; r < rows; r++) {
-            const off = r % 2 ? bw / 2 : 0;
-            for (let c = -1; c < cols + 1; c++) {
-                const jitter = ((r * 9 + c * 4) % 7) - 3;
-                g.fillStyle = shade("#c4b496", jitter * 5);
-                g.fillRect(c * bw + off + 3, r * bh + 3, bw - 6, bh - 6);
-                g.fillStyle = "rgba(255,240,210,0.12)";
-                g.fillRect(c * bw + off + 6, r * bh + 5, bw * 0.4, 4);
-                g.fillStyle = "rgba(40,30,20,0.12)";
-                g.fillRect(c * bw + off + bw * 0.45, r * bh + bh * 0.45, bw * 0.4, bh * 0.35);
-            }
-        }
-    }, 256, 4, 6), { worldTile: [1.8, 1.75], strength: 3, rough: [0.7, 0.2] });
+    return withPbr(canvasTex((g, size) => masonry(g, size, "#9b8d7e", "#beae94", 4, 8),
+        256, 4, 6), { worldTile: [3.2, 3.2], strength: 1.65, rough: [.75, .15] });
 }
 
 export function plasterTex() {

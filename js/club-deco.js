@@ -9,6 +9,7 @@
    named NPC spots and the seats, and nothing stands in front of the club's signs. */
 import * as THREE from "three";
 import { boxBatch } from "./interiors/batch.js";
+import { printMaterial } from "./print-shop.js";
 import { withPbr } from "./textures.js";
 import { SECOND_Y, ATRIUM, STAIRS } from "./zones.js";
 
@@ -85,6 +86,37 @@ function makeMats(env) {
 
 const FROND = (() => { const g = new THREE.PlaneGeometry(0.2, 1.1); g.translate(0, 0.55, 0); return g; })();
 const W = 16.44, FRONT = 12.41, BACK = -16.41, CEIL = 4.31;
+
+// The two speaker cabinets carry matching cast finials. The feather plates
+// taper towards the breast and overlap like sheets of hammered metal.
+function wingedFinial(b, m, x, y, z, facing) {
+  const gilt = m.gilt;
+  const plate = (points, depth) => {
+    const outline = new THREE.Shape(points.map(([u,v])=>new THREE.Vector2(u,v)));
+    return new THREE.ExtrudeGeometry(outline,{depth,bevelThickness:.009,bevelSize:.01,bevelSegments:1});
+  };
+  b.cyl(m.marbleBlack,x,y+.054,z,.274,.341,.108,8);
+  b.cyl(gilt,x,y+.126,z,.251,.27,.036,8);
+  b.cyl(m.lacquer,x,y+.181,z,.198,.233,.074,8);
+  b.cyl(m.cove,x,y+.227,z,.189,.195,.023,8);
+  b.cyl(gilt,x,y+.292,z,.132,.178,.111,8);
+  for (const d of [-1,1]) {
+    const wing = plate([[0,.47],[d*.27,.54],[d*.72,1.12],[d*.35,.93],[d*.09,.73]],.103);
+    b.geo(gilt,wing,x,y,z-.09);
+    for(let i=0;i<6;i++) {
+      const u=.712-i*.065, v=1.052-i*.106;
+      const feather=plate([[d*.086,.421+i*.035],[d*u,v],[d*(u+.023),v+.126],[d*.109,.69-i*.038]],.029);
+      b.geo(i%2?m.brass:gilt,feather,x,y,z+.013+i*.014);
+    }
+    b.box(gilt,x+d*.061,y+.372,z+.056,.059,.142,.089);
+  }
+  b.geo(gilt,new THREE.DodecahedronGeometry(1,0),x,y+.557,z+.083,.156,.253,.128);
+  b.cyl(gilt,x,y+.742,z+.091,.083,.121,.199,8);
+  b.geo(gilt,new THREE.DodecahedronGeometry(.113),x+.039*facing,y+.856,z+.092,1.02,.87,1);
+  b.geo(m.lacquer,new THREE.SphereGeometry(.017,7,4),x+.074*facing,y+.874,z+.183);
+  b.geo(gilt,plate([[0,0],[facing*.092,.029],[facing*.121,-.062],[0,-.044]],.087),
+      x+.102*facing,y+.841,z+.057);
+}
 
 /** Folded curtain geometry: `w` wide, `h` tall, `folds` vertical folds of depth `d`, gathered toward one side. */
 function curtainGeo(w, h, folds, d, gather = 0) {
@@ -207,10 +239,10 @@ export function decorateClub(world, scene, env, { hangLeds = [] } = {}) {
   // --- the bar (west): fluted lacquer front, marble top with a glow, brass rail, mirrored onyx backbar
   const bz0 = -8, bz1 = 8;
   for (let z = bz0 + 0.12; z < bz1; z += 0.16) b.box(m.lacquer, -14.47, 0.55, z, 0.06, 0.9, 0.11);
-  b.box(m.walnut, -15.0, 0.55, 0, 1.0, 1.0, bz1 - bz0);
+  b.box(m.walnut, -14.80, 0.55, 0, .60, 1.0, bz1 - bz0);
   b.box(m.gilt, -14.45, 0.08, 0, 0.08, 0.16, bz1 - bz0);
   b.box(m.gilt, -14.44, 1.0, 0, 0.04, 0.06, bz1 - bz0);
-  b.box(m.marble, -14.98, 1.08, 0, 1.28, 0.06, bz1 - bz0 + 0.2);
+  b.box(m.marble, -14.76, 1.08, 0, .84, 0.06, bz1 - bz0 + 0.2);
   b.cyl(m.marble, -14.34, 1.08, 0, 0.03, 0.03, bz1 - bz0 + 0.2, 10, 0, Math.PI / 2, 0);
   b.box(m.cove, -14.42, 0.98, 0, 0.02, 0.025, bz1 - bz0 - 0.2);
   b.cyl(m.brass, -14.2, 0.22, 0, 0.03, 0.03, bz1 - bz0, 10, 0, Math.PI / 2, 0);
@@ -240,8 +272,25 @@ export function decorateClub(world, scene, env, { hangLeds = [] } = {}) {
   b.geo(m.marble, new THREE.CylinderGeometry(0.36, 0.36, 0.07, 32), -16.31, 3.25, 0, 1, 1, 1, 0, 0, Math.PI / 2);
   b.box(m.lacquer, -16.27, 3.33, 0.03, 0.02, 0.2, 0.03, 0, 0.6);
   b.box(m.lacquer, -16.27, 3.25, 0.07, 0.02, 0.03, 0.18, 0, 0.9);
+  // Backbar clock bezel, minute batons, pendants and shaded table lamps.
+  for(let i=0;i<12;i++) {
+    const a=i*Math.PI/6;
+    b.box(m.walnut,-16.265,3.25+.302*Math.cos(a),.302*Math.sin(a),.012,.061,.017,0,a);
+  }
+  for(const z of [-6.5,-3.7,-1.6,1.6,3.7,6.5]){
+    b.cyl(m.gilt,-14.59,3.51,z,.014,.014,1.61,6);
+    b.cyl(m.gilt,-14.59,2.764,z,.094,.133,.13,12);
+    b.cyl(m.cove,-14.59,2.582,z,.112,.179,.246,12);
+    b.cyl(m.gilt,-14.59,2.451,z,.178,.184,.016,12);
+    // Coaster, tumbler and the neck label on a dark glass bottle.
+    b.cyl(m.leather,-14.83,1.118,z,.092,.092,.007);
+    b.cyl(m.bottle[3],-14.83,1.266,z,.049,.053,.275);
+    b.cyl(m.gilt,-14.83,1.38,z,.026,.051,.079);
+    b.cyl(m.bottle[3],-14.83,1.45,z,.019,.024,.081);
+    b.cyl(m.marble,-14.83,1.26,z,.052,.054,.079);
+  }
   // Stools: chrome pedestals, red leather seats, foot rings (seated drinkers keep their spots).
-  // No stool at z 0.6: that's where Ion stands.
+  // Leave the centre clear for talking to Ion.
   for (const z of [-6, -3.8, -1.6, 2.8, 5.0, 7.2, -8.35]) {
     b.cyl(m.chrome, -14.15, 0.02, z, 0.24, 0.26, 0.04, 20);
     b.cyl(m.chrome, -14.15, 0.36, z, 0.04, 0.05, 0.66, 10);
@@ -275,11 +324,10 @@ export function decorateClub(world, scene, env, { hangLeds = [] } = {}) {
   b.box(m.gilt, 0, 0.61, -9.97, 10.24, 0.03, 0.08);
   for (let x = -4.6; x <= 4.6; x += 0.92) b.geo(m.glowWarm, new THREE.SphereGeometry(0.05, 10, 6), x, 0.3, -9.94);
   b.box(m.marbleBlack, 0, 0.642, -12.1, 9.8, 0.02, 4.0);
-  // The booth itself: a curved walnut console with a gilt fascia (REXA stands behind it).
-  b.box(m.walnut, 0, 0.98, -12.2, 3.4, 0.68, 0.9);
-  b.box(m.gilt, 0, 1.0, -11.74, 3.44, 0.06, 0.02);
-  for (let x = -1.5; x <= 1.5; x += 0.25) b.box(m.gilt, x, 0.86, -11.74, 0.03, 0.36, 0.015);
-  b.box(m.marbleBlack, 0, 1.33, -12.25, 3.5, 0.04, 1.0);
+  // Keep the turntables between REXA and the dancers.
+  b.box(m.walnut, 0, 1.11, -10.54, 3.4, .925, .61);
+  for(const y of [.766,1.49]) b.box(m.gilt, 0, y, -10.228, 3.44, .027, .022);
+  b.box(m.marbleBlack, 0, 1.559, -10.54, 3.5, .057, .663);
   // Proscenium: three stepped gilt frames round the screen, then the curtains.
   for (let k = 0; k < 3; k++) {
     const x = 4.45 + k * 0.28, y0 = 0.6, top = CEIL - 0.05 - k * 0.12, z = BACK + 0.12 + k * 0.1;
@@ -292,6 +340,7 @@ export function decorateClub(world, scene, env, { hangLeds = [] } = {}) {
   for (const s of [-1, 1]) { b.cyl(m.gilt, s * 5.25, 2.1, BACK + 0.62, 0.05, 0.05, 0.14, 10, 0, Math.PI / 2, 0); }
   // Radio-cabinet speakers on the stage wings.
   for (const x of [-5.4, 5.4]) {
+    wingedFinial(b, m, x, 2.11, -12.35, -Math.sign(x));
     b.box(m.walnut, x, 1.35, -12.35, 1.2, 1.4, 1.0);
     b.box(m.grille, x, 1.4, -11.84, 0.95, 1.05, 0.02);
     for (let k = -3; k <= 3; k++) b.box(m.gilt, x + k * 0.13, 1.4, -11.83, 0.025, 1.05, 0.015);
@@ -351,18 +400,49 @@ export function decorateLounge(world, env, { tables = [] } = {}) {
     b.geo(m.crystal, new THREE.SphereGeometry(0.1, 12, 8), x, top - 1.42, z);
   }
   for (const [x, z] of tables) {
-    b.cyl(cloth, x, fy + 0.4, z, 0.52, 0.56, 0.78, 28);
+    b.cyl(m.walnut,x,fy+.31,z,.065,.094,.57);
+    b.cyl(m.gilt,x,fy+.08,z,.106,.24,.133,16);
+    b.cyl(cloth,x,fy+.645,z,.52,.546,.297,28);
+    b.cyl(m.velvet,x,fy+.537,z,.545,.548,.031,28);
+    b.cyl(m.gilt,x,fy+.514,z,.548,.549,.011,28);
     b.cyl(cloth, x, fy + 0.795, z, 0.53, 0.53, 0.02, 28);
     b.cyl(m.gilt, x, fy + 0.84, z, 0.025, 0.04, 0.08, 8);
     b.geo(m.glowWarm, new THREE.CylinderGeometry(0.06, 0.11, 0.11, 14, 1, true), x, fy + 0.93, z);
     b.cyl(m.chrome, x + 0.22, fy + 0.9, z + 0.18, 0.07, 0.06, 0.18, 14);
     b.cyl(m.bottle[0], x + 0.22, fy + 1.02, z + 0.18, 0.03, 0.035, 0.22, 8);
     for (const s of [-1, 1]) {
+      // Gold-rimmed porcelain, cutlery and stemware.
+      const px=x+s*.321;
+      b.cyl(m.gilt,px,fy+.814,z,.129,.092,.016,18);
+      b.cyl(cloth,px,fy+.824,z,.12,.108,.011,18);
+      for (const dz of [-.154,.154]) b.box(m.chrome,px,fy+.815,z+dz,.19,.008,.02);
+      b.box(m.velvet,px,fy+.836,z,.136,.012,.055,.21);
+      const wx=x+s*.164, wz=z-.222;
+      b.cyl(m.chrome,wx,fy+.856,wz,.004,.005,.093,6);
+      b.cyl(m.chrome,wx,fy+.813,wz,.033,.034,.005);
+      b.cyl(m.bottle[4],wx,fy+.923,wz,.044,.011,.062,12);
       // Velvet tub chair facing the table (the sitters at x ± 0.72 keep their seats).
       const cx = x + s * 0.72;
       b.cyl(m.velvet, cx, fy + 0.22, z, 0.3, 0.27, 0.44, 20);
       b.geo(m.velvet, new THREE.CylinderGeometry(0.32, 0.32, 0.38, 20, 1, true, s > 0 ? Math.PI * 0.25 : Math.PI * 1.25, Math.PI * 1.5), cx, fy + 0.6, z, 1, 1, 1, Math.PI / 2, 0, 0);
       b.geo(m.gilt, new THREE.TorusGeometry(0.31, 0.015, 6, 24), cx, fy + 0.03, z, 1, 1, 1, 0, Math.PI / 2, 0);
+    }
+  }
+  // Framed programmes in the bays between the sconces and a chair rail.
+  const posters=[0,1,2,3].map(i=>printMaterial(i,true));
+  for(const side of [-1,1]){
+    for(const h of [.14,1.38,3.35]) b.box(m.gilt,side*16.317,fy+h,-2,.031,.047,28.2);
+    for(let i=0;i<5;i++){
+      const z=-12.87+i*5.98;
+      b.box(m.walnut,side*16.294,fy+2.305,z,.081,1.723,1.26);
+      b.box(m.gilt,side*16.243,fy+2.305,z,.028,1.625,1.155);
+      b.geo(posters[(i+(side<0?0:2))%4],new THREE.PlaneGeometry(1.04,1.53),side*16.22,fy+2.305,z,1,1,1,-side*Math.PI/2);
+      b.box(m.gilt,side*16.18,fy+3.19,z,.25,.063,.56);
+      b.box(m.cove,side*16.125,fy+3.151,z,.142,.021,.522);
+    }
+    for (let i=0;i<18;i++) {
+      const z=-15.8+i*1.59;
+      b.box(m.walnut,side*16.29,fy+.74,z,.094,1.15,.077);
     }
   }
   // Velma's stage: folded curtains under a gilt sunburst fan.

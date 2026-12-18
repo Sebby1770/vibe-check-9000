@@ -1,336 +1,232 @@
-/* Opening title: a split-flap departures board over a letterboxed crane shot of 47th Street. */
-
+/* Midtown's illustrated playbill. The poster can give way to the live WebGL scene. */
 :root {
-    --ink: #000;
-    --paper: #efe3c4;
-    --tungsten: #f2a541;
-    --signal: #e65a3e;
+    --ink: #090f15;
+    --paper: #fff0cd;
+    --tungsten: #ffbf64;
+    --signal: #ff5836;
     --flap-top: #25242a;
     --flap-bottom: #1a191e;
-    --title-inset: clamp(22px, 7vw, 112px);
-    /* Bars sized toward a 2.39:1 frame, but never swallowing a phone screen. */
-    --bar: clamp(42px, calc((100vh - 100vw / 2.39) / 2), 15vh);
+    --condensed: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --headline: Anton, Impact, "Big Shoulders Display", sans-serif;
+    --edge: clamp(24px, 4.2vw, 90px);
+    --rail: clamp(62px, 10vh, 110px);
 }
-
-.boot {
-    justify-content: flex-end;
-    align-items: flex-start;
-    text-align: left;
-    padding: calc(var(--bar) + 32px) var(--title-inset) calc(var(--bar) + 40px);
-    background:
-        linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.42) 34%, rgba(0, 0, 0, 0) 66%),
-        linear-gradient(0deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 48%);
+.visor-top svg, .boot button svg, .start-row strong svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    width: 20px;
+    height: 20px;
 }
-
-.boot-frame::before,
-.boot-frame::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: var(--bar);
-    background: var(--ink);
-    z-index: 1;
-}
-.boot-frame::before { top: 0; }
-.boot-frame::after { bottom: 0; }
-
-.boot-card {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    width: min(980px, 100%);
-}
-
-/* ---------- split-flap tiles ---------- */
-
-.boot-logo {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1em;
-    margin: 0;
-    font-size: clamp(50px, 9.4vw, 136px);
-    line-height: 1;
-}
-.flap-row {
+body.pre-night .visor-top { z-index: 3; left: auto; top: calc(var(--rail) / 2 - 21px); right: var(--edge); }
+body.pre-night:not([data-phase=boot]) .visor-top,
+body.pre-night .top-links > :not(#settingsBtn, #muteBtn, #fieldGuideBtn) { display: none !important; }
+body.pre-night .top-links { gap: clamp(10px, 2vw, 32px); }
+body.pre-night .icon-btn, .boot-scene, .start-row button {
     display: inline-flex;
-    font: 900 1em/1 "Big Shoulders Display", "Oswald", Impact, sans-serif;
+    align-items: center;
+    justify-content: center;
     color: var(--paper);
-}
-.flap {
-    position: relative;
-    display: inline-grid;
-    place-items: center;
-    width: 0.66em;
-    height: 1.04em;
-    margin-right: 0.055em;
-    border-radius: 0.05em;
-    background: linear-gradient(var(--flap-top) 0 49.3%, #050506 49.3% 50.7%, var(--flap-bottom) 50.7% 100%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.6),
-        0 0.05em 0.12em rgba(0, 0, 0, 0.55);
-    overflow: hidden;
-}
-/* Hinge pins at the fold. */
-.flap::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(50% - 0.035em);
-    height: 0.07em;
-    background: linear-gradient(90deg, #000 0 0.05em, transparent 0.05em calc(100% - 0.05em), #000 calc(100% - 0.05em));
-    z-index: 2;
-}
-.flap b {
-    font-weight: 900;
-    transform: translateY(0.035em);
-    text-shadow: 0 0.02em 0 rgba(0, 0, 0, 0.5);
-}
-.flap.flip::after {
-    content: "";
-    position: absolute;
-    inset: 0 0 50% 0;
-    background: linear-gradient(#302f36, var(--flap-top));
-    transform-origin: 50% 100%;
-    animation: flap-fold 90ms ease-in forwards;
-    z-index: 1;
-}
-@keyframes flap-fold {
-    from { transform: scaleY(1); }
-    to { transform: scaleY(0); }
-}
-.flap-gap {
-    width: 0.24em;
-    background: none;
-    box-shadow: none;
-}
-.flap-gap::before { display: none; }
-.flap-num { color: var(--tungsten); }
-.flap-colon { width: 0.3em; background: none; box-shadow: none; }
-.flap-colon::before { display: none; }
-
-/* ---------- departure line ---------- */
-
-.boot-departure {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 14px;
-    margin: 22px 0 0;
-}
-.flap-sm { font-size: 28px; }
-.flap-sm .flap { width: 0.64em; }
-.flap-year .flap { transition: color 180ms ease; }
-.flap-year.drift .flap { color: var(--signal); }
-.boot-departure-text {
-    color: rgba(239, 227, 196, 0.78);
-    font: 600 17px/1.2 "Big Shoulders Text", "Oswald", sans-serif;
-    letter-spacing: 0.04em;
-}
-
-.boot-line {
-    max-width: 34em;
-    margin: 22px 0 30px;
-    color: rgba(239, 227, 196, 0.9);
-    font: 18px/1.62 "Special Elite", "Courier New", monospace;
-    text-wrap: pretty;
-    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
-}
-
-/* ---------- call to action ---------- */
-
-.boot-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px 24px;
-}
-.boot .cta {
-    min-height: 60px;
-    padding: 18px 34px 17px;
     border: 0;
-    border-radius: 2px;
-    background: var(--paper);
-    color: #0d0b08;
-    font: 900 22px/1 "Big Shoulders Display", "Oswald", sans-serif;
-    letter-spacing: 0.12em;
+    background: transparent;
+    text-transform: uppercase;
+    text-shadow: 0 1px 6px #000;
+    font: 600 15px/1 var(--condensed);
+    letter-spacing: .09em;
+    padding: 0 4px;
+    height: 42px;
+    gap: 9px;
     cursor: pointer;
-    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
-    transition: background 140ms ease, transform 140ms ease;
 }
-.boot .cta:hover { background: var(--tungsten); }
-.boot .cta:active { transform: translateY(1px); }
-.boot .cta:focus-visible {
-    outline: 2px solid var(--paper);
-    outline-offset: 5px;
+body.pre-night .icon-btn:hover, .boot-scene:hover, .start-row button:hover {
+    color: var(--tungsten); background: transparent;
 }
-
-.boot-chip {
-    max-width: 30em;
-    color: rgba(239, 227, 196, 0.72);
-    font: 600 15px/1.4 "Big Shoulders Text", "Oswald", sans-serif;
-    letter-spacing: 0.03em;
-    text-wrap: balance;
+.boot button:focus-visible, .visor-top button:focus-visible {
+    outline: 2px solid var(--paper); outline-offset: 4px;
 }
-.boot-chip:empty { display: none; }
-
-.vr-slot { margin-top: 16px; }
-.vr-slot:empty { display: none; }
-#VRButton, .vr-native {
-    position: relative !important;
-    left: auto !important;
-    bottom: auto !important;
-    display: inline-block !important;
-    opacity: 1 !important;
-    font-family: "Big Shoulders Text", sans-serif !important;
+.boot {
+    background: linear-gradient(0deg,#050b10ed, transparent 25%, transparent 77%, #050b1099);
+    color: var(--paper);
+    padding: var(--rail) var(--edge);
+    align-items: flex-start;
+    isolation: isolate;
+    overflow: auto;
 }
-
-/* ---------- bottom bar: controls and tonight's board ---------- */
-
-.boot-foot {
+.boot-poster, .boot::before {
+    content: "";
     position: absolute;
-    left: var(--title-inset);
-    right: var(--title-inset);
-    bottom: 0;
-    height: var(--bar);
-    z-index: 2;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    transition: opacity .5s;
+}
+.boot-poster {
+    background: var(--ink) url("site/img/midtown.webp") 60% center / cover no-repeat;
+}
+.boot::before {
+    z-index: -1;
+    background: linear-gradient(0deg,#070e15f5, transparent 24%, transparent 80%, #040b10b0),
+                linear-gradient(90deg,#060c14a1, #060c1417 55%, transparent 80%);
+}
+.boot.live .boot-poster { opacity: 0; }
+.boot.live::before {
+    background: linear-gradient(0deg,#070e15, transparent 30%, transparent 68%, #040b10cc),
+                linear-gradient(90deg,#060c14f2 5%,#060c14bd 32%, transparent 70%);
+}
+.boot-mast, .boot-foot { position: absolute; left: var(--edge); display: flex; align-items: center; }
+.boot-mast { top: 0; height: var(--rail); gap: 14px; text-transform: uppercase; }
+.boot-mast svg { width: 50px; color: var(--tungsten); }
+.boot-mast strong { display: block; font: 600 17px/1 var(--condensed); letter-spacing: .16em; }
+.boot-mast span { display: block; font: 12px/1 "Space Mono", monospace; letter-spacing: .12em; margin-top: 6px; opacity: .78; }
+.boot-card {
+    margin-left: 3vw;
+    width: min(37vw, 64vh, 590px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(20px, 4vh, 48px);
+}
+.boot-logo { width: 100%; line-height: 0; }
+.boot-logo svg {
+    width: 100%;
+    overflow: visible;
+    fill: currentColor;
+    font: 400 122px/1 var(--headline);
+    text-anchor: middle;
+    filter: drop-shadow(1px 5px 0 #030708a6);
+}
+.boot-serial { fill: var(--signal); font-size: 110px; }
+.start-picker, .boot .cta { width: 93%; }
+.start-caption {
+    font: 600 14px/1 var(--condensed);
+    color: var(--tungsten);
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 24px;
+    gap: 12px;
+    text-transform: uppercase;
+    letter-spacing: .18em;
 }
-.boot-keys {
-    color: rgba(239, 227, 196, 0.6);
-    font: 600 14px/1 "Big Shoulders Text", "Oswald", sans-serif;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-}
-.boot-keys kbd {
-    display: inline-block;
-    min-width: 1.7em;
-    margin: 0 4px 0 12px;
-    padding: 3px 6px 2px;
-    border-radius: 2px;
-    background: var(--flap-top);
-    box-shadow: inset 0 -1px 0 #000;
-    color: var(--paper);
-    font: inherit;
+.start-caption i { flex: 1; border-top: 1px solid #ffbf6473; }
+.start-caption span { font: 12px/1 "Space Mono", monospace; letter-spacing: .04em; }
+.start-row {
+    display: grid;
+    grid-template-columns: 38px 1fr 38px;
+    align-items: center;
+    margin-top: clamp(14px, 2.6vh, 27px);
+    gap: 6px;
     text-align: center;
 }
-.boot-keys kbd:first-child { margin-left: 0; }
-.keys-touch { display: none; }
-.boot-sponsor {
-    margin: 0;
-    color: rgba(242, 165, 65, 0.55);
-    font: 600 12px/1.3 "Big Shoulders Text", "Oswald", sans-serif;
-    letter-spacing: 0.08em;
-    text-align: right;
-    text-wrap: balance;
-}
-
-/* Which deploy you're looking at, quiet in the top bar opposite MUTE. */
-.boot-build {
-    position: absolute;
-    top: 0;
-    left: var(--title-inset);
-    height: var(--bar);
-    z-index: 2;
+.start-row button { height: 48px; border: 1px solid #fff0cd59; border-radius: 2px; background: #060c1452; }
+.start-row button:hover { border-color: var(--tungsten); }
+#prevStart svg { transform: rotate(180deg); }
+.start-row strong {
     display: flex;
     align-items: center;
-    margin: 0;
-    color: rgba(239, 227, 196, 0.38);
-    font: 600 12px/1 "Big Shoulders Text", "Oswald", sans-serif;
-    letter-spacing: 0.08em;
+    justify-content: center;
+    gap: .36em;
+    font: 400 clamp(24px, 2vw, 34px)/1.2 var(--headline);
     text-transform: uppercase;
-    pointer-events: none;
+    letter-spacing: .025em;
 }
-
-/* ---------- the one opening sequence ---------- */
-
-.boot-frame::before,
-.boot-frame::after { animation: bars-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.boot-frame::before { transform-origin: top; }
-.boot-frame::after { transform-origin: bottom; }
-@keyframes bars-in { from { transform: scaleY(2.4); } }
-.boot-line,
-.boot-actions,
-.boot-departure-text { animation: title-fade 700ms 1.1s ease both; }
-@keyframes title-fade { from { opacity: 0; } }
-
-/* Before ENTER the visor is just glass: no HUD, reticle, nav clutter or touch pads. */
-body.pre-night .hud-cluster,
-body.pre-night .visor-reticle,
-body.pre-night .hud-bracket,
-body.pre-night .crosshair,
-body.pre-night .interact,
-body.pre-night .wayfinder,
-body.pre-night .mobile-actions,
-body.pre-night .mobile-controls,
-body.pre-night .camera-trigger,
-body.pre-night .visor-top .logo,
-body.pre-night .visor-top .status,
-body.pre-night .top-links > :not(#muteBtn):not(#settingsBtn) {
-    display: none !important;
+.start-row strong svg { width: .93em; height: .93em; color: var(--tungsten); }
+#startBlurb { font: clamp(15px, 1.3vw, 20px)/1.18 Newsreader, Georgia, serif; text-wrap: balance; color: #f4e7d4; margin-top: 9px; }
+.boot .cta {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    gap: 22px;
+    min-height: clamp(55px, 8.4vh, 78px);
+    background: var(--signal);
+    color: #100f10;
+    border: none;
+    cursor: pointer;
+    font: 400 clamp(21px, 1.8vw, 30px)/1 var(--headline);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    border-radius: 2px;
+    transition: background .18s, transform .18s;
 }
-/* MUTE and settings sit in the top bar, above the title scrim. */
-body.pre-night .visor-top {
-    top: calc(var(--bar) / 2 - 18px);
-    right: var(--title-inset);
-    left: auto;
-    justify-content: flex-end;
-    z-index: 3;
+.boot .cta svg { width: 30px; stroke-width: 2.4; }
+.boot .cta:hover { background: var(--tungsten); transform: translateY(-2px); }
+.boot .cta:active { transform: translateY(1px); }
+.boot .cta:disabled { background: #edc889; cursor: progress; overflow: hidden; }
+.boot .cta:disabled::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: var(--signal); animation: load-sweep 1.4s ease-in-out infinite; }
+@keyframes load-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.boot .cta:disabled svg, #sceneBtn:disabled, .vr-slot:empty, .boot-foot p:empty { display: none; }
+#bootProblem { color: var(--paper); text-align: center; font: 600 18px/1.2 var(--condensed); }
+#VRButton { position: relative !important; left: auto !important; bottom: auto !important; margin: 0 !important; }
+.boot-scene {
+    position: absolute;
+    bottom: calc(var(--rail) + 10px);
+    right: var(--edge);
+    background: #060c14bc;
+    border: 1px solid #fff0cd66;
+    padding-inline: 15px;
+    border-radius: 2px;
 }
-body.pre-night .top-links .icon-btn {
-    border: 0;
-    background: transparent;
-    color: rgba(239, 227, 196, 0.6);
-    font: 600 14px/1 "Big Shoulders Text", "Oswald", sans-serif;
-    letter-spacing: 0.06em;
-    padding: 10px 8px;
+.boot-scene:hover { background: #060c14ed; }
+.boot-foot {
+    right: var(--edge); bottom: 0;
+    height: calc(var(--rail) * .85);
+    justify-content: space-between;
+    border-top: 1px solid #fff0cd52;
+    gap: 24px;
+    font: 600 15px/1.2 var(--condensed);
+    color: #fff0cda8;
+    letter-spacing: .045em;
 }
-body.pre-night .top-links .icon-btn:hover {
-    background: transparent;
-    color: var(--paper);
+.boot-chip { flex: 1; color: #fff0cde6; }
+.boot-chip::before { content: "✦"; color: var(--signal); margin-right: 10px; }
+.boot-foot .boot-sponsor { font: inherit; letter-spacing: .08em; font-size: 12px; margin: 0; color: inherit; }
+.boot-build { font: 11px/1.3 "Space Mono", monospace; }
+@media(max-width: 1050px) {
+    .boot-card { width: min(43vw,65vh); margin-left: 1vw; }
+    .boot-foot .boot-sponsor { display: none; }
+    .boot::before { background: linear-gradient(90deg,#060c14e6,transparent 78%),linear-gradient(0deg,#060c14eb,transparent 21%,transparent 80%,#060c14c7); }
 }
-
-@media (max-width: 720px), (pointer: coarse) {
-    .keys-desk { display: none; }
-    .keys-touch { display: inline; }
+@media(max-width: 760px), (max-aspect-ratio: 4/5) {
+    :root { --edge: 20px; --rail: 72px; }
+    .boot { align-items: center; justify-content: flex-end; padding-bottom: calc(var(--rail) + 3vh); }
+    .boot-mast strong { font-size: 14px; }
+    .boot-mast span { font-size: 10px; }
+    .boot-mast { gap: 9px; }
+    .boot-mast svg { width: 32px; }
+    body.pre-night .icon-btn span, .boot-build { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    body.pre-night .icon-btn { width: 38px; padding: 0; }
+    body.pre-night .top-links { gap: 2px; }
+    .boot-card { width: min(95%,55vh,460px); margin: 0; gap: clamp(18px,3vh,28px); }
+    .boot-logo { width: min(88%, 45vh); }
+    .boot-poster { background-size: auto 65%; background-position: 83% top; }
+    .boot::before, .boot.live::before { background: linear-gradient(0deg,#070e15 15%,#070e15fa 35%,#070e1575 62%,#070e1520 79%,#070e15d4); }
+    .boot.live::before { opacity: .93; }
+    .start-picker,.boot .cta { width: 100%; }
+    .boot-scene { top: var(--rail); bottom: auto; font-size: 12px; padding: 0 8px; height: 36px; }
+    .boot-foot { text-align: center; font-size: 14px; }
 }
-
-@media (max-width: 720px) {
-    :root { --bar: 46px; }
-    .boot { padding-bottom: calc(var(--bar) + 28px); }
-    .boot-logo { font-size: clamp(34px, 11.4vw, 72px); }
-    .flap-sm { font-size: 22px; }
-    .boot-departure { margin-top: 16px; }
-    .boot-departure-text { font-size: 15px; }
-    .boot-line { font-size: 15px; margin: 16px 0 22px; }
-    .boot-actions { width: 100%; }
-    .boot .cta { width: 100%; min-height: 62px; font-size: 20px; }
-    .boot-foot { justify-content: center; }
-    .boot-keys { white-space: normal; text-align: center; font-size: 13px; }
-    .boot-sponsor { display: none; }
+@media(max-height: 580px) and (orientation: landscape) {
+    :root { --rail: 48px; }
+    .boot { justify-content: center; align-items: flex-start; padding-bottom: 18px; }
+    .boot-mast svg { width: 36px; }
+    .boot-mast strong { font-size: 13px; }
+    .boot-mast span { font-size: 9px; }
+    .boot-poster { background-position: 62% center; background-size: cover; }
+    .boot::before { background: linear-gradient(90deg,#060c14df,transparent); }
+    .boot-card { width: max(320px,42vw); gap: 12px; }
+    .boot-logo { width: min(52vh, 70%); }
+    .boot .cta { min-height: 44px; font-size: 18px; }
+    .start-row { margin-top: 8px; }
+    .start-row strong { font-size: 20px; }
+    .start-row button { height: 42px; }
+    #startBlurb { font-size: 14px; margin-top: 4px; }
+    .boot-foot { display: none; }
+    .boot-scene { bottom: 18px; top: auto; }
 }
-
-@media (max-height: 600px) {
-    :root { --bar: 34px; }
-    .boot { padding-top: calc(var(--bar) + 16px); padding-bottom: calc(var(--bar) + 18px); }
-    .boot-logo { font-size: clamp(34px, 7vw, 84px); }
-    .boot-departure, .boot-chip { display: none; }
-    .boot-line { margin: 12px 0 16px; font-size: 15px; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .boot-frame::before, .boot-frame::after, .boot-line, .boot-actions, .boot-departure-text, .flap.flip::after { animation: none !important; }
+    .boot-poster, .boot .cta { transition: none; }
+    .boot .cta:disabled::after { animation: none; }
 }
-html.reduced-fx .boot-frame::before,
-html.reduced-fx .boot-frame::after,
-html.reduced-fx .boot-line,
-html.reduced-fx .boot-actions,
-html.reduced-fx .boot-departure-text,
-html.reduced-fx .flap.flip::after { animation: none !important; }

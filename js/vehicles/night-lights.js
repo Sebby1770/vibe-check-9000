@@ -37,9 +37,11 @@ export function addNightLights(car) {
   const s = car.userData.spec || { front: 2.47, rear: -2.47, width: 1.85 };
   const front = s.front ?? (s.length || 4.9) / 2, rear = s.rear ?? -(s.length || 4.9) / 2, w = s.width || 1.85;
   const geo = mergeGeometries([
-    quad(w + 1.6, 9, front + 4.4, 0.045, 0, 0xffe2a8),        // the beam on the road
-    quad(w + 0.2, 2.2, front + 0.9, 0.05, 0, 0xfff0c8),         // the bright spill just ahead of the bumper
-    quad(w * 0.75, 0.9, rear - 0.3, 0.045, 0, 0x5a0c08),        // a faint tail-light glow on the road
+    quad(w + 1.5, 9, front + 4.4, 0.045, 0, 0xd4b48c),        // the beam on the road
+    ...[-1, 1].flatMap((side) => [
+      quad(1.45, 5.3, front + 2.32, .05, side * (w / 2 - .24), 0xffe9c3),
+      quad(.7, 1.5, rear - .53, .045, side * (w / 2 - .19), 0xba1813),
+    ]),
   ]);
   const mesh = new THREE.Mesh(geo, material());
   mesh.userData.noShadow = true;
@@ -52,6 +54,6 @@ export function addNightLights(car) {
 /** Fades every car's lights with the street lamps (lampMul from daylight.js). */
 export function setNightLights(lampMul) {
   const m = material(), night = Math.max(0, Math.min(1, (lampMul - 0.35) / 0.9));
-  m.opacity = night * 0.55;
+  m.opacity = night * 0.28;
   m.visible = night > 0.02;
 }

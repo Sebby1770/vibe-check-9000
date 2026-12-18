@@ -2,195 +2,277 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>VIBE CHECK 9000 — a night in Midtown, 1954</title>
-    <meta name="description" content="A free first-person game in your browser. November 12, 1954: a club on 47th Street, an open Manhattan to walk, drive and ride, and the last uptown train at 12:04.">
-    <meta name="theme-color" content="#07060c">
-    <meta property="og:title" content="VIBE CHECK 9000">
-    <meta property="og:description" content="A first-person night in Midtown Manhattan, November 12, 1954. Free in your browser.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Vibe Check 9000 — A night in Midtown, 1954</title>
+    <meta name="description" content="A free first-person game in your browser. Explore 1954 Manhattan, drive a Checker cab, and catch the last train back to 2026.">
+    <meta name="theme-color" content="#090f15">
+    <meta property="og:title" content="Vibe Check 9000">
+    <meta property="og:description" content="The last train home leaves at 12:04. A first-person night in Midtown Manhattan, free in your browser.">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="img/hero.jpg">
+    <meta property="og:image" content="img/midtown.webp">
+    <meta property="og:image:alt" content="A man watches a taxi leave a Manhattan nightclub on a rainy night in 1954.">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2307060c'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f2a541' font-family='serif'%3E%E2%97%88%3C/text%3E%3C/svg%3E">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Big+Shoulders+Text:wght@500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+    <link rel="icon" href="img/marque.svg" type="image/svg+xml">
+    <link rel="preload" as="font" href="fonts/anton.woff2" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="site.css">
     <script>
-        // v10 of the game registered a service worker that cached the old site; retire it for returning visitors.
-        if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then((list) => list.forEach((r) => r.unregister())).catch(() => {});
+        // Retire the old v10 worker without touching other games on the same host.
+        if ("serviceWorker" in navigator) {
+            const scope = new URL("./", document.baseURI).href;
+            navigator.serviceWorker.getRegistrations().then(list =>
+                list.filter(worker => worker.scope === scope).forEach(worker => worker.unregister())
+            ).catch(() => {});
+        }
     </script>
 </head>
-<body>
+<body id="top">
     <a class="skip" href="#play">Skip to the game</a>
+    <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+        <symbol id="start" viewBox="0 0 20 20"><path d="M3 1.5v17l15-8.5z" fill="currentColor"/></symbol>
+        <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    </svg>
 
-    <header class="hero">
-        <nav class="topbar" aria-label="Site">
-            <a class="wordmark" href="./">Vibe Check 9000</a>
-            <span class="topbar-links">
+    <header class="masthead">
+        <div class="wrap masthead-inner">
+            <a class="brand" href="#top"><img src="img/marque.svg" width="45" height="35" alt="">Vibe Check <span>9000</span></a>
+            <button type="button" class="menu-button" aria-controls="links" aria-expanded="false" aria-label="Site menu" hidden>
+                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 5h22M1 12h22M1 19h22" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+            <nav class="links" aria-label="Site" id="links">
+                <a href="#city">City guide</a>
                 <a href="#how">How to play</a>
-                <a href="#new">What's new</a>
-                <a href="https://github.com/Sebby1770/vibe-check-9000">GitHub</a>
-            </span>
-        </nav>
-        <figure class="hero-still">
-            <img src="img/hero.jpg" alt="Inside Velvet Tuesday: a lit dance floor under a gilded ring of pendant lamps and a crystal chandelier, with a balcony above." width="1600" height="900">
-        </figure>
-        <div class="hero-copy">
-            <h1 class="board" aria-label="Vibe Check 9000">
-                <span class="row" aria-hidden="true">VIBE CHECK</span>
-                <span class="row amber" aria-hidden="true">9000</span>
-            </h1>
-            <p class="lede">A first-person night in Midtown Manhattan, November 12, 1954. You came through the DJ booth from 2026, and the last train home leaves at 12:04.</p>
-            <p class="actions" id="play">
-                <a class="button" href="play/">Enter the night</a>
-                <a class="quiet" href="#how">How to play</a>
-            </p>
-            <p class="small">Free in your browser. Nothing to install. Works best on a computer with a keyboard and mouse.</p>
+                <a href="#new">What’s new</a>
+            </nav>
+            <details class="radio" hidden>
+                <summary>
+                    <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <span id="station">Radio off</span>
+                    <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+                </summary>
+                <div class="tuner">
+                    <p class="kicker">In-game radio</p>
+                    <button type="button" data-station="swing" aria-pressed="false"><b>WSWG 1240</b>Sidewalk Swing</button>
+                    <button type="button" data-station="club" aria-pressed="false"><b>WVTU 880</b>Velvet Live</button>
+                    <button type="button" data-station="off" aria-pressed="true"><b>Radio off</b></button>
+                    <p id="radio-status" role="status"></p>
+                </div>
+            </details>
         </div>
-        <p class="departure" aria-label="The 12:04 uptown local, 47th Street">
-            <span class="row small-row" aria-hidden="true">12:04</span>
-            <span>Uptown local, 47th Street</span>
-        </p>
     </header>
 
     <main>
-        <section class="night" aria-labelledby="night-title">
-            <h2 id="night-title">Tonight's stops</h2>
-            <p class="intro">The night runs from doors at ten to the last uptown local. Follow the story, or ignore it and live in 1954 for a while.</p>
-            <ol class="stops">
-                <li class="stop">
-                    <span class="time" aria-label="10:00 PM"><span class="row small-row" aria-hidden="true">10:00</span></span>
-                    <div class="stop-text">
-                        <h3>Velvet Tuesday</h3>
-                        <p>The club on 47th Street: a lit glass dance floor, a mirrored onyx bar and REXA at the booth. Bruno decides who gets past the rope.</p>
+        <section class="poster" aria-labelledby="title">
+            <img class="art" src="img/midtown.webp" width="1672" height="941" fetchpriority="high" alt="">
+            <div class="wrap">
+                <div class="poster-copy">
+                    <p class="kicker dateline">Midtown Manhattan <span aria-hidden="true">◆</span> Nov. 12, 1954</p>
+                    <h1 id="title" aria-label="Vibe Check 9000">
+                        <svg viewBox="0 0 500 228" aria-hidden="true">
+                        <text x="250" y="111" textLength="495" lengthAdjust="spacingAndGlyphs">VIBE CHECK</text>
+                        <g fill="var(--red)" font-size="110">
+                            <path d="M0 145h123v14L0 151zm13 24h110v12l-110-6zm17 23h93v10l-93-5zM500 145H377v14l123-8zm-13 24H377v12l110-6zm-17 23h-93v10l93-5z"/>
+                            <text x="250" y="218" textLength="230" lengthAdjust="spacingAndGlyphs">9000</text>
+                        </g>
+                    </svg>
+                    </h1>
+                    <p class="lede">You walked into a club in 2026.<br>You stepped out on 47th Street in 1954.<br>The last train home leaves at <strong>12:04.</strong></p>
+                    <div class="actions">
+                        <a id="play" class="ticket" href="play/">
+                            <svg aria-hidden="true"><use href="#start"/></svg>
+                            Play now
+                            <span aria-hidden="true">Admit 1</span>
+                        </a>
+                        <p>Free in your browser<br><span aria-hidden="true"> · </span>Single player · First person</p>
                     </div>
-                    <img src="img/door.jpg" alt="The queue outside Velvet Tuesday at night: a red carpet, a velvet rope and a bouncer by the porthole doors." loading="lazy" width="800" height="450">
-                </li>
-                <li class="stop">
-                    <span class="time" aria-label="10:30 PM"><span class="row small-row" aria-hidden="true">10:30</span></span>
-                    <div class="stop-text">
-                        <h3>Upstairs in the lounge</h3>
-                        <p>Crystal chandeliers, white tablecloths and Velma singing under a gilt sunburst. Somebody in this room has seen your visor before.</p>
-                    </div>
-                    <img src="img/lounge.jpg" alt="The supper-club lounge: round tables in white cloths, velvet tub chairs and crystal chandeliers." loading="lazy" width="800" height="450">
-                </li>
-                <li class="stop">
-                    <span class="time" aria-label="11:00 PM"><span class="row small-row" aria-hidden="true">11:00</span></span>
-                    <div class="stop-text">
-                        <h3>Dottie's and 47th Street</h3>
-                        <p>Pie and coffee under a pressed-tin ceiling, a paid shift if your wallet's light, and a row of shops across the street to wander into.</p>
-                    </div>
-                    <img src="img/diner.jpg" alt="Dottie's diner: a checkered floor, a long counter and a pressed-tin ceiling." loading="lazy" width="800" height="450">
-                </li>
-                <li class="stop">
-                    <span class="time" aria-label="11:20 PM"><span class="row small-row" aria-hidden="true">11:20</span></span>
-                    <div class="stop-text">
-                        <h3>Times Square</h3>
-                        <p>Tail a man in a grey hat crosstown through the lights. Stay close enough to follow and far enough that he never looks twice.</p>
-                    </div>
-                    <img src="img/times.jpg" alt="Times Square at night, with lit signs on the towers and a subway entrance on the plaza." loading="lazy" width="800" height="450">
-                </li>
-                <li class="stop">
-                    <span class="time" aria-label="11:45 PM"><span class="row small-row" aria-hidden="true">11:45</span></span>
-                    <div class="stop-text">
-                        <h3>Pier 47</h3>
-                        <p>Slip past the watchmen into the Meridian warehouse, where somebody has been working out the Seam on a blackboard.</p>
-                    </div>
-                    <img src="img/meridian.jpg" alt="Inside the Meridian warehouse: whitewashed brick, roof trusses, hanging lamps and benches of radio equipment." loading="lazy" width="800" height="450">
-                </li>
-                <li class="stop">
-                    <span class="time" aria-label="12:04 AM"><span class="row small-row amber" aria-hidden="true">12:04</span></span>
-                    <div class="stop-text">
-                        <h3>The uptown local</h3>
-                        <p>The last train. Be on the platform, or stay in 1954 for good. There are two endings.</p>
-                    </div>
-                    <img src="img/subway.jpg" alt="The 47th Street subway platform: white tile, mosaic name tablets, period advertisements and the tracks." loading="lazy" width="800" height="450">
-                </li>
-            </ol>
-        </section>
-
-        <section class="city" aria-labelledby="city-title">
-            <h2 id="city-title">The whole city is open</h2>
-            <p class="intro">Walk from the club to Broadway, Belmont Park, the Garment District under the El and the North River piers: about a kilometre of 1954 Manhattan, with traffic on every avenue and people on every pavement.</p>
-            <div class="city-grid">
-                <figure>
-                    <img src="img/map.jpg" alt="The in-game street map: named streets, parks, the El and five subway stops." loading="lazy" width="800" height="450">
-                    <figcaption><strong>Press M for a street map.</strong> Click anywhere to mark a route; the arrow at the top of the screen leads you there.</figcaption>
-                </figure>
-                <figure>
-                    <img src="img/drive.jpg" alt="A 1950s sedan on a wet street at night." loading="lazy" width="800" height="450">
-                    <figcaption><strong>Drive any parked car.</strong> Checker cabs, '54 sedans, a finned limousine and a police cruiser. Press F at the door.</figcaption>
-                </figure>
-                <figure>
-                    <img src="img/kiosk.jpg" alt="A subway stair head with green globe lamps on Times Square." loading="lazy" width="800" height="450">
-                    <figcaption><strong>Take the subway.</strong> Five stops on the IRT and the Third Avenue El. Press E at the green globes and pick a stop.</figcaption>
-                </figure>
+                </div>
             </div>
         </section>
+        <a class="bulletin" href="play/?start=dispatch">
+            <div class="wrap">
+                <svg class="phone" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor">
+                    <path d="M11 12c5-2 9-2 13-2s8 0 13 2q8 3 8 10l-11-1q0-5-4-5H18q-4 0-4 5L3 22q0-7 8-10Zm-8 12 11-1v3L3 27zm31-1 11 1v3l-11-1z"/>
+                    <path fill-rule="evenodd" d="M17 19h3v3h8v-3h3v7l9 10v4H8v-4l9-10zM24 25a6 6 0 1 0 0 12 6 6 0 1 0 0-12Zm0 2a4 4 0 1 1 0 8 4 4 0 1 1 0-8Z"/>
+                </svg>
+                <span class="kicker">New in {{VERSION}}</span>
+                <strong>Midnight Dispatch</strong>
+                <span class="call">Answer the call <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></span>
+            </div>
+        </a>
 
-        <section class="how" id="how" aria-labelledby="how-title">
-            <h2 id="how-title">How to play</h2>
-            <div class="how-grid">
-                <dl class="keys">
-                    <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk. Hold Shift to hurry.</dd></div>
-                    <div><dt><kbd>Mouse</kbd></dt><dd>Look around. Click the screen to grab the mouse.</dd></div>
-                    <div><dt><kbd>E</kbd></dt><dd>Talk, use, buy, sit, board the train.</dd></div>
-                    <div><dt><kbd>F</kbd></dt><dd>Get in or out of a parked car.</dd></div>
-                    <div><dt><kbd>R</kbd></dt><dd>In a car, turn the radio dial.</dd></div>
-                    <div><dt><kbd>G</kbd></dt><dd>On the dance floor, start a round of Floor Fever.</dd></div>
-                    <div><dt><kbd>T</kbd></dt><dd>In a Checker cab, switch the roof light on for fares.</dd></div>
-                    <div><dt><kbd>M</kbd></dt><dd>Open the street map.</dd></div>
-                    <div><dt><kbd>L</kbd></dt><dd>Your wallet, job and home.</dd></div>
-                    <div><dt><kbd>V</kbd></dt><dd>Hold to see echoes, once the visor is tuned.</dd></div>
-                    <div><dt><kbd>Esc</kbd></dt><dd>Pause, settings and saves.</dd></div>
-                </dl>
-                <div class="how-notes">
-                    <p>On a phone or tablet, use the stick on the left to walk, drag to look, and tap Use to talk.</p>
-                    <p>Your progress saves itself in this browser as you play. To move it to another computer, open the menu, choose Save &amp; backup, and download a backup file.</p>
-                    <p>If the game feels slow, choose a lower graphics setting in Settings. It reloads with the new setting and keeps your place.</p>
+        <section class="wrap section" id="city" aria-labelledby="night-title">
+            <p class="kicker section-label">The 12:04 <span aria-hidden="true">◆</span> Story mode</p>
+            <h2 id="night-title">Tonight’s stops</h2>
+            <p class="intro">Start at Velvet Tuesday on 47th Street. Follow a trail of clues across Manhattan and decide which year to call home.</p>
+            <div class="tour">
+                <div class="stops">
+                    <div class="stop">
+                        <h3><time datetime="22:00">10:00</time> Velvet Tuesday</h3>
+                        <img src="img/hero.jpg" alt="Dancers fill the glowing glass floor beneath a mirror ball and chandelier at Velvet Tuesday." width="1600" height="900" loading="lazy">
+                        <p>Bruno works the velvet rope. Inside, REXA is at the booth. That’s the last place you remember before the world changed.</p>
+                    </div>
+                    <div class="stop">
+                        <h3><time datetime="22:30">10:30</time> The upstairs lounge</h3>
+                        <img src="img/lounge.jpg" alt="Velma sings between a grand piano and a drum kit on a red velvet stage framed by a gilt sunburst." width="1600" height="900" loading="lazy">
+                        <p>Velma sings under a gilt sunburst. Somebody in the lounge has seen your visor before.</p>
+                    </div>
+                    <div class="stop">
+                        <h3><time datetime="23:00">11:00</time> Dottie’s diner</h3>
+                        <img src="img/diner.jpg" alt="Dottie stands by the red stools and chrome counter, with a yellow cab visible through the diner windows." width="1600" height="900" loading="lazy">
+                        <p>Stop for pie and coffee. If your wallet’s light, work a shift behind the counter before you head back out onto 47th.</p>
+                    </div>
+                    <div class="stop">
+                        <h3><time datetime="23:20">11:20</time> Times Square</h3>
+                        <img src="img/times.jpg" alt="The Meridian clock tower and a neon Automat advertisement light up Times Square in the rain." width="1600" height="900" loading="lazy">
+                        <p>Tail a man in a grey hat through the lights. Keep him in sight, but stay far enough back that he never looks twice.</p>
+                    </div>
+                    <div class="stop">
+                        <h3><time datetime="23:45">11:45</time> Pier 47</h3>
+                        <img src="img/meridian.jpg" alt="A copper-wound transmitter glows turquoise beside banks of instruments at the Meridian warehouse." width="1600" height="900" loading="lazy">
+                        <p>Slip past the watchmen at the Meridian warehouse. Somebody’s been working out the Seam on a blackboard.</p>
+                    </div>
+                    <div class="stop">
+                        <h3><time datetime="00:04">12:04</time> The uptown local</h3>
+                        <img src="img/subway.jpg" alt="A green train waits across from a bench and a poster for Velma on the tiled 47th Street platform." width="1600" height="900" loading="lazy">
+                        <p>One last train. Two endings. When the doors open, are you going back to 2026?</p>
+                    </div>
+                </div>
+                <button class="expand" type="button" aria-label="Enlarge game screenshot" hidden><svg aria-hidden="true"><use href="#expand"/></svg></button>
+            </div>
+            <dialog aria-label="Game screenshots" class="gallery">
+                <button class="close" type="button" aria-label="Close" autofocus>×</button>
+                <img alt="">
+                <div>
+                    <button class="previous" type="button" aria-label="Previous screenshot"><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></button>
+                    <p aria-live="polite"></p>
+                    <button class="next" type="button" aria-label="Next screenshot"><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></button>
+                </div>
+            </dialog>
+        </section>
+
+        <section class="paper section" aria-labelledby="city-title">
+            <div class="wrap">
+                <p class="kicker section-label">Open world</p>
+                <h2 id="city-title">Miss the train on purpose.</h2>
+                <p class="intro">Take a break from the story. There’s a kilometre of Manhattan to explore, from the Garment District under the El to the North River piers.</p>
+                <div class="routes">
+                    <article>
+                        <img src="img/rivoli.webp" alt="A green payphone glowing outside the Rivoli." width="1280" height="720" loading="lazy">
+                        <h3>Midnight Dispatch</h3>
+                        <p>Trace a call across three payphones. Match the letters to the numbers on the dial, then decide who gets the last call. Quick, clean connections pay extra.</p>
+                        <a href="play/?start=dispatch" class="link">Take a call <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+                    </article>
+                    <article>
+                        <img src="img/checker.webp" alt="Behind the wheel of a yellow Checker cab on the wet street outside Velvet Tuesday." width="1280" height="720" loading="lazy">
+                        <h3>Taxi shift</h3>
+                        <p>Start a shift behind the wheel of a Checker. Look for a wave from the kerb. Quick rides earn tips, but keep an eye out for Officer Muldoon.</p>
+                        <a href="play/?start=taxi" class="link">Drive a cab <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+                    </article>
+                    <article>
+                        <img src="img/velvet.webp" alt="A pedestrian crossing 47th Street under the neon marquee of Velvet Tuesday." width="1280" height="720" loading="lazy">
+                        <h3>Free roam</h3>
+                        <p>Wander uptown, drive a ’54 sedan or ride the subway. Look for the green globes to board at any of five stops. Tap the map to mark your route.</p>
+                        <a href="play/?start=street" class="link">Hit the street <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+                    </article>
                 </div>
             </div>
         </section>
 
-        <section class="new" id="new" aria-labelledby="new-title">
-            <h2 id="new-title">What's new</h2>
-            <ol class="releases">
-                <li>
-                    <h3>Lost tourists and a pickpocket</h3>
-                    <p class="when">Version 41, December 2026</p>
-                    <p>Walk lost visitors to the landmark they're after, sprint down a pickpocket who snatches a purse up the street, and earn more for every job you finish in a row.</p>
-                </li>
-                <li>
-                    <h3>Street happenings</h3>
-                    <p class="when">Version 40, December 2026</p>
-                    <p>Something always turns up: a lost dog to walk home, a scoop to photograph for the Gazette's late edition, and a crate of records to rush across town before the next set.</p>
-                </li>
-                <li>
-                    <h3>Heat and the Night Ledger</h3>
-                    <p class="when">Version 39, November 2026</p>
-                    <p>Speed past a patrol car and Officer Muldoon chases you through the streets, siren going. Pull over for a ticket or lose him. Plus sixteen goals to tick off across the city.</p>
-                </li>
-                <li>
-                    <h3>Three games for the night</h3>
-                    <p class="when">Version 38, November 2026</p>
-                    <p>Midnight Runs through the streets against your own ghost, Floor Fever on the club's dance floor, and ten lost records to find across the city.</p>
-                </li>
-            </ol>
-            <p class="more"><a href="https://github.com/Sebby1770/vibe-check-9000/blob/main/CHANGELOG.md">Read the full changelog</a></p>
+        <section id="how" class="wrap section guide" aria-labelledby="how-title">
+            <div>
+                <p class="kicker section-label">Player’s handbook</p>
+                <h2 id="how-title">How to play</h2>
+                <p class="intro">A keyboard and mouse give you the most control. You can also play on a phone or tablet.</p>
+                <a class="map-preview" href="img/directory.webp">
+                    <img src="img/directory.webp" alt="The in-game street map with parks, the El and five subway stops." width="1280" height="860" loading="lazy">
+                    <span class="link">View street map <svg class="arrow" aria-hidden="true"><use href="#expand"/></svg></span>
+                </a>
+            </div>
+            <div class="folds">
+                <details open>
+                    <summary>Walking &amp; exploring</summary>
+                    <dl>
+                        <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk. Hold Shift to run.</dd></div>
+                        <div><dt><kbd>Mouse</kbd></dt><dd>Click the screen to look around, or drag.</dd></div>
+                        <div><dt><kbd>E</kbd></dt><dd>Talk, buy, sit, use a phone or ride the subway.</dd></div>
+                        <div><dt><kbd>M</kbd></dt><dd>Open the map. Press / to search or click a spot to mark a route.</dd></div>
+                        <div><dt><kbd>L</kbd></dt><dd>Check your wallet, job and home.</dd></div>
+                        <div><dt><kbd>P</kbd></dt><dd>Open Midnight Dispatch.</dd></div>
+                        <div><dt><kbd>G</kbd></dt><dd>Play Floor Fever on the dance floor.</dd></div>
+                        <div><dt><kbd>V</kbd></dt><dd>Hold to see echoes once the visor is tuned.</dd></div>
+                        <div><dt><kbd>Esc</kbd></dt><dd>Pause, change settings or manage saves.</dd></div>
+                    </dl>
+                </details>
+                <details>
+                    <summary>Driving &amp; taxi fares</summary>
+                    <dl>
+                        <div><dt><kbd>F</kbd></dt><dd>Get in or out of a parked car.</dd></div>
+                        <div><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Accelerate, brake or reverse.</dd></div>
+                        <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Steer left or right.</dd></div>
+                        <div><dt><kbd>Space</kbd></dt><dd>Pull the handbrake.</dd></div>
+                        <div><dt><kbd>Q</kbd></dt><dd>Switch between the driver’s seat and chase view.</dd></div>
+                        <div><dt><kbd>H</kbd></dt><dd>Honk.</dd></div>
+                        <div><dt><kbd>R</kbd></dt><dd>Change radio stations.</dd></div>
+                        <div><dt><kbd>T</kbd></dt><dd>Switch on the roof light in a Checker to take fares.</dd></div>
+                        <div><dt><kbd>E</kbd></dt><dd>Start a Midnight Run at a chequered banner.</dd></div>
+                    </dl>
+                </details>
+                <details>
+                    <summary>Touch controls</summary>
+                    <p>Use the stick on the left to walk. Drag to look around. Tap Use to talk and interact. Open Menu to find Dispatch or tap Map to mark a destination.</p>
+                </details>
+                <details>
+                    <summary>Saving &amp; performance</summary>
+                    <p>Progress saves automatically in this browser. To move your game to another device, choose Save &amp; backup from the pause menu. Download a backup file, then open the same menu on the other device to restore it.</p>
+                    <p>If the game feels slow, lower the graphics quality in Settings. The game reloads and keeps your place.</p>
+                </details>
+            </div>
+        </section>
+
+        <section id="new" class="wrap section guide" aria-labelledby="new-title">
+            <div>
+                <p class="kicker section-label">Late edition</p>
+                <h2 id="new-title">What’s new</h2>
+                <a class="link" href="https://github.com/Sebby1770/vibe-check-9000/blob/main/CHANGELOG.md">Full changelog <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
+            <div class="folds">
+                <details open>
+                    <summary><span>{{VERSION}}</span> Midnight Dispatch</summary>
+                    <p>A long-lost record, a last-minute stand-in and a tugboat missing for twenty years. Press P or open Dispatch in the pause menu to choose a line. Walk up to a ringing phone and press E to answer.</p>
+                    <a class="link" href="play/?start=dispatch">Play Midnight Dispatch <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+                </details>
+                <details>
+                    <summary><span>v41</span> Lost tourists and a pickpocket</summary>
+                    <p>Walk visitors to the landmark they’re after, sprint after a pickpocket and earn more for every job you finish in a row.</p>
+                </details>
+                <details>
+                    <summary><span>v40</span> Street happenings</summary>
+                    <p>Walk a lost dog home, photograph a scoop for the Gazette or rush a crate of records across town before the next set.</p>
+                </details>
+                <details>
+                    <summary><span>v39</span> Heat and the Night Ledger</summary>
+                    <p>Speed past a patrol car and Officer Muldoon gives chase. Pull over for a ticket or lose him. The new Night Ledger keeps track of your goals.</p>
+                </details>
+                <details>
+                    <summary><span>v38</span> Three games for the night</summary>
+                    <p>Race your ghost in Midnight Runs, play Floor Fever on the dance floor or hunt down ten lost records across the city.</p>
+                </details>
+            </div>
         </section>
 
         <section class="last-call" aria-label="Play">
-            <p>Doors are open.</p>
-            <a class="button" href="play/">Enter the night</a>
+            <div class="wrap">
+                <h2>Doors are open.</h2>
+                <a class="ticket" href="play/"><svg aria-hidden="true"><use href="#start"/></svg>Play now <span aria-hidden="true">Admit 1</span></a>
+            </div>
         </section>
     </main>
 
-    <footer class="footer">
-        <p>Made with three.js. Your saves stay in this browser.</p>
-        <p><a href="https://github.com/Sebby1770/vibe-check-9000">Source on GitHub</a></p>
+    <footer class="wrap footer">
+        <p>Made with three.js. Saves stay in this browser.</p>
         <p class="build">{{BUILD}}</p>
+        <a href="https://github.com/Sebby1770/vibe-check-9000">Source on GitHub <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
     </footer>
-    <script src="site.js" defer></script>
+    <script type="module" src="site.js"></script>
 </body>
 </html>

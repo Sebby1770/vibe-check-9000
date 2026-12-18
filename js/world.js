@@ -18,7 +18,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { makeHand, poseHands } from "./hands.js";
 import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
 import { createSky } from "./render/sky.js";
 import { createEnvironment } from "./render/environment.js";
@@ -125,7 +125,7 @@ export function createWorld(canvas, adConfig) {
     buildBlockLoop(scene);
     buildParkResidences(scene);
     const openWorld = buildOpenWorld(scene);
-    buildStationFixtures(scene);
+    const stationFixtures = buildStationFixtures(scene);
     const doors = buildDoors(scene);
     const clubQueue = buildClubQueue(scene);
     const avenues = buildAvenues(scene);
@@ -157,17 +157,43 @@ export function createWorld(canvas, adConfig) {
     const streetPeople = [...(city.peds || []), ...(district.peds || [])];
     const allPeople = [...clubPeople, ...streetPeople, ...(city.shopCrowd || []), ...(city.subwayCrowd || []),
         ...club.namedPeople.filter((n) => !clubRooms.has(getZone(n.x, n.z, n.y))).map((n) => n.obj)];
+    const interiors = [];
+    scene.traverse(o => { if (o.userData.interiorDetail) interiors.push(o); });
+    // Below the station ceiling none of the street is visible. Cut at the
+    // highest possible groups, retaining shared lights, the route map, camera
+    // and actors. Later additions such as story props keep their visibility.
+    const station = new Set([camera, city.under.root, stationFixtures, ...city.subwayCrowd,
+        ...club.namedPeople.filter(n => n.y < -1).map(n => n.obj)]);
+    const surface = [];
+    function keepUnderground(o) {
+        if (station.has(o) || o.isLight) return true;
+        const hidden = o.children.filter(child => !keepUnderground(child));
+        if (hidden.length === o.children.length) return false;
+        surface.push(...hidden);
+        return true;
+    }
+    keepUnderground(scene);
     const hiddenNow = [];
+    let titleShot = false;
     function hideForRender(list, test) {
         for (const o of list) if (o.visible && (!test || test(o))) { o.visible = false; hiddenNow.push(o); }
     }
     function cullForRender() {
         const p = camera.position;
         const zone = getZone(p.x, p.z, p.y - 1.7);
+        hideForRender(interiors, o => {
+            const {x,y,z,range} = o.userData.interiorDetail;
+            return (p.x-x)**2 + (p.y-y)**2 + (p.z-z)**2 > range**2;
+        });
+        if (zone === "subway" && p.y < -2.92) hideForRender(surface);
+
         const inClub = clubRooms.has(zone);
         const atClubDoor = Math.abs(p.x) < 18 && p.z > 6 && p.z < 34 && p.y < 3;
         if (!inClub && !atClubDoor) hideForRender(clubPeople);
         if (inClub) hideForRender(streetPeople);
+        // The title camera sits over the far pavement, right in the path of a line of
+        // umbrellas. Keep that lane out of the shot, retaining the crosswalk traffic.
+        if (titleShot) hideForRender(city.peds, (ped) => ped.userData.path.z > 28);
         if (zone !== "subway" && p.y > -1) hideForRender(city.subwayCrowd || []);
         const far = quality.drawDistance * 0.3;
         hideForRender(allPeople, (o) => Math.abs(o.position.x - p.x) + Math.abs(o.position.z - p.z) > far);
@@ -179,45 +205,9 @@ export function createWorld(canvas, adConfig) {
         finally { for (const o of hiddenNow) o.visible = true; hiddenNow.length = 0; }
     };
 
-    // First-person hands: a wool suit sleeve, a shirt cuff, and the visor's thin wristband (slot 1, tinted by the look).
-    const handSkin = new THREE.MeshStandardMaterial({ color: 0xc68642, roughness: 0.6 });
-    const sleeveWool = new THREE.MeshStandardMaterial({ color: 0x23242b, roughness: 0.88 });
-    const shirtCotton = new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.75 });
-    function makeHand(side) {
-        const g = new THREE.Group();
-        const hand = new THREE.Group();
-        const palm = new THREE.Mesh(new RoundedBoxGeometry(0.078, 0.028, 0.092, 3, 0.012), handSkin);
-        palm.position.z = -0.045;
-        hand.add(palm);
-        [0.04, 0.046, 0.043, 0.034].forEach((len, i) => {
-            const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0085, len, 3, 8), handSkin);
-            finger.rotation.x = Math.PI / 2 - 0.35;
-            finger.position.set(-0.027 + i * 0.018, -0.008, -0.094 - len / 2);
-            hand.add(finger);
-        });
-        const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.034, 3, 8), handSkin);
-        thumb.rotation.set(Math.PI / 2, 0, side * 0.6);
-        thumb.position.set(-side * 0.042, -0.006, -0.03);
-        hand.add(thumb);
-        const band = new THREE.Mesh(new THREE.TorusGeometry(0.037, 0.0055, 8, 28), new THREE.MeshStandardMaterial({
-            color: 0x15151a, roughness: 0.3, metalness: 0.6, emissive: side < 0 ? 0xff00aa : 0x00fff7, emissiveIntensity: 0.4,
-        }));
-        band.position.z = 0.03;
-        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.04, 0.03, 18), shirtCotton);
-        cuff.rotation.x = Math.PI / 2;
-        cuff.position.z = 0.05;
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.34, 18), sleeveWool);
-        sleeve.rotation.x = Math.PI / 2;
-        sleeve.position.z = 0.23;
-        g.add(hand, band, cuff, sleeve); // Keep the band in slot 1 for visor-colour updates.
-        g.position.set(side * 0.28, -0.22, -0.42);
-        g.rotation.set(-0.35, side * 0.18, side * 0.12);
-        camera.add(g);
-        return g;
-    }
     const leftHand = makeHand(-1);
     const rightHand = makeHand(1);
-
+    camera.add(leftHand, rightHand);
     let floorFlash = 0;
     let crowdOn = true;
     let vibeHex = "#ff00ff";
@@ -231,6 +221,7 @@ export function createWorld(canvas, adConfig) {
         club.dancers.forEach((d, i) => { d.visible = crowdOn && !close && (!thin || i % 2 === 1); });
         (club.barCrowd || []).forEach((p, i) => { p.visible = crowdOn && (!close || i % 2 === 0); });
         (club.loungeCrowd || []).forEach((p, i) => { p.visible = crowdOn && (!close || i % 3 !== 0); });
+        club.syncContactShadows();
         district.peds.forEach((p,i)=>{p.visible=crowdOn&&(!close||i%2===0);});
         (city.peds || []).forEach((p, i) => { p.visible = crowdOn && (!close || i % 2 === 0); });
         (city.shopCrowd || []).forEach((p, i) => { p.visible = crowdOn && (!close || i % 2 === 0); });
@@ -384,6 +375,7 @@ export function createWorld(canvas, adConfig) {
         setHandsVisible(v) { leftHand.visible = rightHand.visible = !!v; },
 
         update(dt, t, ctx) {
+            titleShot = !!ctx.title;
             const bass = ctx.bass || 0;
             const mid = ctx.mid || 0;
             const bpm = ctx.bpm || 128;
@@ -436,13 +428,13 @@ export function createWorld(canvas, adConfig) {
             } else if (zone === "subway") {
                 scene.fog.color.set(0x14120c);
                 scene.fog.density = 0.045;
-                hemi.color.set(0xffc090);
-                hemi.groundColor.set(0x1a140c);
-                hemi.intensity = 0.7;
+                hemi.color.set(0xffefdf);
+                hemi.groundColor.set(0x636c76);
+                hemi.intensity = 1.38;
                 dusk.sunLight.intensity = 0;
                 dusk.sun.visible = false;
                 dusk.glow.visible = false;
-                renderer.toneMappingExposure = 0.82;
+                renderer.toneMappingExposure = .98;
                 renderer.setClearColor(0x0c0a08, 1);
             } else if (zone === "suite" || zone === "mercerrow") {
                 scene.fog.color.set(0x2a2018);
@@ -460,9 +452,16 @@ export function createWorld(canvas, adConfig) {
                 hemi.intensity = 1.65;
                 dusk.sunLight.intensity = 0.15 * look.sunInt;
                 renderer.toneMappingExposure = 1.0;
-            } else if (["records","pharmacy","florist","rivoli","liquor","barber","books","bakery","arcade","meridian"].includes(zone)) {
+            } else if (zone === "meridian") {
+                scene.fog.color.set(0x172f34);
+                scene.fog.density = .014;
+                hemi.color.set(0xd6e8ff);
+                hemi.groundColor.set(0x575052);
+                hemi.intensity = .88;
+                dusk.sunLight.intensity = .04 * look.sunInt;
+                renderer.toneMappingExposure = .94;
+            } else if (["records","pharmacy","florist","rivoli","liquor","barber","books","bakery","arcade"].includes(zone)) {
                 const shopFog = {
-                    meridian:0x1a1c1e,
                     books:0x1b3037,bakery:0x39271c,arcade:0x201d35,
                     records: 0x241028, pharmacy: 0x102820, florist: 0x281018,
                     rivoli: 0x2a1810, liquor: 0x24180c, barber: 0x201818,
@@ -492,20 +491,20 @@ export function createWorld(canvas, adConfig) {
             // floorY is where your feet are (the road when you drive: the chase camera sits well above it).
             const wx = weather.update(dt, t, { position: p, outside, floorY: ctx.floorY ?? p.y - 1.7, seconds: ctx.seconds ?? 22 * 3600, seed: ctx.weatherSeed ?? 0, reduced });
             if (outside) scene.fog.density *= 1 + wx.rain * 0.55;
+            sky.stars.material.opacity *= 1 - wx.rain;
             if (wx.flash) hemi.intensity += wx.flash * (outside ? 2.4 : zone === "subway" ? 0 : 0.5);
 
             const nightMul = look.clubMul;
             club.lights.spot.intensity = (380 + bass * 160) * nightMul;
-            club.lights.booth.intensity = 55 * (0.6 + bass) * nightMul;
-            club.lights.bar.intensity = 70 * (nightPhase === "close" ? 0.55 : 1);
-            club.lights.lounge.intensity = (48 + Math.sin(t * 1.5) * 8) * (nightPhase === "close" ? 0.62 : 1);
+            club.lights.booth.intensity = (25 + bass * 11) * nightMul;
+            club.lights.bar.intensity = 19 * (nightPhase === "close" ? 0.55 : 1);
+            club.lights.lounge.intensity = (37 + Math.sin(t * 1.5) * 4) * (nightPhase === "close" ? 0.62 : 1);
             if (club.lights.loungeWarm) club.lights.loungeWarm.intensity = (32 + Math.sin(t * 1.1) * 5) * (nightPhase === "close" ? 0.7 : 1);
             if (club.lights.windowDusk) club.lights.windowDusk.intensity = 8 + daylight.daylight*22;
             const sweep = t * 0.25;
             club.lights.spotTarget.position.set(Math.sin(sweep) * 5.5, 0, Math.cos(sweep * 0.7) * 4);
 
             club.ball.rotation.y += dt * (reduced ? 0.15 : 0.45);
-            club.ball.rotation.x += dt * (reduced ? 0.04 : 0.12);
             club.secretCube.rotation.y += dt * 0.8;
             club.secretCube.rotation.x += dt * 0.4;
             club.secretCube.position.y = 0.42 + Math.sin(t * 2.2) * 0.06;
@@ -516,6 +515,8 @@ export function createWorld(canvas, adConfig) {
                     const dx = p.x - person.obj.position.x;
                     const dz = p.z - person.obj.position.z;
                     person.obj.rotation.y = Math.atan2(dx, dz);
+                } else if (person.id === "rexa" || person.id === "velma") {
+                    person.obj.rotation.y = person.npc.facing || 0;
                 }
                 animateHuman(person.obj, t, {
                     mode: person.npc.anim || "idle",
@@ -551,19 +552,7 @@ export function createWorld(canvas, adConfig) {
 
             const dancing = !!ctx.dancing;
             const beat = t * ((bpm || 128) / 60) * Math.PI * 2;
-            if (dancing && !reduced) {
-                const pump = Math.sin(beat);
-                leftHand.position.set(-0.32, -0.12 + Math.abs(pump) * 0.08, -0.38);
-                rightHand.position.set(0.32, -0.14 + Math.abs(-pump) * 0.08, -0.38);
-                leftHand.rotation.set(-1.05 + pump * 0.35, 0.12, 0.35);
-                rightHand.rotation.set(-1.0 - pump * 0.35, -0.12, -0.35);
-            } else {
-                const handBob = Math.sin(t * 7) * 0.025;
-                leftHand.position.set(-0.28, -0.22 + handBob, -0.42);
-                rightHand.position.set(0.28, -0.22 - handBob, -0.42);
-                leftHand.rotation.set(-0.35, -0.18, -0.12);
-                rightHand.rotation.set(-0.35, 0.18, 0.12);
-            }
+            poseHands(leftHand, rightHand, camera, dt, t, beat, dancing && !reduced, ctx.moving && !reduced);
 
             const laserSpeed = reduced ? 0.25 : 1;
             for (let i = 0; i < club.lasers.length; i++) {
@@ -571,7 +560,7 @@ export function createWorld(canvas, adConfig) {
                 L.mat.color.copy(i%2?sceneAccent:sceneColor);
                 L.pivot.rotation.z = Math.sin(t * 0.7 * laserSpeed + L.phase) * 0.85;
                 L.pivot.rotation.x = Math.cos(t * 0.55 * laserSpeed + L.phase * 1.3) * 0.7;
-                L.mat.opacity = outside ? 0.08 : (0.22 + bass * 0.28) * look.laser;
+                L.mat.opacity = outside ? 0 : (reduced ? .012 : .038 + bass * .052) * look.laser;
             }
             for (let i = 0; i < club.washes.length; i++) {
                 club.washes[i].opacity = outside ? 0.08 : (0.28 + bass * 0.45 + Math.sin(t * 6 + i) * 0.12) * look.laser;
@@ -586,20 +575,15 @@ export function createWorld(canvas, adConfig) {
             if (zone === "club") {
                 const FLOOR_N = 16;
                 const FLOOR_COUNT = 256;
-                const snakeHead = Math.floor(t * (reduced ? 6 : 14)) % FLOOR_COUNT;
                 for (let i = 0; i < FLOOR_COUNT; i++) {
                     const col = i % FLOOR_N;
                     const row = Math.floor(i / FLOOR_N);
-                    const snakeIdx = row % 2 === 0 ? row * FLOOR_N + col : row * FLOOR_N + (FLOOR_N - 1 - col);
-                    const dist = (snakeHead - snakeIdx + FLOOR_COUNT) % FLOOR_COUNT;
-                    const snake = dist < 10 ? 1 - dist / 10 : 0;
-                    const checker = (col + row) % 2;
-                    let pulse = (0.1 + bass * 0.55 + snake * 0.85 + checker * 0.04 + mid * 0.12) * look.floor;
-                    if (floorFlash > 0) pulse = 1.2;
-                    _color.copy(sceneColor);
-                    _color.multiplyScalar(0.35 + pulse * 0.9);
-                    _color.r += snake * 0.25;
-                    _color.b += (1 - snake) * 0.15;
+                    const radius = Math.hypot(col-7.5, row-7.5);
+                    const wave = .5 + .5 * Math.cos(radius * 1.12 - t * (reduced ? .28 : 2.1));
+                    const pulse = .085 + .14 * ((row+col)%2) + wave * (.2 + (reduced ? 0 : .42 * bass));
+                    _color.copy(sceneColor).lerp(sceneAccent, .06+.74*wave*wave);
+                    _color.multiplyScalar(floorFlash > 0 && !reduced ? 1.1 : pulse*look.floor);
+                    _color.b += .032;
                     club.floor.setColorAt(i, _color);
                 }
                 club.floor.instanceColor.needsUpdate = true;
@@ -610,7 +594,7 @@ export function createWorld(canvas, adConfig) {
             bloom.threshold = outside ? 0.78 + sky.mix * 0.17 : 0.78;
             bloom.strength = reduced ? 0.05 : (outside ? 0.2 : zone === "club" ? 0.28 : 0.12) + (zone === "club" ? bass * 0.14 + bloomKick : 0) + drunkPulse;
             const drunkFov = drunk && !reduced ? Math.sin(t * 0.7) * 4 + Math.sin(t * 1.9) * 1.6 : 0;
-            const targetFov = baseFov + (reduced ? 0 : bass * 2.4 + bloomKick * 8) + drunkFov;
+            const targetFov = ctx.title ? 62 : baseFov + (reduced ? 0 : bass * 2.4 + bloomKick * 8) + drunkFov;
             if (Math.abs(camera.fov - targetFov) > 0.05) {
                 camera.fov += (targetFov - camera.fov) * 0.18;
                 camera.updateProjectionMatrix();
@@ -636,12 +620,12 @@ export function createWorld(canvas, adConfig) {
                 ledTick = 0;
             }
 
-            updateCity(city, dt, t, { outside, reduced, lampMul: look.lamp, zone, position:p, camera });
+            updateCity(city, dt, t, { outside, reduced, lampMul: look.lamp, rain: wx.rain, zone, position:p, camera });
             avenues.update(dt, t, { position: p, outside, obstacles: ctx.trafficObstacles || [] });
             streetLights.update(dt, t, { position: p, lampMul: look.lamp, outside, reduced });
             setNightLights(look.lamp);
-            openWorld.update(dt, t, { position: p, lampMul: look.lamp, drawDistance: quality.drawDistance, reduced });
-            reflections.update(look.daylight, outside, weather.state.wet);
+            openWorld.update(dt, t, { seconds: ctx.seconds, position: p, lampMul: look.lamp, drawDistance: quality.drawDistance, reduced });
+            reflections.update(look.daylight, outside, wx.wet, reduced ? 0 : t, reduced ? 0 : wx.rain);
             grade.uniforms.uTime.value = t;
             grade.setLook({ zone, outside, daylight: look.daylight, reduced, grain: quality.grain });
             if (gtao) gtao.enabled = !reduced;
@@ -651,6 +635,7 @@ export function createWorld(canvas, adConfig) {
         },
 
         resize,
+        get warmed() { return warm === "done"; },
         warmUp,
         dispose() { renderer.dispose(); },
         getFloorY,

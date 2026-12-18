@@ -62,8 +62,8 @@ export function buildClubQueue(scene) {
   }
   b.flush(root);
   // One warm lamp under the canopy so the carpet and the line read after dark.
-  const glow = new THREE.PointLight(0xffc890, 18, 13, 2);
-  glow.position.set(-2.6, 3.05, 13.9);
+  const glow = new THREE.PointLight(0xffbb83, 46, 13, 2);
+  glow.position.set(-1.3, 3.05, 14.87);
   root.add(glow);
 
   // The queue: couples in evening clothes, some chatting, some watching the door.

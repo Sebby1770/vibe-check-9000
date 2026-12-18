@@ -18,6 +18,26 @@ The parks have four usable benches. The club plays original jazz-house, while a 
 
 No install. Click **ENTER THE NIGHT**.
 
+## New in v43 · The cast and the city
+
+Start at **Velvet Tuesday**. REXA cues a record at the decks and ION works behind the illuminated bar. Take the stairs to the supper club for Velma’s set. Watch her hand stay on the microphone as she moves. The piano, score, drum kit and cymbals are all modeled in 3D.
+
+**On 47th Street**, look for the shop displays, the Astoria canopy and the new art in the lobby. The diner, shops, apartments and upstairs rooms each have their own furniture, lighting and prints. Closed buildings have exterior detail and window displays. The existing doors and property keys still determine which rooms you can enter.
+
+**Below the street**, the local slows to a stop and opens its doors. Talk to Miles through the grille at the token booth. The route board still handles fast travel. Head east to Pier 47 to see Meridian’s coil, instrument banks and overhead crane.
+
+The four illustrated playbills and travel cards share one original SpriteCook image in `assets/art/midtown-prints.webp`. The game adds the lettering in `js/print-shop.js`. The characters, clothing, buildings and props use local procedural geometry. No external generator or account is needed to play.
+
+## New in v42 · Midnight Dispatch
+
+Choose your night at the title screen. Follow **The 12:04**, answer **Midnight Dispatch**, start a **Checker cab** shift or step straight onto 47th Street in **Free roam**. All four starts share your saved progress. Open the pause menu to return to the main story.
+
+**The first call** begins at the Rivoli. Press **P** to take a case, walk up to the ringing phone and press **E**. Match each letter to its number on the dial. Dial **0** for a free hint. Each case has three calls and two endings. Travel quickly and dial cleanly for a better payout. Put a call on hold to explore, then pick it up from Dispatch. A reload also puts the call on hold.
+
+Press **M** to open the city map, then **/** to search for a place, street, station or phone. Use the arrow keys and **Enter** to preview a result, then choose **Mark route**. Drivers get road distances and turn directions. On a touchscreen, tap the map and search field. The **Controls** guide covers walking, driving, dancing and the visor.
+
+The new marquee lights up Velvet Tuesday. Look for reflected neon after rain, try the live street view on the title screen, or listen to the radio on the website before heading in.
+
 ## New in v41: lost tourists, a pickpocket, and a streak
 
 - **Lost tourists.** Walk a visiting couple to the landmark they're after. They follow your footsteps, slower than you walk, so don't run off.
@@ -96,7 +116,7 @@ No install. Click **ENTER THE NIGHT**.
 
 Hotel Astoria has a marble arrival hall, a fluted concierge desk, brass chandeliers, furnished lounges and a second-floor salon. Shop upgrades include stocked apothecary cabinets, a flower cooler, framed cinema posters, bottle shelving and barber workstations. Dottie’s has upholstered booths, counter stools and a decorative jukebox. Apartments have additional trim, lighting and window views that brighten with the day.
 
-The sun and moon move across the sky, outdoor lighting changes through dawn and sunset, and street lamps dim during daylight. Pause to wait until morning or the next evening; your chosen time is saved. All 20 interior views and the hotel’s public routes are covered by `npm run test:interiors` (local server on port 8128, muted browser).
+The sun and moon move across the sky, outdoor lighting changes through dawn and sunset, and street lamps dim during daylight. Pause to wait until morning or the next evening; your chosen time is saved. All 20 interior views and the hotel’s public routes are covered by `npm run test:interiors` (local server on port 8000, muted browser).
 
 ## New in v29: your first evening
 
@@ -199,16 +219,25 @@ Earned, not bought. The visor keeps them.
 
 ## Run locally
 
+Run `npm run preview` for the website and the game together. Open [the website](http://127.0.0.1:4173/) or [play directly](http://127.0.0.1:4173/play/). Rerun the command after editing the source. Each local server address has its own browser save.
+
+For development, serve the source game at [port 8000](http://127.0.0.1:8000/) and run tests in a second terminal.
+
 ```bash
 npm start        # python3 tools/serve.py 8000
 npm test
+npm run test:characters
+npm run test:design
+npm run test:interiors
+npm run test:midtown
+npm run test:dispatch
 ```
 
 Use `tools/serve.py` rather than `python3 -m http.server`: the game requests about a hundred modules at once, and the stock server's five-connection queue occasionally leaves one unanswered, so the page never gets past a blank title.
 
 SQLite runs from `vendor/sqlite/` (the official WebAssembly build). Serving over plain HTTP is enough: the OPFS SAH-pool VFS needs no cross-origin isolation headers.
 
-Needs HTTP because of ES modules. No build step. Three.js r160 is pinned locally in `vendor/three/`, including its MIT license. Fonts use browser fallbacks when unavailable.
+The source game needs HTTP for ES modules. Three.js r160 is pinned locally in `vendor/three/`, including its MIT license. Web fonts and their licenses are bundled in `assets/fonts/` and `site/fonts/`.
 
 Run `npm run test:first-evening` against the local server to check guide progression, diner preparation, mid-order reloads, actual backup downloads/uploads, restore cancellation, recovery and mobile layouts. Screenshots and its report are written to `/tmp/vibe-first-evening`.
 

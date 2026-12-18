@@ -1,3 +1,5 @@
+import { loadPreferences, savePreferences } from "./preferences.js";
+import { bearing } from "./wayfinder.js";
 import { getNode, PHONE_LINES } from "./people.js";
 import { LOOKS, getLook } from "./progress.js";
 import { NPC_PHASE_LINES, PHASE_COPY, memoryLine } from "./night.js";
@@ -6,15 +8,12 @@ import { drawNightCard, downloadCard } from "./share.js";
 const $ = (id) => document.getElementById(id);
 
 export function createHud(hooks) {
+    const touch = window.matchMedia("(pointer: coarse)").matches;
     const run = {
         phase: "boot",
         prevPhase: "boot",
         entered: false,
-        reducedFx: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        crowd: true,
-        sensitivity: 1,
-        fov: 82,
-        muted: false,
+        ...loadPreferences(window.matchMedia("(prefers-reduced-motion: reduce)").matches),
         tipsy: false,
         talkNpc: null,
         talkNode: "start",
@@ -34,23 +33,29 @@ export function createHud(hooks) {
         dareDone: false,
     };
 
+    function label(id, value) {
+        const el = $(id);
+        if (el && el.textContent !== value) el.textContent = value;
+    }
+    let toastTimer;
     function toast(msg, color) {
         const t = $("toast");
         t.textContent = msg;
         t.style.setProperty("--toast", color || "#39ff14");
         t.classList.add("show");
-        window.setTimeout(() => t.classList.remove("show"), 2600);
+        clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => t.classList.remove("show"), 3000);
     }
 
+    const overlays = ["settings", "deck", "guide", "paper", "wardrobe", "recap", "ads"];
     function setPhase(p) {
-        if (p === "settings" || p === "deck" || p === "paper" || p === "wardrobe" || p === "recap" || p === "ads") {
-            if (run.phase !== "settings" && run.phase !== "deck" && run.phase !== "paper" && run.phase !== "wardrobe" && run.phase !== "recap" && run.phase !== "ads") {
-                run.prevPhase = run.phase === "talk" ? "explore" : run.phase;
-            }
+        if (overlays.includes(p) && !overlays.includes(run.phase)) {
+            run.prevPhase = run.phase === "pause" ? "pause" : run.entered ? "explore" : "boot";
         }
         run.phase = p;
         $("boot").classList.toggle("hidden", p !== "boot");
         $("pause").classList.toggle("hidden", p !== "pause");
+        $("fieldGuide").classList.toggle("hidden", p !== "guide");
         $("talk").classList.toggle("hidden", p !== "talk");
         $("deck").classList.toggle("hidden", p !== "deck");
         $("settings").classList.toggle("hidden", p !== "settings");
@@ -61,7 +66,8 @@ export function createHud(hooks) {
         $("crosshair").classList.toggle("hidden", p !== "explore");
         document.body.dataset.phase = p;
         document.body.classList.toggle("pre-night", !run.entered);
-        if (p === "boot") requestAnimationFrame(() => { if (run.phase === "boot") $("enterBtn")?.focus({ preventScroll: true }); });
+        const focus = { guide: "guideClose", settings: "sensSlider" }[p];
+        if (focus) $(focus).focus({ preventScroll: true });
         const overlay = p !== "explore" && p !== "boot";
         if (p === "boot" || overlay) hooks.onOverlay?.(true);
         else hooks.onOverlay?.(false);
@@ -101,10 +107,20 @@ export function createHud(hooks) {
             el.innerHTML = '<li class="empty">no guest tracks yet — house system is live</li>';
             return;
         }
-        el.innerHTML = list.map((track, i) => {
+        el.replaceChildren(...list.map((track, i) => {
             const on = usingDeck && i === index;
-            return `<li class="${on ? "on" : ""}" data-i="${i}"><span>${track.name}</span>${on ? "<em>NOW</em>" : ""}</li>`;
-        }).join("");
+            const li = document.createElement("li");
+            li.dataset.i = i;
+            li.append(document.createElement("span"));
+            li.firstChild.textContent = track.name;
+            if (on) {
+                li.className = "on";
+                const badge = document.createElement("em");
+                badge.textContent = "NOW";
+                li.append(badge);
+            }
+            return li;
+        }));
     }
 
     function applyReduced() {
@@ -121,13 +137,14 @@ export function createHud(hooks) {
     }
 
     function enterClub() {
+        if (run.entered || $("enterBtn").disabled || $("bootProblem").textContent) return;
         run.entered = true;
         setPhase("explore");
         hooks.onEnter?.();
     }
 
     function leaveOverlay() {
-        setPhase(run.entered ? "explore" : "boot");
+        setPhase(!run.entered ? "boot" : run.phase !== "talk" && run.prevPhase === "pause" ? "pause" : "explore");
         if (run.phase === "explore") hooks.onResume?.();
     }
 
@@ -246,8 +263,27 @@ export function createHud(hooks) {
         hooks.onStamp?.();
     }
 
+    function updateMuteButton() {
+        const btn = $("muteBtn");
+        btn.setAttribute("aria-label", run.muted ? "UNMUTE" : "MUTE");
+        btn.querySelector("span").textContent = run.muted ? "UNMUTE" : "MUTE";
+        btn.querySelector("use").setAttribute("href", run.muted ? "#i-mute" : "#i-volume");
+        $("muteToggle").checked = run.muted;
+    }
+
     function wire() {
         $("enterBtn").addEventListener("click", enterClub);
+        $("fieldGuideBtn").addEventListener("click", () => setPhase("guide"));
+        $("guideClose").addEventListener("click", leaveOverlay);
+        $("sensSlider").value = run.sensitivity;
+        $("sensVal").textContent = run.sensitivity.toFixed(2);
+        $("fovSlider").value = run.fov;
+        $("fovVal").textContent = run.fov;
+        $("crowdToggle").checked = run.crowd;
+        $("handsToggle").checked = run.hands;
+        $("handsToggle").onchange = e => { run.hands = e.target.checked; };
+        $("settings").addEventListener("change", () => savePreferences(run));
+        updateMuteButton();
         $("resumeBtn").addEventListener("click", () => {
             setPhase("explore");
             hooks.onResume?.();
@@ -295,8 +331,8 @@ export function createHud(hooks) {
         });
         $("muteBtn").addEventListener("click", () => {
             run.muted = hooks.onMute?.() ?? !run.muted;
-            $("muteBtn").textContent = run.muted ? "UNMUTE" : "MUTE";
-            $("muteToggle").checked = run.muted;
+            updateMuteButton();
+            savePreferences(run);
         });
         $("audioFiles").addEventListener("change", (e) => hooks.onFiles?.(e.target.files));
         const drop = $("dropAudio");
@@ -329,7 +365,7 @@ export function createHud(hooks) {
         $("muteToggle").addEventListener("change", (e) => {
             run.muted = e.target.checked;
             hooks.onMute?.(run.muted);
-            $("muteBtn").textContent = run.muted ? "UNMUTE" : "MUTE";
+            updateMuteButton();
         });
         $("fxToggle").addEventListener("change", (e) => {
             run.reducedFx = e.target.checked;
@@ -377,8 +413,8 @@ export function createHud(hooks) {
             }
             if (e.key === "Escape") {
                 if (hooks.onEscape?.()) return; // something of the game's own took it (the Night Ledger)
-                $("modalBg").classList.remove("active");
-                if (run.phase === "settings" || run.phase === "deck" || run.phase === "talk" || run.phase === "paper" || run.phase === "wardrobe" || run.phase === "recap" || run.phase === "ads") {
+                if ($("modalBg").classList.contains("active")) { $("modalBg").classList.remove("active"); return; }
+                if (overlays.includes(run.phase) || run.phase === "talk") {
                     leaveOverlay();
                     return;
                 }
@@ -448,6 +484,25 @@ export function createHud(hooks) {
         toast,
         wire,
         setPhase,
+        applySettings: applyReduced,
+        setDash(speed, station, onDuty) {
+            const mph = Math.abs(speed) * 2.237;
+            $("needle").setAttribute("transform", "rotate(" + (Math.min(mph / 60, 1) * 216 - 108).toFixed(1) + " 90 88)");
+            label("dashSpeed", String(Math.round(mph)));
+            label("dashUnit", speed < -.2 ? "REV" : "MPH");
+            label("dashStation", (onDuty ? "TAXI  •  " : "") + station.split(" · ")[0]);
+        },
+        setRoute(name, position, forward, target, hint, total) {
+            const relative = bearing(position, forward, target);
+            const metres = total ?? relative.metres;
+            const marker = $("wayfinder");
+            marker.style.setProperty("--angle", Math.round(relative.angle) + "deg");
+            marker.classList.toggle("arrived", metres < 2);
+            label("wayName", name);
+            label("wayDistance", Math.round(metres) + " m");
+            label("wayHint", hint);
+            $("wayHint").hidden = !hint;
+        },
         get phase() { return run.phase; },
         get reducedFx() { return run.reducedFx; },
         setTipsy(v) {
@@ -493,7 +548,12 @@ export function createHud(hooks) {
         },
         setInteract(text, show) {
             const el = $("interact");
-            el.textContent = text;
+            if (touch) {
+                text = text.replace(/^\[E\] /, "Use · ").replace(/^\[F\] /, "Drive · ")
+                    .replace("SPACE TO DANCE  ·  [G] FLOOR FEVER", "Hold Dance or tap Fever")
+                    .replace("  ·  WASD TO GET UP", "");
+            }
+            label("interact", text);
             el.classList.toggle("hidden", !show);
         },
         setZone(zone, label) {
@@ -507,16 +567,16 @@ export function createHud(hooks) {
                     if (run.entered) toast(label, zone === "alley" ? "#39ff14" : zone === "street" ? "#ffb25a" : "#00fff7");
                 }
             } else if ($("hudZone")) {
-                $("hudZone").textContent = label;
+                if ($("hudZone").textContent !== label) $("hudZone").textContent = label;
             }
         },
         setTelemetry({ bpm, track, energy, bass, clock }) {
-            if ($("hudBpm")) $("hudBpm").textContent = String(Math.round(bpm || 128));
-            if ($("hudTrack")) $("hudTrack").textContent = String(track || "HOUSE SYSTEM").slice(0, 22);
-            if ($("hudEnergy")) $("hudEnergy").textContent = String(Math.round(energy || 0));
+            label("hudBpm", String(Math.round(bpm || 128)));
+            label("hudTrack", String(track || "HOUSE SYSTEM").slice(0, 22));
+            label("hudEnergy", String(Math.round(energy || 0)));
             $("hudEnergyBar")?.style.setProperty("--energy", String(Math.max(0, Math.min(1, (energy || 0) / 100))));
             if ($("hudBass")) $("hudBass").textContent = `${Math.round((bass || 0) * 100)}%`;
-            if (clock && $("hudClock")) $("hudClock").textContent = clock;
+
             run.energy = energy || 0;
         },
         flashStrobe() {
@@ -542,10 +602,11 @@ export function createHud(hooks) {
         setNight({ clock, phase, copy, daylight, weather }) {
             run.clock = clock;
             run.phaseNight = phase;
-            document.body.dataset.night = phase || "doors";
-            if ($("hudClock")) $("hudClock").textContent = clock;
+            if (document.body.dataset.night !== phase) document.body.dataset.night = phase || "doors";
+            label("hudClock", clock);
             const status = (daylight && daylight !== "NIGHT" ? daylight : (copy && copy.status) || phase) + (weather ? `  ·  ${weather}` : "");
-            if ($("hudPhase")) $("hudPhase").textContent = status;
+            label("hudPhase", status);
+            if (run.phase !== "pause") return;
             if ($("pauseClock")) $("pauseClock").textContent = `${clock}  ·  ${status}`;
             if ($("pauseBill") && run.bill?.set) {
                 $("pauseBill").textContent = `${run.setName || run.bill.set.name} — ${run.bill.tag}. ${copy?.status || ""}.`;

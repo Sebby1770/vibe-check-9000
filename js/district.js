@@ -1,5 +1,8 @@
 import { registerLamp } from './render/street-lights.js';
-import { brickTex, windowPaneTex } from './textures.js';
+import { brickTex, darkBrickTex, stoneTex, windowPaneTex } from './textures.js';
+import { windowDisplays } from './openworld/windows.js';
+import { boxBatch } from './interiors/batch.js';
+import { waterTowers } from './roofline.js';
 import { buildEastInterior } from './east-interiors.js';
 import * as THREE from 'three';
 import { addBox, unitBox } from './kit.js';
@@ -13,8 +16,8 @@ export function buildDistrict(scene) {
   const stone=mat(0xaca18e),road=mat(0x333e43),grass=mat(0x4c684c),iron=mat(0x2c4240),wood=mat(0x775039),cream=mat(0xd4bfa0),leaf=mat(0x43684d),trunk=mat(0x58463b);
   road.userData.wet='asphalt'; // shines in the rain (render/weather.js)
   const box=(m,x,y,z,w,h,d)=>addBox(root,unitBox,m,x,y,z,w,h,d);
-  function sign(lines,x,y,z,w,h,rotation=0) {
-    const texture=printedCard(lines,{ink:'#efe2bf',paper:'#274b49',width:768,height:256});
+  function sign(lines,x,y,z,w,h,rotation=0,paper='#274b49') {
+    const texture=printedCard(lines,{ink:'#efe2bf',paper,width:768,height:192});
     texture.name=lines.join(' · ');
     const backing=box(iron,x-Math.sin(rotation)*.085,y,z-Math.cos(rotation)*.085,w+.16,h+.16,.15);backing.rotation.y=rotation;
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture}));
@@ -30,50 +33,80 @@ export function buildDistrict(scene) {
   for(let x=120;x<174;x+=7)box(cream,x,.06,56,3,.02,.12);
   for(const z of [17,29,50,62])for(let i=0;i<7;i++)box(cream,105+i*1.3,.06,z,.7,.02,2.2);
   // Shared instance batches keep the larger neighborhood inexpensive to draw.
-  const windows=[],trim=[],frames=[];
-  const masonry=brickTex();masonry.repeat.set(3,5);
+  const trim=[],tanks=[],detail=boxBatch(),displays=windowDisplays();
+  const brass=mat(0xc6a96e,{metalness:.55,roughness:.35});
+  const glow=new THREE.MeshBasicMaterial({color:0xffdea0});
+  const cladding=[brickTex(),stoneTex(),darkBrickTex()].map(map=>mat(0xede0cd,{map}));
+  const palettes=['#71343a','#1f4c45','#27364c','#544737'];
+  const canvas=palettes.map(p=>mat(p));
+  const panes=['off','on','warm'].map(kind=>{
+    const map=windowPaneTex(kind);
+    return mat(0xffffff,{map,emissiveMap:map,emissive:0xffffff,roughness:.32});
+  });
+  const glass=new THREE.PlaneGeometry();
+  let bay=0;
+  function windowAt(x,y,z,yaw) {
+    const i=(bay++*47+Math.round(y)*3)%13;
+    const side=Math.abs(Math.sin(yaw))>.5;
+    detail.geo(panes[i<6?0:i<10?1:2],glass,x,y,z,1.28,1.8,1,yaw);
+    trim.push([x,y-1,z,side?.34:1.56,.13,side?1.56:.34]);
+  }
   DISTRICT_BUILDINGS.forEach((b,index)=>{
-    if(b.id){
-      box(mat(b.color,{map:masonry}),b.x,4+(b.h-4)/2,b.z,b.w,b.h-4,b.d);
-      buildEastInterior(root,b);
-    }else{
-      box(mat(b.color,{map:masonry}),b.x,b.h/2,b.z,b.w,b.h,b.d);
-      box(stone,b.x,2,b.z,b.w+.15,4,b.d+.15);
-    }
-    box(cream,b.x,b.h,b.z,b.w+.55,.45,b.d+.55);
-    for(let y=5;y<b.h-1;y+=3.1) {
-      for(let x=b.x-b.w/2+1.5;x<b.x+b.w/2-1;x+=2.6) for(const side of [-1,1])windows.push([x,y,b.z+side*(b.d/2+.025),1.1,1.7,.04]);
-      for(let z=b.z-b.d/2+1.6;z<b.z+b.d/2-1;z+=2.8)for(const side of [-1,1])windows.push([b.x+side*(b.w/2+.025),y,z,.04,1.7,1.1]);
-      trim.push([b.x,y-1.15,b.z,b.w+.18,.12,b.d+.18]);
+    box(cladding[index%3],b.x,4+(b.h-4)/2,b.z,b.w,b.h-4,b.d);
+    if(b.id)buildEastInterior(root,b);
+    else box(stone,b.x,2,b.z,b.w+.15,4,b.d+.15);
+    trim.push([b.x,b.h,b.z,b.w+.66,.36,b.d+.66],[b.x,b.h-.43,b.z,b.w+.29,.18,b.d+.29]);
+    for(let y=5.97;y<b.h-1.42;y+=3.1) {
+      for(let x=b.x-b.w/2+1.5;x<b.x+b.w/2-1;x+=2.6)for(const side of [-1,1])
+        windowAt(x,y,b.z+side*(b.d/2+.035),side>0?0:Math.PI);
+      for(let z=b.z-b.d/2+1.6;z<b.z+b.d/2-1;z+=2.8)for(const side of [-1,1])
+        windowAt(b.x+side*(b.w/2+.035),y,z,side*Math.PI/2);
     }
     for(const facing of b.z===40?[-1,1]:[b.z<10?1:-1]) {
-    const front=b.z+facing*(b.d/2+.12);
-    if(b.id&&facing===-1){
-      for(const side of [-1,1])box(iron,b.x+side*(b.w/4+.65),1.35,front,b.w/2-2.1,2.5,.12);
-    }else box(iron,b.x,1.35,front,b.w-1.8,2.5,.12);
-    for(let x=b.x-b.w/2+1;x<b.x+b.w/2;x+=2.2)if(!b.id||facing!==-1||Math.abs(x-b.x)>1.3)box(cream,x,1.4,front+facing*.1,.09,2.6,.08);
-    const awning=mat([0x386058,0x8e5648,0xb0995e][index%3]);
-    box(awning,b.x,3.35,front+facing*.6,b.w-.6,.25,1.7);
-    sign([b.name,'EAST SIDE · MIDTOWN'],b.x,4.15,front+facing*.1,Math.min(b.w-1,9),1.1,facing<0?Math.PI:0);
+      const front=b.z+facing*(b.d/2+.12),yaw=facing<0?Math.PI:0;
+      const palette=index%palettes.length;
+      const stock=b.id==='books'?0:b.id==='bakery'?12:b.id==='arcade'?14:b.name==='PARKSIDE FLORAL'?13:15;
+      // Respect the full 2.6 m opening at every walk-in address.
+      const span=b.w/2-1.78,count=Math.max(1,Math.round(span/4.6)),unit=span/count;
+      for(const side of [-1,1]){
+        for(let i=0;i<count;i++){
+          const x=b.x+side*(1.48+(i+.5)*unit);
+          displays.window(detail,stock,x,1.66,front+facing*.032,unit-.15,2.22,yaw);
+          detail.box(canvas[palette],x,.29,front,unit,.55,.17);
+          detail.box(brass,x,.55,front+facing*.1,unit,.065,.17);
+          for(const d of [-1,1])detail.box(brass,x+d*unit*.16,1.65,front+facing*.07,.05,2.2,.09);
+          detail.box(cream,x+side*unit/2,1.59,front,.23,3.17,.3);
+        }
+        const edge=b.x+side*1.45;
+        detail.box(iron,edge,1.56,front,.26,3.12,.31);
+        detail.box(brass,edge,2.08,front+facing*.18,.19,1.07,.24);
+        detail.box(glow,edge,2.08,front+facing*.27,.14,.88,.16);
+        detail.box(cream,b.x+side*(b.w/2-.16),(b.h+4)/2,front-.11*facing,.29,b.h-4,.23);
+      }
+      if(!b.id||facing===1){
+        detail.box(iron,b.x,1.52,front,2.72,3.04,.12);
+        for(const d of [-1,1]){
+          detail.box(wood,b.x+d*.63,1.39,front+facing*.066,1.19,2.78,.08);
+          detail.box(brass,b.x+d*.63,1.68,front+facing*.11,.94,1.8,.04);
+          detail.box(iron,b.x+d*.63,1.68,front+facing*.14,.83,1.68,.04);
+        }
+      }
+      detail.box(canvas[palette],b.x,3.38,front+facing*.71,b.w-.4,.12,1.72,yaw,.18);
+      detail.box(canvas[palette],b.x,3.16,front+facing*1.5,b.w-.4,.19,.09);
+      detail.box(brass,b.x,3.07,front+facing*1.5,b.w-.38,.04,.11);
+      detail.box(glow,b.x,3.27,front+facing*.53,b.w-1,.04,.11);
+      sign([b.name,'EAST SIDE · MIDTOWN'],b.x,4.15,front+facing*.1,Math.min(b.w-1,9),1.1,yaw,palettes[palette]);
     }
-    box(wood,b.x,b.h+1.1,b.z,2.2,2.2,2.2);
+    if(index%3===1)tanks.push([b.x,b.h+.18,b.z]);
+    else detail.box(wood,b.x,b.h+1.1,b.z,2.2,2.2,2.2);
   });
+  waterTowers(root,tanks);
+  detail.flush(root);
   function batch(geo,material,items) {
     const mesh=new THREE.InstancedMesh(geo,material,items.length),dummy=new THREE.Object3D();
     items.forEach((p,i)=>{dummy.position.set(...p.slice(0,3));dummy.scale.set(...p.slice(3));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
     mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();root.add(mesh);return mesh;
   }
-  for(const p of windows){
-    const [x,y,z,w,h,d]=p;
-    frames.push([x,y,z,w===.04?.16:w+.22,h+.22,d===.04?.16:d+.22]);
-    trim.push([x,y-h/2-.1,z,w===.04?.32:w+.35,.14,d===.04?.32:d+.35]);
-  }
-  batch(unitBox,iron,frames);
-  // Bring panes forward of their recessed dark surrounds.
-  windows.forEach(p=>{if(p[3]===.04)p[3]=.18;else p[5]=.18;});
-  const paneMat=mat(0xffffff,{map:windowPaneTex('warm'),emissive:0xe3b764,emissiveIntensity:.12});const panes=batch(unitBox,paneMat,windows);
-  windows.forEach((_,i)=>panes.setColorAt(i,new THREE.Color(i%7<3?0x34484c:i%3===0?0xd8bc94:0xffe9bb)));
-  panes.instanceColor.needsUpdate=true;
   batch(unitBox,cream,trim);
   const trees=[],stems=[],lamps=[],bulbs=[];
   const fountainWater=[];
@@ -116,7 +149,12 @@ export function buildDistrict(scene) {
   return {root,peds,seats:DISTRICT_SEATS,update(t,reduced,p,daylight=0){
     streetGlow.emissiveIntensity=.08+(1-daylight)*1.42;
     // By day the rooms behind the glass fall dark; the panes read as glass, not lamps.
-    paneMat.color.setScalar(.28+(1-daylight)*.72);paneMat.emissiveIntensity=(1-daylight)*.12;
+    panes[0].emissiveIntensity=.22;
+    for(let i=1;i<panes.length;i++){
+      panes[i].color.setScalar(.3+(1-daylight)*.7);
+      panes[i].emissiveIntensity=.045+(1-daylight)*.77;
+    }
+    displays.material.emissiveIntensity=.05+(1-daylight)*.72;
     peds.forEach((person,i)=>{if(!person.visible||person.position.distanceToSquared(p)>55*55)return;animateHuman(person,t,{mode:reduced?'idle':'walk',bpm:100});person.position.x=65+i*13+Math.sin(t*.12+i)*3;person.rotation.y=Math.cos(t*.12+i)>0?Math.PI/2:-Math.PI/2;});
     fountainWater.forEach(w=>{w.material.roughness=reduced?.25:.22+Math.sin(t*1.4)*.07;});
   }};

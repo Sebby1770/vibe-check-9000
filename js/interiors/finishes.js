@@ -19,6 +19,7 @@ export function finishInterior(root,id,rect) {
     for(const x of [rect.minX+.22,rect.maxX-.22]){
       b(brass,x,3.65,36,.14,.18,7.5);
       // Wall panels and two sconces frame the room without crowding the shop windows.
+      if (id === 'barber' || id === 'rivoli' || id === 'florist') continue;
       for(const z of [34.5,37.5]){
         b(walnut,x,2.6,z,.11,.68,.26);
         mesh(new THREE.SphereGeometry(.13,10,8),light,x+(x<cx?.1:-.1),2.68,z);

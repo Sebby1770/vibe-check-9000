@@ -36,22 +36,6 @@ export function card(root, lines, x, y, z, w, h, options = {}) {
   return mesh;
 }
 
-// Instanced bottles on `rows` wooden shelves along a back wall (bottles from y 1.55, 0.43 m apart).
-export function bottleRows(root, wood, x, z, width, rows, cols, color) {
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.15 });
-  const bottles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.065, 0.28, 7), mat, rows * cols);
-  const dummy = new THREE.Object3D();
-  let k = 0;
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      dummy.position.set(x - width / 2 + (c * width) / (cols - 1), 1.55 + r * 0.43, z);
-      dummy.updateMatrix();
-      bottles.setMatrixAt(k++, dummy.matrix);
-    }
-  root.add(bottles);
-  for (let r = 0; r < rows; r++) addBox(root, unitBox, wood, x, 1.37 + r * 0.43, z, width + 0.3, 0.065, 0.25);
-}
-
 /* The standard 47th St room: side + back walls, slate ceiling (underside y 3.84), back skirting,
    doormat and a pendant globe. Rooms may skip it and build their own. */
 export function shopRoom(root, mats, s, wallColor) {

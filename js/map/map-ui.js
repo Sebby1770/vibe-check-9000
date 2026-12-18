@@ -4,6 +4,7 @@
    route. Opened from a subway entrance it becomes the route map: pick a stop and ride. */
 import { cityMap, toMap, fromMap, clampView, pickAt, bearingText, MAP_BOUNDS } from "./map-data.js";
 import { drawCity, drawMarkers } from "./map-render.js";
+import { searchMap } from "./map-search.js";
 
 const MINI_S = 1.5;        // px per metre on the minimap (about 110 m across)
 const PAD = 40;            // metres of paper round the city in the minimap's base image
@@ -13,7 +14,11 @@ export function createMapUI({ onWaypoint, onTravel, onClose } = {}) {
   const $ = (id) => document.getElementById(id);
   const panel = $("cityMap"), canvas = $("cityMapCanvas"), ctx = canvas.getContext("2d");
   const mini = $("minimapCanvas"), mctx = mini.getContext("2d");
-  const card = $("mapCard"), list = $("mapStations");
+  const card = $("mapCard"), list = $("mapStations"), mark = $("mapCardMark");
+  card.tabIndex = -1;
+  card.setAttribute("role", "group");
+  card.setAttribute("aria-labelledby", "mapCardName");
+  card.setAttribute("aria-describedby", "mapCardDist mapCardHint");
   let base = null, isOpen = false, mode = "map", from = null, raf = 0, t0 = performance.now();
   let view = { cx: 0, cz: 0, s: 1, w: 1, h: 1 }, state = {}, selected = null, drag = null, lastSize = "";
 
@@ -113,15 +118,89 @@ export function createMapUI({ onWaypoint, onTravel, onClose } = {}) {
     const it = hit.item, p = state.player;
     if (focus) view = clampView({ ...view, cx: it.x, cz: it.z, s: Math.max(view.s, 1) });
     card.hidden = false;
-    $("mapCardKind").textContent = hit.type === "station" ? (it.el ? "THIRD AVENUE EL" : "SUBWAY · " + it.line) : hit.type === "pin" ? "YOUR PIN" : "PLACE";
+    $("mapCardKind").textContent = hit.type === "station" ? (it.el ? "THIRD AVENUE EL" : "SUBWAY · " + it.line) : hit.type === "pin" ? "YOUR PIN" : hit.label?.toUpperCase() || "PLACE";
     $("mapCardName").textContent = it.name;
     $("mapCardDist").textContent = p ? bearingText(p, it) : "";
     const ride = $("mapCardRide");
     ride.hidden = !(mode === "travel" && hit.type === "station" && it.id !== from);
     ride.onclick = () => onTravel?.(it.id);
-    $("mapCardHint").textContent = hit.type === "station" && mode !== "travel" ? "Ride from any subway entrance — press E at the stairs." : "";
-    $("mapCardMark").onclick = () => onWaypoint?.({ id: hit.type === "station" ? `station-${it.id}` : it.id || "pin", name: it.name, x: hit.type === "station" && it.arrive && !it.board ? it.arrive.x : it.x, z: hit.type === "station" && it.arrive && !it.board ? it.arrive.z : it.z, y: it.y || 0 });
+    const hint = hit.type === "station" && mode !== "travel" ? "Ride from any subway entrance — press E at the stairs." : "";
+    $("mapCardHint").textContent = state.routeLock || hint;
+    mark.disabled = !!state.routeLock;
+    const point = hit.type === "station" && it.arrive && !it.board ? it.arrive : it;
+    mark.onclick = mark.disabled ? null : () => onWaypoint?.({
+      id: hit.type === "station" ? `station-${it.id}` : it.id || "pin",
+      name: it.name, x: point.x, z: point.z, y: it.y || 0,
+    });
   }
+
+  // Keep focus in the field while moving through the list. Accepting a result
+  // hands focus to Mark route; viewing the result never overwrites a route.
+  const search = document.createElement("div");
+  search.className = "map-search";
+  search.innerHTML = `
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+    <input type="search" id="mapSearch" role="combobox" aria-label="Search the city" placeholder="Places, streets, stations…"
+      aria-controls="mapResults" aria-expanded="false" aria-autocomplete="list" autocomplete="off" spellcheck="false" maxlength="72">
+    <kbd aria-hidden="true">/</kbd>
+    <div class="map-suggestions" hidden>
+      <p role="status"></p>
+      <ul id="mapResults" role="listbox" aria-label="Search results"></ul>
+    </div>`;
+  panel.querySelector(".city-map-tools").before(search);
+  const field = $("mapSearch"), results = $("mapResults"), suggestions = results.parentElement;
+  let matches = [], active = -1;
+  function hideResults() {
+    suggestions.hidden = true;
+    field.setAttribute("aria-expanded", "false");
+    field.removeAttribute("aria-activedescendant");
+  }
+  function highlight(i) {
+    if (!matches.length) return;
+    results.children[active]?.setAttribute("aria-selected", "false");
+    active = (i + matches.length) % matches.length;
+    const option = results.children[active];
+    option.setAttribute("aria-selected", "true");
+    field.setAttribute("aria-activedescendant", option.id);
+    option.scrollIntoView({ block: "nearest" });
+  }
+  function choose(i) {
+    const hit = matches[i];
+    if (!hit) return;
+    field.blur();
+    field.value = "";
+    view.s = Math.max(view.s, 2.8);
+    select(hit, true);
+    card.parentElement.scrollTop = 0;
+    (mark.disabled ? card : mark).focus({ preventScroll: true });
+  }
+  function showResults() {
+    matches = searchMap(field.value, state.player);
+    active = -1;
+    field.removeAttribute("aria-activedescendant");
+    field.setAttribute("aria-expanded", "true");
+    suggestions.hidden = false;
+    suggestions.querySelector("p").textContent = !field.value.trim() ? "Nearby" :
+      !matches.length ? "No matches. Try a street or station." :
+      matches.length + (matches.length === 1 ? " match" : " matches");
+    results.replaceChildren(...matches.map(({ item, label, distance }, i) => {
+      const option = document.createElement("li");
+      option.id = "mapResult-" + i;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      const title = document.createElement("span"), info = document.createElement("small");
+      title.textContent = item.name;
+      info.textContent = label + (state.player ? " · " + Math.round(distance) + " m" : "");
+      option.append(title, info);
+      option.addEventListener("click", () => choose(i));
+      return option;
+    }));
+    highlight(0);
+  }
+  field.addEventListener("focus", showResults);
+  field.addEventListener("input", showResults);
+  field.addEventListener("blur", hideResults);
+  results.addEventListener("mousedown", e => e.preventDefault());
 
   canvas.addEventListener("pointerdown", (e) => {
     canvas.setPointerCapture(e.pointerId);
@@ -154,6 +233,25 @@ export function createMapUI({ onWaypoint, onTravel, onClose } = {}) {
   window.addEventListener("keydown", (e) => {
     if (!isOpen) return;
     const k = e.key.toLowerCase();
+    // This capture handler runs before the game and vehicle controls. Let the
+    // browser handle text editing, including M, Space and +/- in the field.
+    if (e.target === field || document.activeElement === field) {
+      e.stopImmediatePropagation();
+      if (e.isComposing) return;
+      if (k === "escape") { field.value = ""; $("mapClose").focus({ preventScroll: true }); }
+      else if (k === "arrowdown") highlight(active + 1);
+      else if (k === "arrowup") highlight(active - 1);
+      else if (k === "enter") choose(active);
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (mode === "map" && k === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      field.focus();
+      return;
+    }
     if (k === "escape" || (k === "m" && !e.repeat)) { e.preventDefault(); e.stopImmediatePropagation(); close(true); }
     else if (k === "+" || k === "=") zoomStep(1);
     else if (k === "-" || k === "_") zoomStep(-1);
@@ -169,6 +267,10 @@ export function createMapUI({ onWaypoint, onTravel, onClose } = {}) {
     isOpen = true;
     panel.classList.remove("hidden");
     panel.dataset.mode = mode;
+    search.hidden = mode !== "map";
+    field.value = "";
+    hideResults();
+    card.parentElement.scrollTop = 0;
     $("cityMapKicker").textContent = mode === "travel" ? "IRT · BMT · THIRD AVENUE EL" : "MIDTOWN · NOVEMBER 1954";
     $("cityMapTitle").textContent = mode === "travel" ? "Choose your stop" : "The city";
     $("mapSideTitle").textContent = mode === "travel" ? "Stops" : "Subway";
@@ -181,7 +283,10 @@ export function createMapUI({ onWaypoint, onTravel, onClose } = {}) {
     renderStations();
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(frame);
-    requestAnimationFrame(() => (mode === "travel" ? list.querySelector(".map-ride:not([disabled])") : $("mapClose"))?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      if (isOpen && document.activeElement !== field)
+        (mode === "travel" ? list.querySelector(".map-ride:not([disabled])") : $("mapClose"))?.focus({ preventScroll: true });
+    });
   }
   function close(fromUser = false) {
     if (!isOpen) return;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {boxBatch} from './interiors/batch.js';
+import {vestibule} from './interiors/apartments.js';
 import {HOMES} from './life.js';
 import {brickTex,windowPaneTex} from './textures.js';
 import {printedCard} from './shop-art.js';
@@ -11,6 +12,7 @@ export function buildParkResidences(scene){
  const pane=mat(0xffffff,{map:windowPaneTex('warm'),emissive:0xb88c50,emissiveIntensity:.14,roughness:.35});
  const glow=mat(0xffe2ad,{emissive:0xffc47d,emissiveIntensity:.8});
  HOMES.filter(h=>h.floorY===0).forEach((h,i)=>{
+   vestibule(root,h);
    const x0=h.doorX-14,x1=h.doorX+4,cx=(x0+x1)/2,height=i?22:18;
    const texture=brickTex('#3e332c',i?'#8f674f':'#765245');texture.repeat.set(3,4);
    const brick=mat(0xffffff,{map:texture});

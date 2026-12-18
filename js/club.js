@@ -1,3 +1,5 @@
+import { bandstand } from "./bandstand.js";
+import { booth, contactShadows, glassTile, mirrorBall, showCard } from "./dance-hall.js";
 import * as THREE from "three";
 import { NPCS } from "./people.js";
 import { SECOND_Y, ATRIUM, STAIRS, FIRE_ESC } from "./zones.js";
@@ -106,8 +108,8 @@ export function buildClub(scene, env) {
     }
 
     // LED dance floor
-    const tileGeo = new THREE.BoxGeometry(0.92, 0.05, 0.92);
-    const tileMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const tileGeo = new THREE.BoxGeometry(0.968, 0.05, 0.968);
+    const tileMat = new THREE.MeshBasicMaterial({ map: glassTile() });
     const floor = new THREE.InstancedMesh(tileGeo, tileMat, FLOOR_COUNT);
     floor.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     floor.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FLOOR_COUNT * 3), 3);
@@ -124,24 +126,17 @@ export function buildClub(scene, env) {
     scene.add(floor);
     addBox(world, unitBox, metal, 0, 0.01, 0, 16.4, 0.04, 16.4);
 
-    // DJ stage: the bandstand, console, proscenium and speakers come from decorateClub. The decks and the
-    // visor-era mixer screen sit on the console.
-    for (const x of [-0.85, 0.85]) {
-        const platter = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.03, 28), metalDark);
-        platter.position.set(x, 1.38, -12.25);
-        world.add(platter);
-        addBox(world, unitBox, metal, x + 0.16, 1.41, -12.38, 0.02, 0.02, 0.26).rotation.y = 0.4;
-    }
-    addBox(world, unitBox, emissiveCyan, 0, 1.37, -12.3, 0.42, 0.01, 0.28);
+    booth(world);
 
     const ledCanvas = document.createElement("canvas");
-    ledCanvas.width = 512;
-    ledCanvas.height = 256;
+    ledCanvas.width = 768;
+    ledCanvas.height = 224;
     const ledCtx = ledCanvas.getContext("2d");
     const ledTex = new THREE.CanvasTexture(ledCanvas);
     ledTex.colorSpace = THREE.SRGBColorSpace;
-    const ledWall = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 3.2), new THREE.MeshBasicMaterial({ map: ledTex }));
-    ledWall.position.set(0, 3.15, -16.32);
+    const ledWall = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 2.45), new THREE.MeshBasicMaterial({ map: ledTex }));
+    ledWall.position.set(0, 2.785, -16.32);
+    addBox(world, unitBox, metalDark, 0, 2.785, -16.39, 8.57, 2.53, .11);
     scene.add(ledWall);
 
     let ledTitle = "VIBE CHECK 9000";
@@ -151,50 +146,22 @@ export function buildClub(scene, env) {
     let ledFooter = "47TH STREET  ·  10:00 PM";
 
     function drawLed(t, bass, clock) {
-        const g = ledCtx;
-        g.fillStyle = "#050014";
-        g.fillRect(0, 0, 512, 256);
-        const hex = "#" + _vibe.getHexString();
-        g.strokeStyle = hex;
-        g.lineWidth = 4;
-        g.strokeRect(8, 8, 496, 240);
-        for (let i = 0; i < 24; i++) {
-            const hgt = 10 + Math.abs(Math.sin(t * 4 + i * 0.4)) * 70 * (0.35 + bass);
-            g.fillStyle = i % 3 === 0 ? hex : i % 3 === 1 ? "#00fff7" : "#39ff14";
-            g.fillRect(18 + i * 20, 210 - hgt, 14, hgt);
-        }
-        g.font = "800 34px Georgia, serif";
-        g.fillStyle = hex;
-        g.textAlign = "center";
-        g.shadowColor = hex;
-        g.shadowBlur = 16;
-        g.fillText(ledTitle.slice(0, 28), 256, 70);
-        g.shadowBlur = 0;
-        g.font = "700 18px Georgia, serif";
-        g.fillStyle = "#00fff7";
-        g.fillText(ledSub, 256, 108);
-        g.fillStyle = "#817e9f";
-        const foot = clock ? `47TH STREET  ·  ${clock}` : ledFooter;
-        g.fillText(foot, 256, 150);
+        showCard(ledCtx, ledTitle, ledSub, clock ? `47TH STREET  ·  ${clock}` : ledFooter,
+            "#" + _vibe.getHexString(), t, bass);
         ledTex.needsUpdate = true;
     }
 
-    const ballMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.08, envMap: env, envMapIntensity: 1.6 });
-    const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 2), ballMat);
-    ball.position.set(0, 3.55, 0);
-    scene.add(ball);
-    addBox(world, unitBox, metal, 0, 3.9, 0, 0.06, 0.7, 0.06);
-
-    const laserGeo = new THREE.CylinderGeometry(0.025, 0.045, 14, 5, 1, true);
-    const laserColors = [0xff00ff, 0x00fff7, 0x39ff14, 0xff2ea6, 0x66ffff, 0xccff00, 0xff66cc, 0x00ffc8];
+    const ball = mirrorBall(world);
+    const laserGeo = new THREE.CylinderGeometry(.025, 1.45, 8, 12, 1, true);
+    const laserColors = [0xffca88, 0x6cceef];
     const lasers = [];
     for (let i = 0; i < LASER_N; i++) {
         const mat = new THREE.MeshBasicMaterial({
-            color: laserColors[i], transparent: true, opacity: 0.35,
+            color: laserColors[i%2], transparent: true, opacity: 0.35,
             blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
         });
         const beam = new THREE.Mesh(laserGeo, mat);
-        beam.position.y = -7;
+        beam.position.y = -4;
         const pivot = new THREE.Group();
         const ang = (i / LASER_N) * Math.PI * 2;
         pivot.position.set(Math.cos(ang) * 6.2, 4.05, Math.sin(ang) * 6.2);
@@ -243,10 +210,23 @@ export function buildClub(scene, env) {
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
     pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
+    const dust = document.createElement("canvas");
+    dust.width = dust.height = 32;
+    const dc = dust.getContext("2d"), soft = dc.createRadialGradient(16,16,0,16,16,16);
+    soft.addColorStop(0, "#fff");
+    soft.addColorStop(.37, "rgba(255,255,255,.77)");
+    soft.addColorStop(1, "rgba(255,255,255,0)");
+    dc.fillStyle = soft;
+    dc.fillRect(0,0,32,32);
     const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({
-        size: 0.07, vertexColors: true, transparent: true, opacity: 0.55,
+        size: .062, map:new THREE.CanvasTexture(dust), vertexColors: true, transparent: true, opacity: .52,
         blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
     }));
+    // A mote passing the near plane should never cover the performer's face.
+    particles.material.onBeforeCompile = shader => {
+        shader.vertexShader = shader.vertexShader.replace("#include <logdepthbuf_vertex>",
+            "gl_PointSize = min(gl_PointSize, 9.0);\n#include <logdepthbuf_vertex>");
+    };
     scene.add(particles);
 
     // The bar, backbar, stools, booths, photo booth and coat check come from decorateClub.
@@ -338,16 +318,7 @@ export function buildClub(scene, env) {
     addBox(world, unitBox, brass, 16.36, fy + 1.42, -2, 0.04, 0.05, 28.4);
 
     addBox(world, unitBox, wood, 0, fy + 0.22, -13.2, 7.2, 0.44, 2.6);
-    addBox(world, unitBox, brass, 0, fy + 1.15, -14.45, 6.2, 0.06, 0.08);
-    addBox(world, unitBox, new THREE.MeshStandardMaterial({ color: 0x14060a, roughness: 0.9 }), 0, fy + 1.7, -14.62, 7.4, 2.4, 0.04);
-    addBox(world, unitBox, wood, -1.7, fy + 0.55, -13.4, 1.7, 0.55, 0.85);
-    addBox(world, unitBox, brass, -1.7, fy + 0.86, -13.4, 1.5, 0.04, 0.7);
-    addBox(world, unitBox, new THREE.MeshBasicMaterial({ color: 0xf2eee0 }), -1.7, fy + 0.84, -13.15, 1.35, 0.02, 0.18);
-    addBox(world, unitBox, metalDark, 1.8, fy + 0.7, -13.15, 0.35, 0.9, 0.35);
-    addBox(world, unitBox, wood, 1.8, fy + 1.15, -13.15, 0.55, 0.12, 0.18);
-    addBox(world, unitBox, metal, 0.15, fy + 1.35, -12.55, 0.04, 1.1, 0.04);
-    addBox(world, unitBox, metal, 0.15, fy + 1.95, -12.4, 0.08, 0.06, 0.12);
-
+    bandstand(world, fy);
     // The lounge chandeliers, tables, chairs and stage shell come from decorateLounge (club-deco.js).
 
     for (let i = -3; i <= 3; i++) {
@@ -414,11 +385,6 @@ export function buildClub(scene, env) {
         }), x, fy + 1.65, 12.55, 3.2, 1.7, 0.02);
     }
 
-    for (const [x, z] of [[-15.6, 8], [-15.6, -8], [15.6, 8], [15.6, -9]]) {
-        addBox(world, unitBox, wood, x, fy + 1.5, z, 0.08, 1.4, 1.1);
-        addBox(world, unitBox, brass, x, fy + 1.5, z, 0.1, 1.5, 1.2);
-    }
-
     // Fire escape
     const feSteps = 12;
     for (let i = 0; i < feSteps; i++) {
@@ -456,7 +422,9 @@ export function buildClub(scene, env) {
                 scale: npc.scale || (npc.id === "rexa" ? 1.06 : 1),
             });
         }
-        obj.position.set(npc.x, npc.y || 0, npc.z);
+        // Dialogue and navigation use the room floor. Only the actors stand on the risers.
+        const riser = npc.id === "rexa" ? .652 : npc.id === "velma" ? .44 : 0;
+        obj.position.set(npc.x, (npc.y || 0) + riser, npc.z);
         obj.rotation.y = npc.facing || 0;
         if (npc.anim === "dance") obj.userData.danceStyle = npc.id === "rexa" ? 1 : npc.id === "pixel" ? 0 : 3;
         scene.add(obj);
@@ -515,15 +483,8 @@ export function buildClub(scene, env) {
     }
 
     const loungeCrowd = [];
-    const seatPairs = [
-        [-12.2, 7.0], [-9.4, 6.5], [-12.4, 4.2],
-        [9.2, 7.1], [11.4, 5.4],
-        [-11.6, -3.4], [-9.2, -5.6],
-        [9.6, -4.2], [11.5, -6.4],
-        [-12.0, 1.2],
-    ];
-    for (let i = 0; i < seatPairs.length; i++) {
-        const [x, z] = seatPairs[i];
+    for (let i = 0; i < loungeTables.length; i++) {
+        const [x, z] = loungeTables[i];
         const a = [x + 0.72, z];
         const b = [x - 0.72, z];
         if (!taken(a[0], a[1], fy, 1.15)) {
@@ -544,6 +505,8 @@ export function buildClub(scene, env) {
         loungeCrowd.push(placePerson(randomLounge(2.1 + Math.abs(z) * 0.02, { anim: "idle", outfit: "clerk" }), x, z, fy, yaw, "idle"));
     }
 
+    const syncContactShadows = contactShadows(world, [...dancers, ...barCrowd, ...loungeCrowd,
+        ...namedPeople.filter(n => Math.abs(n.x)<16.4 && n.z>-16.3 && n.z<12.4 && n.y>=0).map(n => n.obj)]);
     decorateClub(world, scene, env, { hangLeds });
     decorateLounge(world, env, { tables: loungeTables });
 
@@ -555,21 +518,23 @@ export function buildClub(scene, env) {
         lounge: null,
     };
 
-    const spot = new THREE.SpotLight(0xff66cc, 380, 36, Math.PI / 5.5, 0.45, 1.1);
+    // Reach the far edge of the dance floor without throwing a moving pool of light
+    // through the solid front wall and onto the sidewalk outside the club.
+    const spot = new THREE.SpotLight(0xff66cc, 380, 24, Math.PI / 5.5, 0.45, 1.1);
     spot.position.set(0, 3.9, -11.2);
     scene.add(spot);
     const spotTarget = new THREE.Object3D();
     spotTarget.position.set(0, 0, 0);
     scene.add(spotTarget);
     spot.target = spotTarget;
-    const boothFill = new THREE.PointLight(0x66ffff, 55, 14, 2);
-    boothFill.position.set(0, 2.8, -12);
+    const boothFill = new THREE.PointLight(0xffdec5, 32, 14, 2);
+    boothFill.position.set(.6,3.7,-8.65);
     scene.add(boothFill);
-    const barLight = new THREE.PointLight(0xffaa66, 70, 14, 2); // warm, off the onyx backbar
-    barLight.position.set(-14.5, 1.4, 0);
+    const barLight = new THREE.PointLight(0xffd796, 19, 13, 2); // warm, off the onyx backbar
+    barLight.position.set(-13.68, 3.13, -0.4);
     scene.add(barLight);
-    const loungeLight = new THREE.PointLight(0xe0b25a, 55, 18, 2);
-    loungeLight.position.set(0, fy + 2.2, -12);
+    const loungeLight = new THREE.PointLight(0xffdfbe, 42, 18, 2);
+    loungeLight.position.set(0.8, fy + 3.03, -10.75);
     scene.add(loungeLight);
     const loungeWarm = new THREE.PointLight(0xffc090, 36, 14, 2);
     loungeWarm.position.set(-11, fy + 2.4, 6);
@@ -603,6 +568,7 @@ export function buildClub(scene, env) {
         dancers,
         barCrowd,
         loungeCrowd,
+        syncContactShadows,
         secretCube,
         lights,
         drawLed,

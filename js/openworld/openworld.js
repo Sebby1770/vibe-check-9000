@@ -2,11 +2,17 @@
    facades (lit at night), Times Square's signs, Belmont Park and the Plaza, the Pier 47 waterfront with the
    Meridian warehouse, and the El over Third Avenue with a running train. */
 import * as THREE from "three";
-import { asphaltTex, sidewalkTex, stoneTex, woodTex, withPbr } from "../textures.js";
+import { asphaltTex, sidewalkTex, stoneTex, woodTex } from "../textures.js";
 import { randomPedestrian, animateHuman } from "../human.js";
-import { OW_ROADS, SITES, FENCE, WATER_X, WORLD_BOUNDS, SIDEWALK, buildings, streetFace } from "./layout.js";
+import { OW_ROADS, SITES, FENCE, WATER_X, WORLD_BOUNDS, SIDEWALK, EL_SUPPORTS, BROADCAST_TOWER, buildings, streetFace, onStreet } from "./layout.js";
 import { meridianInterior } from "../interiors/architecture.js";
 import { registerLamp } from "../render/street-lights.js";
+
+import { buildFacades } from "./facades.js";
+import { windowDisplays } from "./windows.js";
+import { dressBuilding, broadcastTower, plazaFront } from "./streetscape.js";
+import { boxBatch } from "../interiors/batch.js";
+import { waterTowers } from "../roofline.js";
 
 const CHUNK = 128;
 const unit = new THREE.BoxGeometry(1, 1, 1);
@@ -24,80 +30,6 @@ function tex(c, srgb = true) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
     return t;
-}
-
-// --- facades: 4 bays x 4 floors per tile (12 m x 12.8 m), windows lit at random for the night map.
-const FACADES = {
-    brick: { wall: "#7a3a2c", mortar: "#4a2a22", frame: "#2a1e18", sill: "#cbbca0", win: [0.62, 0.62] },
-    dark: { wall: "#3c2c28", mortar: "#241a18", frame: "#141012", sill: "#a89a80", win: [0.6, 0.6] },
-    limestone: { wall: "#c9b994", mortar: "#a8987a", frame: "#3a3228", sill: "#e6dcc4", win: [0.5, 0.62], stone: true },
-    loft: { wall: "#8a4a34", mortar: "#5a3022", frame: "#1c2428", sill: "#bfb29a", win: [0.78, 0.66], grid: true },
-    warehouse: { wall: "#6e4a36", mortar: "#4a3426", frame: "#1c1c1e", sill: "#9a8e78", win: [0.42, 0.3], high: true },
-};
-function facadeMaterial(style, variant) {
-    const f = FACADES[style];
-    const S = 512, bw = S / 4, fh = S / 4;
-    const wx = bw * f.win[0], wy = fh * f.win[1];
-    let seed = (style.length * 97 + variant * 31) | 0;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const lit = [];
-    const map = canvas(S, S, (g) => {
-        g.fillStyle = f.mortar; g.fillRect(0, 0, S, S);
-        // brick courses or stone blocks
-        if (f.stone) { g.fillStyle = f.wall; for (let y = 0; y < S; y += 32) for (let x = (y / 32) % 2 ? -32 : 0; x < S; x += 64) g.fillRect(x + 1, y + 1, 62, 30); }
-        else for (let y = 0; y < S; y += 8) for (let x = (y / 8) % 2 ? -12 : 0; x < S; x += 24) { g.fillStyle = f.wall; g.globalAlpha = 0.82 + rnd() * 0.18; g.fillRect(x + 1, y + 1, 22, 6); }
-        g.globalAlpha = 1;
-        for (let fy = 0; fy < 4; fy++) for (let bx = 0; bx < 4; bx++) {
-            const x0 = bx * bw + (bw - wx) / 2, y0 = fy * fh + (f.high ? fh * 0.08 : (fh - wy) * 0.42);
-            g.fillStyle = f.frame; g.fillRect(x0 - 4, y0 - 4, wx + 8, wy + 8);
-            const gr = g.createLinearGradient(x0, y0, x0 + wx, y0 + wy);
-            gr.addColorStop(0, "#3a4a58"); gr.addColorStop(0.5, "#1c2630"); gr.addColorStop(1, "#2e3a46");
-            g.fillStyle = gr; g.fillRect(x0, y0, wx, wy);
-            g.fillStyle = f.frame;
-            if (f.grid) { for (let i = 1; i < 4; i++) g.fillRect(x0 + (wx * i) / 4 - 1, y0, 2, wy); for (let i = 1; i < 3; i++) g.fillRect(x0, y0 + (wy * i) / 3 - 1, wx, 2); }
-            else { g.fillRect(x0 + wx / 2 - 2, y0, 4, wy); g.fillRect(x0, y0 + wy * 0.45, wx, 3); }
-            g.fillStyle = f.sill; g.fillRect(x0 - 6, y0 + wy + 4, wx + 12, 6);
-            if (!f.stone) { g.fillStyle = f.sill; g.globalAlpha = 0.55; g.fillRect(x0 - 4, y0 - 10, wx + 8, 5); g.globalAlpha = 1; }
-            lit.push([x0, y0, rnd() < 0.42, rnd()]);
-        }
-        if (f.stone) { g.fillStyle = f.sill; for (let fy = 0; fy < 4; fy++) g.fillRect(0, fy * fh + fh - 6, S, 4); }
-    });
-    const emissive = canvas(S, S, (g) => {
-        g.fillStyle = "#000"; g.fillRect(0, 0, S, S);
-        for (const [x0, y0, on, k] of lit) {
-            if (!on) continue;
-            const warm = k < 0.7;
-            const gr = g.createLinearGradient(x0, y0, x0, y0 + wy);
-            gr.addColorStop(0, warm ? "#ffc878" : "#dfe8ff"); gr.addColorStop(1, warm ? "#a8682c" : "#7c8aa8");
-            g.fillStyle = gr; g.fillRect(x0, y0, wx, wy);
-            if (k > 0.35) { g.fillStyle = "rgba(40,20,10,0.55)"; g.fillRect(x0, y0, wx * (0.2 + k * 0.3), wy); } // curtains
-        }
-    });
-    const mapT = withPbr(tex(map), { worldTile: [12, 12.8], strength: 1.8, roughFn: (u, v, lum) => (lum < 0.22 ? 0.14 : 0.86), size: 256 });
-    const m = new THREE.MeshStandardMaterial({ map: mapT, emissiveMap: tex(emissive), emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 1, metalness: 0 });
-    m.userData.facade = true;
-    return m;
-}
-function storefrontMaterial() {
-    const map = canvas(512, 192, (g, w, h) => {
-        g.fillStyle = "#3a302a"; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 4; i++) {
-            const x0 = i * 128;
-            g.fillStyle = "#1a1612"; g.fillRect(x0 + 6, 18, 116, 30);           // sign band
-            g.fillStyle = "#c9a95a"; g.fillRect(x0 + 6, 46, 116, 3);
-            const gr = g.createLinearGradient(0, 52, 0, 180);
-            gr.addColorStop(0, "#41505c"); gr.addColorStop(1, "#1a2228");
-            g.fillStyle = gr; g.fillRect(x0 + 10, 54, i % 2 ? 108 : 70, 122);  // shop glass
-            if (!(i % 2)) { g.fillStyle = "#2a1c14"; g.fillRect(x0 + 86, 60, 30, 116); g.fillStyle = "#3e5260"; g.fillRect(x0 + 90, 66, 22, 50); } // door
-            g.fillStyle = "#6b5a44"; g.fillRect(x0 + 6, 176, 116, 16);
-        }
-    });
-    const emissive = canvas(512, 192, (g, w, h) => {
-        g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 4; i++) { const x0 = i * 128; g.fillStyle = i === 2 ? "#3a2a18" : "#e8b070"; g.fillRect(x0 + 10, 54, i % 2 ? 108 : 70, 122); }
-    });
-    const mapT = withPbr(tex(map), { worldTile: [12, 4.5], strength: 1.6, roughFn: (u, v, lum) => (lum < 0.2 ? 0.12 : 0.8), size: 256 });
-    return new THREE.MeshStandardMaterial({ map: mapT, emissiveMap: tex(emissive), emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 1, metalness: 0 });
 }
 
 function signTexture(lines, colors, w = 1024, h = 256) {
@@ -145,13 +77,10 @@ export function buildOpenWorld(scene) {
     const root = new THREE.Group();
     root.name = "Open city";
     scene.add(root);
-    const signs = new THREE.Group();
-    signs.name = "Open city signs";
-    root.add(signs);
 
     const M = {
-        asphalt: new THREE.MeshStandardMaterial({ map: asphaltTex(), color: 0x1c222c, roughness: 0.6 }),
-        walk: new THREE.MeshStandardMaterial({ map: sidewalkTex(), color: 0x8a8a8e, roughness: 0.8 }),
+        asphalt: new THREE.MeshStandardMaterial({ map: asphaltTex(), color: 0xa7abb1, roughness: 0.6 }),
+        walk: new THREE.MeshStandardMaterial({ map: sidewalkTex(), color: 0xbdbdc2, roughness: 0.8 }),
         ground: new THREE.MeshStandardMaterial({ color: 0x5a5650, roughness: 0.95 }),
         stone: new THREE.MeshStandardMaterial({ map: stoneTex(), color: 0xd8ccb2, roughness: 0.8 }),
         roof: new THREE.MeshStandardMaterial({ color: 0x2a2826, roughness: 0.95 }),
@@ -165,7 +94,6 @@ export function buildOpenWorld(scene) {
         crane: new THREE.MeshStandardMaterial({ color: 0x9a6a1e, roughness: 0.6, metalness: 0.3 }),
         mansard: new THREE.MeshStandardMaterial({ color: 0x3a4a44, roughness: 0.6, metalness: 0.2 }),
         glow: new THREE.MeshStandardMaterial({ color: 0xffd9a1, emissive: 0xffc477, emissiveIntensity: 1.2 }),
-        storefront: storefrontMaterial(),
         trainBody: new THREE.MeshStandardMaterial({ color: 0x4a5a3a, roughness: 0.6, metalness: 0.3 }),
         trainGlow: new THREE.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xffe0a0, emissiveIntensity: 1.4 }),
         seam: new THREE.MeshStandardMaterial({ color: 0x9adfff, emissive: 0x62d8ff, emissiveIntensity: 2.2 }),
@@ -178,14 +106,22 @@ export function buildOpenWorld(scene) {
     // Streets shine in the rain and dull when it's dry (render/weather.js).
     M.asphalt.userData.wet = "asphalt";
     M.walk.userData.wet = "pavement";
-    const facades = {};
-    for (const style of Object.keys(FACADES)) for (const v of [0, 1]) facades[`${style}${v}`] = facadeMaterial(style, v);
-    const allFacades = [...Object.values(facades), M.storefront];
+    const facades = buildFacades();
+    const displays = windowDisplays();
+    const allFacades = [...Object.values(facades), displays.material];
 
     // Instancing per 128 m chunk and material, so frustum and distance culling work chunk by chunk.
     const chunks = new Map();
+    const chunkKey = (x, z) => `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`;
+    // A deep building can straddle two chunks. Cull its sign with the supporting wall,
+    // even if the face of the sign sits across the chunk boundary.
+    function attachSign(sign, wallX, wallZ) {
+        const chunk = chunks.get(chunkKey(wallX, wallZ));
+        chunk.signs ??= new THREE.Group();
+        chunk.signs.add(sign);
+    }
     const box = (mat, x, y, z, sx, sy, sz) => {
-        const key = `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`;
+        const key = chunkKey(x, z);
         if (!chunks.has(key)) chunks.set(key, { x: (Math.floor(x / CHUNK) + 0.5) * CHUNK, z: (Math.floor(z / CHUNK) + 0.5) * CHUNK, items: new Map() });
         const items = chunks.get(key).items;
         if (!items.has(mat)) items.set(mat, []);
@@ -221,13 +157,15 @@ export function buildOpenWorld(scene) {
         for (let t = 0; t < len; t += step) {
             const l = Math.min(step, len - t), cx = axisX ? Math.min(ax, bx) + t + l / 2 : ax, cz = axisX ? az : Math.min(az, bz) + t + l / 2;
             box(M.walk, cx, -0.07, cz, axisX ? l + 0.02 : r.width + SIDEWALK * 2, 0.14, axisX ? r.width + SIDEWALK * 2 : l + 0.02);
-            box(M.asphalt, cx, -0.035, cz, axisX ? l + 0.02 : r.width, 0.07, axisX ? r.width : l + 0.02);
-            for (let k = 2; k < l - 2; k += 6) box(M.white, axisX ? cx - l / 2 + k : cx, 0.002, axisX ? cz : cz - l / 2 + k, axisX ? 2.6 : 0.12, 0.01, axisX ? 0.12 : 2.6);
+            box(M.asphalt, cx, -0.027, cz, axisX ? l + 0.02 : r.width, 0.07, axisX ? r.width : l + 0.02);
+            for (let k = 2; k < l - 2; k += 6) box(M.white, axisX ? cx - l / 2 + k : cx, 0.014, axisX ? cz : cz - l / 2 + k, axisX ? 2.6 : 0.12, 0.01, axisX ? 0.12 : 2.6);
         }
         // Lamp posts along both pavements.
         for (let t = 10; t < len - 4; t += 26) for (const side of [-1, 1]) {
             const off = r.width / 2 + 0.7;
             const lx = axisX ? Math.min(ax, bx) + t : ax + side * off, lz = axisX ? az + side * off : Math.min(az, bz) + t;
+            // Skip kerbs that fall in the path of a cross street's traffic.
+            if (onStreet(lx, lz, .45 - SIDEWALK)) continue;
             gbox(M.iron, lx, 2.1, lz, 0.14, 4.2, 0.14);
             gbox(M.iron, lx, 4.25, lz, 0.5, 0.12, 0.5);
             gbox(M.glow, lx, 3.98, lz, 0.32, 0.38, 0.32);
@@ -277,7 +215,7 @@ export function buildOpenWorld(scene) {
     for (const b of list) {
         const fac = facades[`${b.facade}${b.seed % 2}`];
         const baseH = b.district === "waterfront" ? 0 : 4.5;
-        if (baseH) box(b.base === "shops" ? M.storefront : M.stone, b.x, baseH / 2, b.z, b.w + 0.2, baseH, b.d + 0.2);
+        if (baseH) box(M.stone, b.x, baseH / 2, b.z, b.w + 0.2, baseH, b.d + 0.2);
         const top = b.setback ? b.h * 0.72 : b.h;
         box(fac, b.x, baseH + (top - baseH) / 2, b.z, b.w, top - baseH, b.d);
         if (b.setback) {
@@ -287,38 +225,47 @@ export function buildOpenWorld(scene) {
         entrance(b, baseH);
         if (b.cornice) box(M.stone, b.x, b.h + 0.35, b.z, (b.setback ? b.w * 0.7 : b.w) + 0.8, 0.7, (b.setback ? b.d * 0.7 : b.d) + 0.8);
         box(M.roof, b.x, b.h + (b.cornice ? 0.72 : 0.05), b.z, (b.setback ? b.w * 0.7 : b.w) - 0.2, 0.1, (b.setback ? b.d * 0.7 : b.d) - 0.2);
+        // Keep detailing, tanks and signs in the same visibility group as their walls.
+        const chunk = chunks.get(chunkKey(b.x, b.z));
+        chunk.details ??= boxBatch();
+        dressBuilding(chunk.details, b, displays, top, baseH);
         if (b.tower) {
             const tx = b.x + (b.seed % 7) - 3, tz = b.z + ((b.seed >> 3) % 5) - 2;
-            for (const [lx, lz] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) box(M.iron, tx + lx, b.h + 2.2, tz + lz, 0.18, 3.2, 0.18);
-            box(M.wood, tx, b.h + 5.2, tz, 3, 3.2, 3);
-            box(M.roof, tx, b.h + 7.1, tz, 2.4, 0.6, 2.4);
+            (chunk.tanks ??= []).push([tx, b.h + .77, tz, 1 + .07 * (b.seed % 4)]);
         }
         if (b.sign && b.district !== "belmont") {
             const f = streetFace(b);
             const faceW = f.nx ? b.d : b.w;
             const w = Math.min(14, faceW * 0.78), h = Math.min(5, w * 0.32);
             const y = Math.min(top - h / 2 - 1.2, 7 + (b.seed % 5) * 1.6);
-            if (y - h / 2 > baseH + 0.6) {
+            if (y - h / 2 > Math.max(4.68, baseH + 0.6)) {
                 const idx = b.district === "garment" ? 11 : b.district === "waterfront" ? 10 : b.seed % 10;
                 const s = new THREE.Mesh(new THREE.PlaneGeometry(w, h), signMaterial(idx));
                 s.position.set(b.x + f.nx * (b.w / 2 + 0.06), y, b.z + f.nz * (b.d / 2 + 0.06));
                 s.rotation.y = Math.atan2(f.nx, f.nz);
-                signs.add(s);
+                attachSign(s, b.x, b.z);
             }
         }
     }
 
     // --- landmarks
     const ts = SITES.timesSquare;
-    box(M.path, ts.x, -0.02, ts.z, ts.w, 0.06, ts.d);
+    // The square adjoins Broadway and Seventh. Keep its paving below the
+    // travel lanes so traffic crosses asphalt all the way to the tower.
+    box(M.path, ts.x, -0.035, ts.z, ts.w, 0.06, ts.d);
     // The Meridian Television tower: a sign stack at the north end of the square.
-    const towerX = ts.x, towerZ = ts.z + ts.d / 2 - 4;
+    const { x: towerX, z: towerZ } = BROADCAST_TOWER;
     box(M.iron, towerX, 9, towerZ, 9, 18, 3);
+    const tower = chunks.get(chunkKey(towerX, towerZ));
+    tower.details ??= boxBatch();
+    const clock = broadcastTower(tower.details, towerX, towerZ);
+    attachSign(clock.minute, towerX, towerZ);
+    attachSign(clock.hour, towerX, towerZ);
     for (const [y, i] of [[13.5, 0], [6.5, 7]]) {
         const s = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.2), signMaterial(i));
         s.position.set(towerX, y, towerZ - 1.56);
         s.rotation.y = Math.PI;
-        signs.add(s);
+        attachSign(s, towerX, towerZ);
     }
 
     // Belmont Park: lawns, paths, a lake, trees, a bandshell; the Plaza hotel on 50th Street.
@@ -362,12 +309,15 @@ export function buildOpenWorld(scene) {
     box(facades.limestone0, pl.x, pl.h / 2 + 2, pl.z, pl.w + 0.1, pl.h - 8, pl.d + 0.1);
     box(M.mansard, pl.x, pl.h + 3, pl.z, pl.w - 4, 6, pl.d - 4);
     box(M.stone, pl.x, pl.h + 0.4, pl.z, pl.w + 1, 0.8, pl.d + 1);
+    const plaza = chunks.get(chunkKey(pl.x, pl.z));
+    plaza.details ??= boxBatch();
+    plazaFront(plaza.details, pl, displays);
     box(M.hullRed, pl.x, 3.4, pl.z - pl.d / 2 - 2.6, 9, 0.25, 5.4);                 // entrance canopy
     for (const dx of [-4.2, 4.2]) box(M.iron, pl.x + dx, 1.7, pl.z - pl.d / 2 - 5, 0.12, 3.4, 0.12);
     const plazaSign = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.2), new THREE.MeshBasicMaterial({ map: signTexture(["THE BELMONT PLAZA"], { bg: "#0e0c08", edge: "#e0b25a", ink: "#fff0c8" }) }));
     plazaSign.position.set(pl.x, 7.5, pl.z - pl.d / 2 - 0.06);
     plazaSign.rotation.y = Math.PI;
-    signs.add(plazaSign);
+    attachSign(plazaSign, pl.x, pl.z);
 
     // The waterfront: river, bulkhead, Pier 47, a freighter, cranes, the fence and the Meridian warehouse.
     const riverNormal = (() => {
@@ -439,10 +389,10 @@ export function buildOpenWorld(scene) {
     const merSign = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.2), signMaterial(10));
     merSign.position.set(x0 - 0.06, m.h - 3, m.z);
     merSign.rotation.y = -Math.PI / 2;
-    signs.add(merSign);
+    attachSign(merSign, x0 + 0.2, m.z);
 
     // The El: columns, girders and a deck over Third Avenue, a station at 44th½, and a train.
-    for (let z = -60; z > B.minZ; z -= 12) {
+    for (const z of EL_SUPPORTS) {
         for (const x of [53.6, 66.4]) box(M.iron, x, 4, z, 0.5, 8, 0.5);
         box(M.iron, 60, 7.9, z, 13.4, 0.6, 0.5);
     }
@@ -470,10 +420,16 @@ export function buildOpenWorld(scene) {
 
     // --- bake instanced chunks
     const chunkGroups = [];
-    const byKey = new Map();
-    for (const [key, c] of chunks) {
+    for (const c of chunks.values()) {
         const g = new THREE.Group();
-        byKey.set(key, g);
+        if (c.signs) g.add(c.signs);
+        if (c.details) {
+            for (const mesh of c.details.flush(g)) {
+                mesh.name = "Street fronts & rooftops";
+                mesh.userData.noShadow = true;
+            }
+        }
+        if (c.tanks) waterTowers(g, c.tanks);
         g.userData.center = new THREE.Vector2(c.x, c.z);
         for (const [mat, items] of c.items) {
             const mesh = new THREE.InstancedMesh(unit, mat, items.length);
@@ -484,8 +440,6 @@ export function buildOpenWorld(scene) {
         root.add(g);
         chunkGroups.push(g);
     }
-    // Signs follow their chunk's visibility, so a sign is never shown without the wall behind it.
-    const signChunks = signs.children.map((sgn) => [sgn, byKey.get(`${Math.floor(sgn.position.x / CHUNK)},${Math.floor(sgn.position.z / CHUNK)}`)]);
     for (const [mat, items] of global) {
         const mesh = new THREE.InstancedMesh(unit, mat, items.length);
         items.forEach((a, i) => { _d.position.set(a[0], a[1], a[2]); _d.scale.set(a[3], a[4], a[5]); _d.updateMatrix(); mesh.setMatrixAt(i, _d.matrix); });
@@ -529,7 +483,9 @@ export function buildOpenWorld(scene) {
         walkers,
         groups,
         train,
-        update(dt, t, { position, lampMul = 1, drawDistance = 360, reduced = false }) {
+        update(dt, t, { position, seconds = 22 * 3600, lampMul = 1, drawDistance = 360, reduced = false }) {
+            clock.minute.rotation.z = seconds * Math.PI / 1800;
+            clock.hour.rotation.z = seconds * Math.PI / 21600;
             const k = Math.min(1.2, lampMul);
             for (const m of allFacades) m.emissiveIntensity = 0.05 + k * 0.75;
             const far2 = drawDistance * drawDistance;
@@ -537,7 +493,6 @@ export function buildOpenWorld(scene) {
                 const dx = g.userData.center.x - position.x, dz = g.userData.center.y - position.z;
                 g.visible = dx * dx + dz * dz < far2 + 2 * CHUNK * CHUNK;
             }
-            for (const [sgn, g] of signChunks) sgn.visible = !g || g.visible;
             trainT = (trainT + dt * (reduced ? 6 : 11)) % (-B.minZ + 60);
             train.position.z = -50 - trainT;
             for (const h of walkers) {

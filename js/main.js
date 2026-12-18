@@ -15,13 +15,14 @@ import { downloadCard } from "./share.js";
 import { VRButton } from "three/addons/webxr/VRButton.js";
 import { Vector3, Quaternion } from "three";
 import { createWorld } from "./world.js";
-import { mountTitle, attractShot, TITLE_SECONDS } from "./title.js";
+import { mountTitle, titleError, attractShot, TITLE_SECONDS } from "./title.js";
 import { animateVehicle } from "./vehicles/models.js";
 import { createStore } from "./db/store.js";
 import { normalizeStory, onStoryEvent, currentObjective, objectiveTarget, storyLine, STORY_PLACES } from "./story/story.js";
 import { createStoryUI } from "./story/story-ui.js";
 import { createStoryWorld } from "./story/story-world.js";
 import { createDriving } from "./vehicles/drive.js";
+import { createNavigator } from "./wayfinder.js";
 import { createMapUI } from "./map/map-ui.js";
 import { createTaxi, toggleTaxi, stepTaxi, taxiTarget, rideChatter } from "./taxi/taxi.js";
 import { createTrafficSound, stepTrafficSound } from "./vehicles/traffic-sound.js";
@@ -39,6 +40,7 @@ import { buildCruiser } from "./heat-world.js";
 import { createHappenings, stepHappenings, shootScoop, offerNow, frameSubject, jobTarget, jobPins, jobLine, ownerOf, scoopOf, rushOf, touristsOf, landmarkOf, KIND_NAME, SCOOPS } from "./happenings.js";
 import { buildHappeningsWorld } from "./happenings-world.js";
 import { resolveMovement } from "./collision.js";
+import { createDispatch } from "./dispatch-ui.js";
 import { createGamesUI } from "./games-ui.js";
 import { randomPedestrian, animateHuman } from "./human.js";
 import { SUBWAY_STATIONS, boardingPoint } from "./openworld/stations.js";
@@ -50,7 +52,7 @@ import { createHud } from "./hud.js";
 import { onDanceFloor, applyChoice, NPCS, PROPS, SIT_SPOTS } from "./people.js";
 import { getZone, zoneLabel, isOutside } from "./zones.js";
 import { createClock, dayKey, dayHash, tonightBill, PHASE_COPY, dareComplete } from "./night.js";
-import { setSaveSink, loadProgress, saveProgress, evaluateUnlocks, stampNight, setLook, getLook, touchVisit, buildRecap } from "./progress.js";
+import { setSaveSink, loadProgress, createSaveSession, evaluateUnlocks, stampNight, setLook, getLook, touchVisit, buildRecap } from "./progress.js";
 
 import { SHOPS_CATALOG, normalizeCommerce, transact, deliver, collectIce, addLead, getErrands, DESTINATIONS } from "./commerce.js";
 import { createShopUI } from "./shop-ui.js";
@@ -93,7 +95,7 @@ function bindMobile(controls, hud) {
     const knob = document.getElementById("stick-knob");
     if (!isTouch()) return;
     root.classList.remove("hidden");
-    hud.toast("TAP LOOK + ON-SCREEN STICK", "#00fff7");
+
 
     let sid = null;
     stick.addEventListener("pointerdown", (e) => {
@@ -112,6 +114,7 @@ function bindMobile(controls, hud) {
     };
     stick.addEventListener("pointerup", end);
     stick.addEventListener("pointercancel", end);
+    stick.addEventListener("lostpointercapture", end);
 
     function moveStick(e) {
         const r = stick.getBoundingClientRect();
@@ -138,12 +141,14 @@ function bindMobile(controls, hud) {
         controls.lookDelta(e.clientX - last.x, e.clientY - last.y);
         last = { x: e.clientX, y: e.clientY };
     });
-    lookPad.addEventListener("pointerup", () => { lookId = null; });
+    lookPad.addEventListener("lostpointercapture", e => {
+        if (e.pointerId === lookId) lookId = null;
+    });
 }
 
 async function boot() {
     const canvas = document.getElementById("gl");
-    mountTitle();
+
     const audio = createAudio();
     let world = null;
     let controls = null;
@@ -162,6 +167,7 @@ async function boot() {
     // Every save is mirrored, off-thread, into SQLite (OPFS): instant autosaves with rolling restore points.
     const store = createStore();
     setSaveSink((data) => store.save(data));
+    const { save: saveProgress, isCurrent } = createSaveSession();
     const clock = createClock();
     const today = dayKey();
     const bill = tonightBill(dayHash(today));
@@ -170,6 +176,7 @@ async function boot() {
     saveProgress(progress);
     let commerce = normalizeCommerce(progress.night.commerce);
     let story = normalizeStory(progress.story);
+    const title = mountTitle(story, commerce.games.dispatch?.call);
     // Browser tests drive the scene directly: the story waits to be started by hand under ?inspect.
     const inspectMode = new URLSearchParams(location.search).has("inspect");
     cubeFound.done = !!progress.night.flags.cube;
@@ -182,7 +189,7 @@ async function boot() {
     let adConfig = mergeAdConfig();
     let adViews = { viewed: [], counts: {} };
     try {
-        const res = await fetch("ads.config.json", { cache: "no-store" });
+        const res = await fetch("ads.config.json", { cache: "no-store", signal: AbortSignal.timeout(4500) });
         if (res.ok) adConfig = mergeAdConfig(await res.json());
     } catch { /* house boards still paint */ }
     let lastZone = "club";
@@ -238,14 +245,30 @@ async function boot() {
 
     const hud = createHud({
         onEnter: async () => {
-            controls?.resetSpawn(); // the title crane leaves the camera out on 47th
-            if (!inspectMode && !story.started) setTimeout(() => storyEvent({ type: "start" }), 900);
-            else setTimeout(routeStory, 0);
+            controls.resetSpawn();
+            controls.setFov(hud.run.fov);
+            // All four entries share one city, clock and save. Plot tracking can be
+            // picked up again from the pause menu without erasing any chapter.
+            if (title.selected === "story") {
+                if (story.started || !inspectMode) destination = null;
+                if (!inspectMode && !story.started) storyEvent({ type: "start" });
+                else routeStory();
+            } else {
+                trackingStory = false;
+                destination = null;
+                if (title.selected === "taxi") {
+                    controls.place(14.4, 16.6, 14.4, 18.85);
+                    if (toggleDrive() && inCab()) switchTaxi();
+                } else {
+                    controls.place(0, 15.5, -4, 28.4);
+                    if (title.selected === "dispatch") dispatch.openDispatch();
+                }
+            }
+            document.getElementById("mobile-controls").classList.toggle("hidden", !isTouch());
+            if (!isTouch() && hud.phase === "explore") controls.lock();
             await audio.unlock();
             audio.setMuted(hud.run.muted);
             audio.start();
-            if (!isTouch() && controls) controls.lock();
-            document.getElementById("mobile-controls").classList.toggle("hidden", !isTouch());
         },
         onOverlay: (open) => {
             if (open) controls?.unlock();
@@ -417,11 +440,15 @@ async function boot() {
     const qualitySelect=document.getElementById("qualitySelect");
     if(qualitySelect){
         try{qualitySelect.value=localStorage.getItem(QUALITY_KEY)||"auto";}catch{qualitySelect.value="auto";}
+        const qualityURL = new URL(location.href);
+        const forcedTier = qualityURL.searchParams.get("quality");
+        if (["low", "medium", "high", "ultra"].includes(forcedTier)) qualitySelect.value = forcedTier;
         qualitySelect.addEventListener("change",()=>{
             saveTier(qualitySelect.value);
             progress={...progress,night:{...progress.night,commerce,elapsed:clock.elapsedReal}};saveProgress(progress);
             hud.toast(`GRAPHICS · ${qualitySelect.value.toUpperCase()} · RELOADING`,"#f2a541");
-            setTimeout(()=>location.reload(),400);
+            qualityURL.searchParams.delete("quality");
+            setTimeout(() => location.replace(qualityURL), 400);
         });
     }
     for(const [id,hour] of [['waitMorningBtn',7],['waitEveningBtn',22],['waitMidnightBtn',0]])document.getElementById(id)?.addEventListener('click',()=>{
@@ -463,7 +490,7 @@ async function boot() {
     audio.setNightPhase(clock.phase);
 
     if (!hasWebGL()) {
-        hud.showFallback();
+        titleError("Midtown needs WebGL. Enable hardware acceleration or try another browser.");
         return;
     }
 
@@ -487,12 +514,14 @@ async function boot() {
         return true;
     }
     window.addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "f" && !e.repeat && hud.phase === "explore") { if (toggleDrive()) e.preventDefault(); } });
+    let trackingStory = true;
     let storyClock = 0, storyStatus = "", cutsceneT = -1, choiceOpen = false, echoHeld = false;
     const gameHour = () => (clock.seconds % 86400) / 3600;
+    const storyActive = () => trackingStory && !dispatch.active;
 
     function storyNpcs() { return [...NPCS, ...storyWorld.people(story)]; }
     function routeStory() {
-        if (!story.started || story.ending) { if (destination?.id?.startsWith("story-")) destination = null; return; }
+        if (!trackingStory || !story.started || story.ending) { if (destination?.id?.startsWith("story-")) destination = null; return; }
         if (destination && destination.id !== "noticeboard" && !destination.id.startsWith("story-")) return;
         destination = objectiveTarget(story, storyNpcs());
     }
@@ -500,6 +529,7 @@ async function boot() {
     function applyStory(result) {
         if (!result) return;
         if (!result.changed) { if (result.message) hud.toast(result.message, "#f2a541"); return; }
+        trackingStory = true;
         story = result.state;
         progress = { ...progress, story };
         saveProgress(progress);
@@ -519,6 +549,7 @@ async function boot() {
     function storyEvent(event) { applyStory(onStoryEvent(story, event, { hour: gameHour() })); }
     /** When the story needs a character, their usual conversation gains a first choice that carries the plot. */
     function storyTalk(npc) {
+        if (!storyActive()) return false;
         const line = storyLine(story, npc.id);
         if (npc.id === "ada" || !NPCS.some((n) => n.id === npc.id)) {
             const say = line ? line.say : story.ending ? "We did it. Whatever you chose, we did it." : "The Seam opens at 12:04. The tube, the roof, the record, the train. Don't be late.";
@@ -536,11 +567,26 @@ async function boot() {
         else if (kind === "smalltalk") { const npc = NPCS.find((n) => n.id === value); if (npc) { hud.openTalk(npc); note({ talkId: npc.id }); } }
         else if (kind === "choice") storyEvent({ type: "choice", value });
     }
+    function atPlatform(p, fy) {
+        const station = STORY_PLACES.platform;
+        return fy < -3 && Math.hypot(p.x - station.x, p.z - station.z) <= 12;
+    }
+    function offerEnding(o) {
+        if (!choiceOpen) storyUI.say(o.lines);
+        choiceOpen = true;
+        hud.openTalk({ id: "story-choice", name: "THE 12:04", role: "UPTOWN LOCAL · TRACK 4", nodes: { start: { say: "The doors stay open. The club is playing your song upstairs.", choices: o.options.map((opt) => ({ text: opt.text, next: null, action: `plot:choice:${opt.id}` })) } } });
+    }
     function storyFrame(dt, t, p, fy) {
+        storyWorld.root.visible = storyActive();
+        if (!storyWorld.root.visible) {
+            storyUI.echo(false);
+            storyUI.hideTracker();
+            return;
+        }
         storyClock += dt;
         const o = currentObjective(story);
         const playing = hud.phase === "explore";
-        const r = storyWorld.update(dt, t, { story, player: { x: p.x, z: p.z, y: fy }, echo: echoHeld && playing, reduced: hud.reducedFx, cutscene: cutsceneT >= 0 });
+        const r = storyWorld.update(playing ? dt : 0, t, { story, player: { x: p.x, z: p.z, y: fy }, echo: echoHeld && playing, reduced: hud.reducedFx, cutscene: cutsceneT >= 0 });
         storyUI.echo(echoHeld && story.echoes && playing);
         if (playing && story.started) {
             storyStatus = r.status;
@@ -557,18 +603,22 @@ async function boot() {
                 if (cutsceneT > 3 && !storyUI.speaking) { cutsceneT = -1; storyUI.letterbox(false); controls.setEnabled(true); storyEvent({ type: "cutscene", scene: o.scene }); }
             }
             // The ending: offered on the platform.
-            if (o?.kind === "choice" && !choiceOpen && fy < -3) {
-                choiceOpen = true;
-                storyUI.say(o.lines);
-                hud.openTalk({ id: "story-choice", name: "THE 12:04", role: "UPTOWN LOCAL · TRACK 4", nodes: { start: { say: "The doors stay open. The club is playing your song upstairs.", choices: o.options.map((opt) => ({ text: opt.text, next: null, action: `plot:choice:${opt.id}` })) } } });
+            if (o?.kind === "choice") {
+                if (!atPlatform(p, fy)) choiceOpen = false;
+                else if (!choiceOpen) offerEnding(o);
             }
         }
-        if (story.started) storyUI.setTracker(story, gameHour(), storyStatus);
+        if (playing && story.started) storyUI.setTracker(story, gameHour(), storyStatus);
         else storyUI.hideTracker();
     }
-    window.addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "v" && !e.repeat) echoHeld = true; });
+    window.addEventListener("keydown", (e) => { if (hud.phase === "explore" && e.key.toLowerCase() === "v" && !e.repeat) echoHeld = true; });
     window.addEventListener("keyup", (e) => { if (e.key.toLowerCase() === "v") echoHeld = false; });
-    controls.setReduced(hud.reducedFx);
+    window.addEventListener("blur", () => { echoHeld = false; });
+    hud.applySettings();
+    // Native Escape exits pointer lock without a keydown in several browsers.
+    controls.plc.addEventListener("lookexit", () => {
+        if (hud.phase === "explore" && !ride && !controls.riding) hud.setPhase("pause");
+    });
     controls.setEnabled(hud.phase === "explore");
     world.setLedMessage(activeSet.name, "DOORS OPEN");
     world.setNightPhase(clock.phase);
@@ -621,17 +671,23 @@ async function boot() {
             prompt: s.board ? "[E] ROUTE MAP · CHOOSE A STOP" : s.el ? "[E] UP TO THE EL · CHOOSE A STOP" : "[E] DOWN TO THE TRAINS · CHOOSE A STOP", action: `subway:${s.id}` };
     });
     let subwayRide = null, mapObjective = null, mapObjectiveAt = -1;
+    const navigate = createNavigator();
+    let drivingRoute = null;
     const mapUI = createMapUI({
         onWaypoint: (place) => { destination = { ...place, id: `map-${place.id}` }; hud.toast(`Marked: ${place.name}`, "#f2a541"); mapUI.close(); resumeStreet(); },
         onTravel: (id) => rideSubway(id),
         onClose: () => resumeStreet(),
     });
+    function activeRoute() { return dispatch.target || taxiRoute || destination; }
     function mapState() {
-        const p = world.camera.position;
+        const p = driving.active ? driving.car.position : world.camera.position;
         world.camera.getWorldDirection(_dir);
         const now = performance.now();
-        if (now - mapObjectiveAt > 250) { mapObjectiveAt = now; mapObjective = story.started && !story.ending ? objectiveTarget(story, storyNpcs()) : null; }
-        return { player: { x: p.x, z: p.z, dx: _dir.x, dz: _dir.z }, destination, objective: mapObjective, pins: happenPins.length ? [...gamePins, ...happenPins] : gamePins };
+        if (now - mapObjectiveAt > 250) { mapObjectiveAt = now; mapObjective = storyActive() && story.started && !story.ending ? objectiveTarget(story, storyNpcs()) : null; }
+        const routeLock = run ? "Finish the race to mark a route."
+            : taxi.on ? "Turn off the taxi light to mark a route."
+            : dispatch.active ? "Put your call on hold in Midnight Dispatch to mark a route." : "";
+        return { player: { x: p.x, z: p.z, dx: _dir.x, dz: _dir.z }, destination: activeRoute(), routeLock, roads: driving.active ? drivingRoute?.points : null, objective: mapObjective, pins: happenPins.length ? [...gamePins, ...happenPins] : gamePins };
     }
     function openMap(mode = "map", from = null) {
         if (subwayRide || (mode === "travel" && driving.active)) return;
@@ -681,16 +737,20 @@ async function boot() {
     window.addEventListener("keydown", (e) => {
         if (e.key.toLowerCase() !== "r" || e.repeat || hud.phase !== "explore" || !driving.active) return;
         e.preventDefault();
+        switchRadio();
+    });
+    function switchRadio() {
+        if (!driving.active || hud.phase !== "explore") return;
         const list = audio.stations;
         station = list[(list.indexOf(station) + 1) % list.length];
         heardStation(station);
         try { localStorage.setItem(RADIO_KEY, station); } catch { /* storage blocked */ }
         audio.setRadio(station);
         hud.toast(audio.stationName(station), "#f2a541");
-    });
+    }
 
     // --- taxi fares: T in any Checker switches the roof light on, and fares hail from the kerb
-    let taxi = createTaxi();
+    let taxi = createTaxi(), taxiRoute = null;
     const trafficSound = createTrafficSound(), soundCars = [];
     const stepper = createStepper(), hornClock = {}, lastFoot = new Vector3();
     let lastStreetSound = null, honksHeard = 0, stepsHeard = 0, thunderHeard = 0;
@@ -789,7 +849,7 @@ async function boot() {
                     else { world.scene.attach(rider); rider.visible = false; }
                     rider = null;
                 }
-                if (destination?.id?.startsWith("taxi-")) destination = null;
+                taxiRoute = null;
                 if (ev.hadPassenger) hud.toast("Your fare climbs out, unpaid.", "#e0b25a");
             }
         }
@@ -797,11 +857,15 @@ async function boot() {
     window.addEventListener("keydown", (e) => {
         if (e.key.toLowerCase() !== "t" || e.repeat || hud.phase !== "explore" || !inCab()) return;
         e.preventDefault();
+        switchTaxi();
+    });
+    function switchTaxi() {
+        if (!inCab() || run || hud.phase !== "explore") return;
         const r = toggleTaxi(taxi, driving.car.position);
         taxi = r.state;
         taxiEvents(r.events);
         hud.toast(taxi.on ? "ROOF LIGHT ON · FARES ARE HAILING" : "ROOF LIGHT OFF", "#f5c518");
-    });
+    }
     function taxiFrame(dt, t) {
         if (taxi.on && !inCab()) { const r = toggleTaxi(taxi, world.camera.position); taxi = r.state; taxiEvents(r.events); }
         if (!taxi.on) return "";
@@ -810,9 +874,12 @@ async function boot() {
         taxiEvents(r.events);
         const said = rideChatter(taxi, { pos: driving.car.position, dt });
         if (said) hud.toast(`"${said}"`, "#f5c518");
-        const target = taxiTarget(taxi, driving.car.position);
-        if (target) destination = target;
-        return target?.hud || "";
+        const pos = driving.car.position;
+        const kerb = taxi.fare?.dest?.kerb || taxi.fare?.pickup;
+        world.camera.getWorldDirection(_dir);
+        drivingRoute = navigate(pos, _dir, kerb);
+        taxiRoute = taxiTarget(taxi, pos, drivingRoute?.metres);
+        return taxiRoute?.hud || "";
     }
 
     // --- the night's games: Midnight Runs (street races), Floor Fever (the dance floor) and the Lost 45s
@@ -831,6 +898,7 @@ async function boot() {
             ...RECORDS.map((r) => (g.records.includes(r.id) ? { kind: "record", x: r.x, z: r.z, name: r.title } : { kind: "zone", ...searchZone(r) })),
         ];
         const medals = COURSES.map((c) => `${c.name} ${g.runs[c.id] ? `${raceClock(g.runs[c.id].best)} ${MEDAL_NAME[g.runs[c.id].medal].toLowerCase()}` : "—"}`).join("  ·  ");
+        document.getElementById("ledgerCount").textContent = g.ledger.length + " / " + GOALS.length;
         const line = document.getElementById("pauseGames");
         if (line) line.textContent = `RUNS: ${medals}.  FLOOR FEVER: ${g.fever.grade ? `grade ${g.fever.grade}, ${g.fever.best.toLocaleString("en-US")} points` : "—"}.  LOST 45s: ${g.records.length} of ${RECORDS.length}.  LEDGER: ${g.ledger.length} of ${GOALS.length}.  HAPPENINGS: ${g.stats.happenings}.`;
     }
@@ -1123,6 +1191,51 @@ async function boot() {
     // Street happenings (happenings.js): a lost dog, the Gazette's scoop, Sid's rush crate. One at a time.
     let happen = createHappenings(dayHash(today)), routeBeforeJob = null, barkIn = 1.5, finder = null, finderIn = 0;
     const happenWorld = buildHappeningsWorld(world.scene, world.colliders), _hd = new Vector3();
+    const dispatch = createDispatch({
+        world, hud, audio, controls, driving, resumeStreet, seed: dayHash(today),
+        busy: () => !!(run || fever || chase || taxi.on || ride || cutsceneT >= 0),
+        read: () => commerce.games.dispatch,
+        save(record, reward) {
+            commerce.games = { ...commerce.games, dispatch: record };
+            pay(reward, "Midnight Dispatch");
+            persistCommerce();
+        },
+    });
+    document.getElementById("pauseDispatchBtn").onclick = () => dispatch.openDispatch();
+    document.getElementById("pauseMapBtn").onclick = () => openMap();
+    document.getElementById("pauseStoryBtn").onclick = () => {
+        if (dispatch.active) { hud.toast("Put your call on hold in Midnight Dispatch first."); return; }
+        if (run || taxi.on) { hud.toast("Finish your drive or turn off the taxi light first."); return; }
+        if (story.ending) { hud.toast("The 12:04 is complete. The city is yours."); return; }
+        trackingStory = true;
+        destination = null;
+        resumeStreet();
+        if (!story.started) storyEvent({ type: "start" });
+        else routeStory();
+    };
+    function checkpoint() {
+        if (!hud.run.entered || restoringProgress || !isCurrent()) return;
+        progress = { ...progress, night: { ...progress.night, commerce, elapsed: clock.elapsedReal } };
+        saveProgress(progress);
+    }
+    window.addEventListener("pagehide", event => {
+        checkpoint();
+        if (!event.persisted) {
+            world.renderer.setAnimationLoop(null);
+            world.dispose();
+        }
+    });
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) return;
+        checkpoint();
+        if (hud.phase === "explore") hud.setPhase("pause");
+    });
+    document.getElementById("pauseTitleBtn").onclick = () => {
+        checkpoint();
+        const url = new URL(location.href);
+        url.searchParams.delete("start");
+        location.replace(url);
+    };
     const dogCollide = (p, prev) => resolveMovement({ x: p.x, y: 0.5, z: p.z }, { x: prev.x, y: 0.5, z: prev.z }, world.colliders);
     /** Points the wayfinder at the job (or gives the route back when target is null). */
     function jobRoute(target) {
@@ -1252,12 +1365,19 @@ async function boot() {
     }
     function happeningsFrame(dt, t, impact, outdoors = true) {
         if (!hud.run.entered) return;
+        dispatch.update(dt, t);
+        if (dispatch.target) {
+            gamesUI.viewfinder(null);
+            gamesUI.job(dispatch.line);
+            happenPins = [];
+            return;
+        }
         const explore = hud.phase === "explore";
         if (explore) {
             const pos = driving.active ? driving.car.position : world.camera.position;
             world.camera.getWorldDirection(_hd);
             const r = stepHappenings(happen, {
-                dt, impact, collide: dogCollide, busy: !!run || !!fever || !!chase,
+                dt, impact, collide: dogCollide, busy: !!run || !!fever || !!chase || taxi.on,
                 player: { x: pos.x, z: pos.z, floorY: driving.active ? 0 : controls.floorY, driving: driving.active, speed: driving.active ? driving.speed : 0, heading: { x: _hd.x, z: _hd.z }, outdoors },
             });
             happen = r.state;
@@ -1293,6 +1413,7 @@ async function boot() {
     }
     /** A photograph was just taken: if the scoop's on and it's in the picture, the Gazette pays (and runs it). */
     function scoopPhoto(photo) {
+        if (dispatch.target) return;
         const job = happen.job;
         if (job?.kind !== "scoop") return;
         const { frame, blocked } = scoopFrame(scoopOf(job));
@@ -1418,13 +1539,51 @@ async function boot() {
     ];
     function interactionTarget() {
         world.camera.getWorldDirection(_dir);
+        const plot = storyActive();
+        if (plot && choiceOpen && atPlatform(world.camera.position, controls.floorY)) {
+            return { type: "ending", prompt: "[E] THE 12:04 · CHOOSE YOUR ENDING" };
+        }
+        const extra = plot ? [...storyWorld.candidates(story), ...storyWorld.people(story).map(n => ({
+            ...n, type: "npc", ref: n, aimY: 1.5, reach: 3.1, prompt: `[E] TALK TO ${n.name}`
+        }))] : [];
         return selectInteraction({position:world.camera.position,forward:_dir,floorY:controls.floorY,
-            candidates:[...storyWorld.candidates(story),...storyWorld.people(story).map(n=>({...n,type:"npc",ref:n,aimY:1.5,reach:3.1,prompt:`[E] TALK TO ${n.name}`})),...stationCandidates,...(cubeFound.done?candidates.filter(c=>c.type!=="cube"):candidates)],boxes:world.colliders.boxes,touch:isTouch()});
+            candidates:[...extra,...stationCandidates,...(cubeFound.done?candidates.filter(c=>c.type!=="cube"):candidates)],boxes:world.colliders.boxes,touch:isTouch()});
     }
     document.getElementById("mobileInteract").addEventListener("click",tryInteract);
-    const danceButton=document.getElementById("mobileDance");
-    danceButton.addEventListener("pointerdown",e=>{danceButton.setPointerCapture(e.pointerId);controls.setDance(true);});
-    for(const event of ["pointerup","pointercancel","lostpointercapture"])danceButton.addEventListener(event,()=>controls.setDance(false));
+    const touch = isTouch();
+    if (touch) document.getElementById("cameraCapture").textContent = "Take photo";
+    const mobile = id => document.getElementById("mobile" + id);
+    function holdButton(id, setHeld) {
+        const button = mobile(id);
+        button.addEventListener("pointerdown", e => {
+            button.setPointerCapture(e.pointerId);
+            setHeld(true);
+        });
+        const release = () => setHeld(false);
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(type, release);
+        window.addEventListener("blur", release);
+    }
+    holdButton("Dance", held => controls.setDance(held));
+    holdButton("Sprint", held => controls.setSprint(held));
+    holdButton("Brake", held => driving.setBrake(held));
+    holdButton("Echo", held => { echoHeld = held; });
+    mobile("Drive").onclick = toggleDrive;
+    mobile("Taxi").onclick = switchTaxi;
+    mobile("View").onclick = () => driving.changeView();
+    mobile("Radio").onclick = switchRadio;
+    function touchActions(onFloor) {
+        const car = driving.active;
+        mobile("Drive").hidden = !car && !driving.nearest(world.camera.position);
+        const driveText = car ? "Exit" : "Drive";
+        if (mobile("Drive").textContent !== driveText) mobile("Drive").textContent = driveText;
+        mobile("Taxi").hidden = !inCab() || !!run;
+        mobile("Taxi").classList.toggle("active", taxi.on);
+        mobile("Sprint").hidden = car;
+        mobile("Echo").hidden = car || !story.echoes || !storyActive();
+        mobile("Dance").hidden = car || !onFloor;
+        mobile("Brake").hidden = mobile("View").hidden = mobile("Radio").hidden = !car;
+        mobile("Interact").hidden = car && !flagNear();
+    }
 
     function startRide() {
         if (ride) return;
@@ -1540,17 +1699,17 @@ async function boot() {
 
     function tryInteract() {
         if (hud.phase !== "explore" || fever) return;
-        if (driving.active) { const flag = flagNear(); if (flag) { startRun(flag); return; } }
+        if (driving.active) { const flag = flagNear(); if (flag) startRun(flag); return; }
         if (controls.sitting) {
             controls.stand();
             hud.toast("BACK ON YOUR FEET", "#e0b25a");
             return;
         }
-        const p = world.camera.position;
-        const fy = controls.floorY;
+        if (dispatch.answer()) return;
         const target=interactionTarget();
+        if (target?.type === "ending") { offerEnding(currentObjective(story)); return; }
         if(target?.type==="story"){storyEvent({type:"interact",prop:target.prop});return;}
-        if(!target&&driving.nearest(p,2.6)){toggleDrive();return;}
+        if(!target&&driving.nearest(world.camera.position,2.6)){toggleDrive();return;}
         if(target?.type==="neighborhood"){openNeighborhood(target.id);return;}
         if(target?.type==="npc") {
             const npc=target.ref;
@@ -1639,7 +1798,10 @@ async function boot() {
             offerHappening(kind,place=null){world.camera.getWorldDirection(_hd);const pp=driving.active?driving.car.position:world.camera.position;const r=offerNow(happen,kind,place,{x:pp.x,z:pp.z,floorY:controls.floorY,heading:{x:_hd.x,z:_hd.z},outdoors:true});happen=r.state;r.events.forEach(happeningEvent);return {kind:happen.job.kind,id:happen.job.id};},
             skid(){return {skid:driving.skid,marks:driving.skids.count,speed:driving.speed};},
             taxi(){return {on:taxi.on,stage:taxi.stage,fares:taxi.fares,earned:taxi.earned,fare:taxi.fare?{pickup:taxi.fare.pickup,dest:taxi.fare.dest?.name,kerb:taxi.fare.dest?.kerb}:null,npc:!!waiting?.visible,rider:!!rider,riderInCab:!!rider&&rider.parent===driving.car,alighted:alighted.size};},
-            get destination(){return destination;},
+            get destination(){return activeRoute();},
+            navigation(){return drivingRoute;},
+            dispatch(){return dispatch.debug();},
+            openDispatch(){dispatch.openDispatch();},
             storyEvent(ev){storyEvent(ev);return story;},
             storySet(data){applyStory({changed:true,state:normalizeStory(data),effects:[]});return story;},
             snapshot(){return {story,db:store.info,homes:Object.fromEntries([...world.lifeWorld.doors].map(([id,door])=>[id,{locked:door.visible,furnishings:[...world.lifeWorld.decor.get(id)].filter(([,g])=>g.visible).map(([key])=>key)}])),commerce,progress,daylight:world.daylight,clock:clock.clock,elapsed:clock.elapsedReal,phase:hud.phase,night:clock.phase,zone:hud.run.zone,sitting:controls.sitting,airborne:!!controls.airborne,energy,filmVersion:world.city.film.material.map.version,audio:{preview:audio.previewing,muted:audio.muted,usingDeck:audio.usingDeck,bpm:audio.bpm},position:{x:world.camera.position.x,y:world.camera.position.y,z:world.camera.position.z},target:interactionTarget()?.id,set:activeSet,render:world.renderer.info.render,memory:world.renderer.info.memory};},
@@ -1651,8 +1813,12 @@ async function boot() {
         if (hud.phase === "explore") tryInteract();
     });
 
-    let last = performance.now();
+    title.ready();
+    let last = performance.now(), lastPaint = -Infinity;
     world.renderer.setAnimationLoop((now) => {
+        // The poster is opaque. Once the warm-up passes have run, leave the GPU
+        // idle while the player is choosing a start. The live view still animates.
+        if (!hud.run.entered && !title.live && hud.phase === "boot" && !world.renderer.xr.isPresenting && world.warmed) return;
         world.renderer.info.reset();
         const t = now * 0.001;
         const dt = Math.min(0.05, (now - last) / 1000);
@@ -1665,7 +1831,7 @@ async function boot() {
             world.pulseKick();
         }
 
-        if (ride) {
+        if (ride && hud.phase === "explore") {
             // A real Checker carries you down 47th: rear seat, kerb side, looking up the street.
             ride.t += dt;
             const u = Math.min(1, ride.t / 4.6);
@@ -1691,14 +1857,14 @@ async function boot() {
                 hud.setRide(false);
                 hud.toast("END OF THE LINE — 47TH STREET", "#f5c518");
                 ride = null;
-                if (!isTouch()) controls.lock();
+                if (!isTouch() && hud.phase === "explore") controls.lock();
             }
         }
 
         // Before ENTER the camera belongs to the title shot, not the player.
         const attract = !hud.run.entered && !xr;
-        if (attract) attractShot(world.camera, t);
-        world.setHandsVisible(!attract && !driving.active);
+        if (attract) attractShot(world.camera, t, hud.reducedFx);
+        world.setHandsVisible(hud.run.hands && !attract && !driving.active);
         let move;
         if (attract) move = { dancing: false };
         else if (driving.active) { if (hud.phase === "explore") driving.update(dt, { stick: controls.stickInput, night: 1 - world.daylight.daylight, wet: world.weather.state.wet }); move = { dancing: false }; }
@@ -1765,7 +1931,7 @@ async function boot() {
             weatherSeed: dayHash(today),
             floorY: driving.active ? 0 : fy,
             phase,
-            dancing: move.dancing && onFloor,
+            dancing: move.dancing && onFloor, moving: move.moving, title: attract,
             // Avenue cars stop for you on foot, or for the car you're driving.
             trafficObstacles: [
                 ...(chase ? [{ x: chase.cop.x, z: chase.cop.z, r: 3.4, w: 1.1 }] : []),
@@ -1801,7 +1967,8 @@ async function boot() {
         feverFrame();
         runsWorld.update(dt, t, run);
         recordsFrame(dt, t, driving.active ? driving.car.position : p, outdoors, driving.active || Math.abs(fy) < 0.6);
-        if (feverButton) feverButton.hidden = !(hud.phase === "explore" && onFloor && !fever);
+        if (feverButton) feverButton.hidden = !(hud.phase === "explore" && onFloor && !fever && !driving.active);
+        if (touch && hud.phase === "explore") touchActions(onFloor);
         if (hud.phase === "explore") {
             const seen = world.city?.ads?.lastSeen || [];
             for (const id of seen) {
@@ -1822,14 +1989,18 @@ async function boot() {
         radioFrame();
         if (!driving.active && taxi.on) taxiFrame(dt, t); // out of the cab: the roof light goes off
         if (hud.phase === "explore" && driving.active) {
-            const fare = taxiFrame(dt, t), speedText = `${Math.round(Math.abs(driving.speed) * 2.237)} MPH`, mph = `${speedText}  ·  [F] GET OUT`, flag = flagNear();
+            const fare = taxiFrame(dt, t), flag = flagNear();
+            hud.setDash(driving.speed, audio.stationName(station), taxi.on);
+            const exit = touch ? "Tap Exit to get out" : "[F] GET OUT";
             // In a race the line is the race; at a flag, the offer; on a fare, the fare; otherwise what the car can do.
-            hud.setInteract(run ? `${speedText}  ·  ${courseById(run.course).name.toUpperCase()}  ·  [F] GIVE UP`
+            hud.setInteract(run ? `${courseById(run.course).name.toUpperCase()}  ·  ${touch ? "EXIT" : "[F]"} GIVE UP`
                 : flag ? `[E] RACE ${flag.name.toUpperCase()}  ·  GOLD ${raceClock(medalTimes(flag).gold)}${commerce.games.runs[flag.id] ? `  ·  YOUR BEST ${raceClock(commerce.games.runs[flag.id].best)}` : ""}`
-                : taxi.on ? `${mph}  ·  ${fare}  ·  [T] LIGHT OFF` : `${mph}  ·  [Q] VIEW  ·  [R] RADIO${inCab() ? "  ·  [T] TAXI LIGHT" : ""}`, true);
+                : taxi.on ? (touch ? fare : `${exit}  ·  ${fare}  ·  [T] LIGHT OFF`)
+                : touch ? exit : `${exit}  ·  [Q] VIEW  ·  [R] RADIO${inCab() ? "  ·  [T] TAXI LIGHT" : ""}`, true);
         } else if (hud.phase === "explore" && !ride) {
             if (fever) hud.setInteract("", false);
             else if (controls.sitting) hud.setInteract("[E] STAND UP  ·  WASD TO GET UP", true);
+            else if (dispatch.prompt) hud.setInteract(dispatch.prompt, true);
             else {
                 const target=interactionTarget();
                 if(target)hud.setInteract(target.prompt,true);
@@ -1851,26 +2022,35 @@ async function boot() {
         faresFrame(dt, t); // after taxiFrame, so a fare who just boarded or got out is drawn in their new pose
         if(hud.phase!=="explore")hud.setInteract("",false);
         const marker=document.getElementById("wayfinder");
-        marker.hidden=!destination||hud.phase!=="explore";
-        if(destination) {
-            const guidance=neighborhoodWaypoint(p,destination);
-            let target=guidance?.target||destination, hint=guidance?.hint||"";
-            if(destination.y<-2 && fy>-2) {target={x:-22.4,z:26.6};hint="SUBWAY STAIRS ↓";}
-            if(destination.y>2 && fy<2) {
-                const hotel=destination.id==="ice"||destination.id.startsWith("home-")||destination.x>16.5;
-                target=hotel?{x:37,z:9.5}:{x:14.6,z:9.7};
-                hint=hotel?"ASTORIA EAST STAIRS → 2F":"CLUB EAST STAIRS → LOUNGE";
+        const route = activeRoute();
+        marker.hidden = !route || hud.phase !== "explore";
+        if (!marker.hidden) {
+            world.camera.getWorldDirection(_dir);
+            const position = driving.active ? driving.car.position : p;
+            const guidance = neighborhoodWaypoint(position, route);
+            let target = guidance?.target || route, hint = guidance?.hint || "";
+            if (route.y < -2 && fy > -2) { target = { x: -22.4, z: 26.6 }; hint = "Subway stairs ↓"; }
+            if (route.y > 2 && fy < 2) {
+                const hotel = route.id === "ice" || route.id.startsWith("home-") || route.x > 16.5;
+                target = hotel ? { x: 37, z: 9.5 } : { x: 14.6, z: 9.7 };
+                hint = hotel ? "Astoria east stairs → 2F" : "Club east stairs → lounge";
             }
-            const dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz),cross=_dir.x*dz-_dir.z*dx,dot=_dir.x*dx+_dir.z*dz;
-            const arrow=dist<2?"●":dot<0?"↶":cross>1?"←":cross< -1?"→":"↑";
-            marker.textContent=`${arrow} ${destination.name} · ${Math.round(dist)} m${hint?" · "+hint:""} · M map`;
-        }
+            // Races supply their own exact gates. For other drives follow the
+            // connected streets, and leave the last few metres to the pedestrian.
+            if (!taxi.on) drivingRoute = driving.active && !run ? navigate(position, _dir, route) : null;
+            if (drivingRoute) { target = drivingRoute.target; hint = drivingRoute.hint; }
+            hud.setRoute(route.name, position, _dir, target, hint, drivingRoute?.metres);
+        } else if (!route) drivingRoute = null;
         if(hud.phase==="explore")mapUI.updateMini(mapState());
-        world.doors.update(dt,world.camera.position,controls.floorY,document.body.classList.contains("reduced-motion"));
+        world.doors.update(dt,world.camera.position,controls.floorY,hud.reducedFx);
         if(restoringProgress)return;
         savedAt+=dt;
-        if(savedAt>10&&hud.run.entered){savedAt=0;progress={...progress,night:{...progress.night,elapsed:clock.elapsedReal,commerce}};saveProgress(progress);}
+        if (savedAt > 10 && hud.run.entered) { savedAt = 0; checkpoint(); }
         if (attract && !xr) world.warmUp();
+        // Menus still update (time, interactions, saves), but the 3D scene
+        // behind them only needs an occasional refresh. Never throttle XR.
+        if (!xr && hud.phase !== "explore" && !attract && !pendingPhoto && now - lastPaint < 250) return;
+        lastPaint = now;
         if (xr) world.renderer.render(world.scene, world.camera);
         else world.composer.render();
         document.getElementById("cameraCapture").hidden = !commerce.expansion.camera || hud.phase!=="explore";
@@ -1885,4 +2065,7 @@ async function boot() {
     });
 }
 
-boot();
+boot().catch(error => {
+    console.error("Midtown could not start", error);
+    titleError("The city couldn’t load. Check your connection and try again.");
+});

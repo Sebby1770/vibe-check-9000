@@ -53,8 +53,12 @@ function empty() {
     };
 }
 
+function browserStorage() {
+    try { return globalThis.localStorage; } catch { return null; }
+}
+
 export function loadProgress(storage) {
-    const store = storage || (typeof localStorage !== "undefined" ? localStorage : null);
+    const store = storage || browserStorage();
     if (!store) return empty();
     try {
         const raw = store.getItem(PROGRESS_KEY);
@@ -94,11 +98,27 @@ let saveSink = null;
 export function setSaveSink(fn) { saveSink = typeof fn === "function" ? fn : null; }
 
 export function saveProgress(data, storage) {
-    const store = storage || (typeof localStorage !== "undefined" ? localStorage : null);
+    const store = storage || browserStorage();
     if (!storage) { try { saveSink?.(data); } catch { /* the local save below still happens */ } }
     if (!store) return data;
     try { store.setItem(PROGRESS_KEY, JSON.stringify(data)); } catch { /* Private mode and full storage still allow this night to play. */ }
     return data;
+}
+
+/** A backgrounded tab must not checkpoint over a newer save or an imported backup.
+ * Remember the actual stored string, even if the latest write hit a quota limit. */
+export function createSaveSession(storage) {
+    function read() {
+        try { return (storage || browserStorage())?.getItem(PROGRESS_KEY); } catch { return undefined; }
+    }
+    let previous = read();
+    return {
+        save(data) {
+            saveProgress(data, storage);
+            previous = read();
+        },
+        isCurrent() { return read() === previous; },
+    };
 }
 
 export function getLook(id) {
@@ -121,7 +141,11 @@ export function touchVisit(progress, today) {
         streak,
         visits: (progress.visits || 0) + 1,
         dareDone: false,
-        night: {...emptyNight(), commerce: normalizeCommerce({life: progress.night?.commerce?.life,neighborhood:progress.night?.commerce?.neighborhood})},
+        night: { ...emptyNight(), commerce: normalizeCommerce({
+            life: progress.night?.commerce?.life,
+            neighborhood: progress.night?.commerce?.neighborhood,
+            games: { dispatch: progress.night?.commerce?.games?.dispatch },
+        }) },
     };
 }
 

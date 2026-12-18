@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { addBox, unitBox } from "../kit.js";
 import { randomPedestrian, randomLounge } from "../human.js";
 import { createFilm } from "../shop-art.js";
-import { card, sharedMats, sleeveMats, shopRoom } from "./common.js";
+import { card, sharedMats, shopRoom } from "./common.js";
 
 export function colliders() {
   return [{ minX: 3.4, maxX: 8.6, minZ: 36.7, maxZ: 39.15, minY: -1, maxY: 1.7 }];
@@ -41,25 +41,14 @@ export function build({ root, mats, shop, lamp, place, crowds }) {
 
   shopRoom(root, mats, shop, 0x422936);
   card(root, ["THE RIVOLI", "BOX OFFICE →"], 2.6, 3.2, 39.76, 4.1, 0.55, { ink: "#e2bd7d", paper: "#422936" });
-  const sleeves = sleeveMats();
-  for (let i = 0; i < 3; i++) {
-    const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.8), sleeves[i]);
-    poster.position.set(-5 + i * 2.1, 2, 39.76);
-    poster.rotation.y = Math.PI;
-    root.add(poster);
-  }
   addBox(root, unitBox, new THREE.MeshStandardMaterial({ color: 0x5f273b, roughness: 1 }), 9.2, 2.15, 38.2, 0.2, 3.5, 3);
-  const curtain = new THREE.MeshStandardMaterial({ color: 0x702b3f, roughness: 1 });
-  for (const x of [9.65, 16.9])
-    for (let j = 0; j < 4; j++) addBox(root, unitBox, curtain, x + j * 0.12, 2.1, 39.5, 0.13, 3.5, 0.18 + (j % 2) * 0.1);
-  card(root, ["SCREEN ONE", "YOUR STUB IS YOUR INVITATION"], 13, 3.58, 39.76, 6.4, 0.2, { ink: "#d9c18c", paper: "#241e24" });
+  card(root, ["SCREEN ONE", "YOUR STUB IS YOUR INVITATION"], 13, 3.58, 39.102, 6.4, 0.2, { ink: "#d9c18c", paper: "#241e24" });
 
   addBox(root, unitBox, velvet, -2.2, 0.42, 35.2, 1.8, 0.18, 0.7);
   addBox(root, unitBox, velvet, -2.2, 0.72, 34.85, 1.8, 0.48, 0.16);
   addBox(root, unitBox, velvet, 8.4, 0.42, 35.2, 1.8, 0.18, 0.7);
   addBox(root, unitBox, velvet, 8.4, 0.72, 34.85, 1.8, 0.48, 0.16);
   addBox(root, unitBox, velvet, 17.0, 0.42, 36.6, 1.8, 0.18, 0.7);
-  addBox(root, unitBox, wood, 6.0, 1.15, 34.2, 0.7, 2.1, 0.12);
 
   return {
     film,
