@@ -3,7 +3,8 @@
    storefronts: treat them as read-only; create your own material to recolour anything. */
 import * as THREE from "three";
 import { addBox, unitBox } from "../kit.js";
-import { printedCard, recordSleeve } from "../shop-art.js";
+import { enamelSign } from "./lettering.js";
+import { recordSleeve } from "../shop-art.js";
 
 let SHARED;
 export function sharedMats() {
@@ -28,7 +29,7 @@ export function sleeveMats() {
 export function card(root, lines, x, y, z, w, h, options = {}) {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ map: printedCard(lines, options) }),
+    new THREE.MeshBasicMaterial({ map: enamelSign(lines,w,h,options) }),
   );
   mesh.position.set(x, y, z);
   mesh.rotation.y = Math.PI;

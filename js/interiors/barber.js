@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { addBox, unitBox } from "../kit.js";
 import { randomPedestrian } from "../human.js";
-import { checkerFloor } from "../shop-art.js";
+import { floorMaterial } from './flooring.js';
 import { card, sharedMats, shopRoom } from "./common.js";
 
 export function colliders() {
@@ -24,14 +24,14 @@ export function build({ root, mats, shop, lamp, place, crowds }) {
   addBox(root, unitBox, check, 35.9, 0.02, 36.0, 9.0, 0.04, 7.6);
   addBox(root, unitBox, black, 35.9, 0.025, 36.0, 9.0, 0.041, 7.6 * 0.08);
   addBox(root, unitBox, wood, 35.9, 0.7, 37.85, 7.6, 1.15, 0.7);
-  lamp(35.9, 35.2, 0xffe7a8, 22);
-  crowds.push(place(randomPedestrian(0.58, { outfit: "salesman", anim: "sit" }), 37.0, 35.55, Math.PI, "sit", { sitHips: 0.55 }));
+  lamp(35.9, 35.2, 0xffe7bf, 10).position.y = 3.04;
+  crowds.push(place(randomPedestrian(0.58, { outfit: "salesman", anim: "sit" }), 37.0, 35.55, Math.PI, "sit", { sitHips: 0.87 }));
   crowds.push(place(randomPedestrian(0.14, { outfit: "clerk", anim: "idle" }), 33.4, 33.8, 0.5, "idle"));
 
   shopRoom(root, mats, shop, 0xb5bbb0);
-  const barberTile = new THREE.MeshStandardMaterial({ map: checkerFloor("#38494a", "#e2d9c1", 16), roughness: 0.7 });
+  const barberTile = floorMaterial('barber');
   addBox(root, unitBox, barberTile, 35.9, 0.055, 36, 9, 0.06, 7.6);
-  card(root, ["TONY'S", "THREE CUTS. ONE GOOD PORTRAIT."], 35.9, 3.32, 39.8, 6.5, 0.5, { ink: "#53453b" });
+  card(root, ["TONY'S", "THREE CUTS. ONE GOOD PORTRAIT."], 35.9, 3.32, 39.8, 6.5, 0.5, { ink: "#fff0c6", paper: "#142d40", trim: "#f49475" });
   for (let i = 0; i < 4; i++) {
     addBox(root, unitBox, paper, 32.8 + i * 0.4, 1.36, 37.7, 0.17, 0.18, 0.17);
     addBox(root, unitBox, black, 36 + i * 0.18, 1.32, 37.7, 0.08, 0.04, 0.3);

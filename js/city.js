@@ -16,13 +16,41 @@ import { junctionStops47th } from "./openworld/avenue-sim.js";
 import { windowDisplays } from "./openworld/windows.js";
 import { southFronts } from "./fortyseventh.js";
 import { fireEscape, waterTowers } from "./roofline.js";
+import { upperStoreys } from "./skyline.js";
+import { buildShopfronts } from "./shopfronts.js";
 import { dressFacades } from "./facade-kit.js";
 import { buildStreetFittings } from "./street-fittings.js";
+import { towerLights } from "./tower/building.js";
+import { plazaLights } from "./openworld/belmont-layout.js";
 import { createLightPool } from "./render/light-pool.js";
 import { addNightLights } from "./vehicles/night-lights.js";
 
 const STEAM_N = 48;
 const _dummy = new THREE.Object3D();
+
+// Bend a walking lane just long enough to clear the stand, booths and
+// stairwell. The same slope turns the walker's shoulders into each bend.
+const sidewalkBends = [
+    // x at the two ends of the obstacle, width of approach, inner lane z
+    [[-13.52, -8.26, 3.88, 17.33], [-4.2, 2.39, 2.6, 16.86], [6.22, 8.58, 2.54, 14.16], [10.31, 12.47, 2, 14.65]],
+    [[-37.61, -36.4, 1.51, 29.61], [-24.5, -20.28, 2.61, 30.65], [-4.69, -3.3, 1.65, 29.61]],
+];
+function placeWalker(ped) {
+    const path = ped.userData.path;
+    const dir = Math.sign(path.x1 - path.x0);
+    const x = path.x0 + (path.x1 - path.x0) * ped.userData.t;
+    let z = path.z, slope = 0;
+    for (const [left, right, approach, target] of sidewalkBends[path.side]) {
+        const distance = Math.max(0, left - x, x - right);
+        if (distance >= approach) continue;
+        const u = 1 - distance / approach;
+        const bend = target - path.inner;
+        z += bend * u * u * (3 - 2 * u);
+        slope += bend * 6 * u * (1 - u) * (x < left ? 1 : -1) / approach;
+    }
+    ped.position.set(x, 0, z);
+    ped.rotation.y = dir * Math.PI / 2 - Math.atan(slope);
+}
 
 // Period vehicles come from js/vehicles/models.js; sedan() keeps the old call shape for every caller.
 function sedan(scene, { x, z, yaw = 0, taxi = false, color = 0x2a2a32, moving = 0, kind, seed = 0, driver }) {
@@ -38,8 +66,9 @@ function sedan(scene, { x, z, yaw = 0, taxi = false, color = 0x2a2a32, moving = 
    to be hidden beyond 24 m, but every light shown or hidden recompiled every lit material in view. */
 function shopLampPool(scene, lights) {
     const sources = lights.map((l) => ({ x: l.position.x, y: l.position.y, z: l.position.z, color: l.color.getHex(), intensity: l.intensity, distance: l.distance, decay: l.decay }));
+    sources.push(...plazaLights(), ...towerLights());
     for (const l of lights) scene.remove(l);
-    return createLightPool(scene, sources, { size: 5, range: 24 });
+    return createLightPool(scene, sources, { size: 5, range: 24, vertical: true });
 }
 
 export function buildCity(scene, adConfig = mergeAdConfig()) {
@@ -265,6 +294,18 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     // its own setback, including the service windows overlooking the alley.
     const displays = windowDisplays();
     for (const [i, cx] of [-48, 48].entries()) {
+        // Return walls over the diner and the hotel and facing the avenues.
+        for (const side of [-1, 1]) {
+            for (let row = 0; row < (i ? 4 : 3); row++) {
+                for (let k = 0; k < 11; k++) {
+                    const y = 8.18 + row * 3.25;
+                    if (i && side < 0 && y < 14.6) continue;
+                    winDummy.push({ x: cx + side * 9.05, y, z: -14.5 + k * 2.5,
+                        ry: side * Math.PI / 2, sx: 1.42, sy: 1.45,
+                        kind: (row * 3 + k * 5 + i) % 7 < 4 ? "off" : k % 2 ? "on" : "warm" });
+                }
+            }
+        }
         for (const [j, face] of [1, -1].entries()) {
             const z = -2 + face * 14.75, yaw = face > 0 ? 0 : Math.PI;
             addWindows(cx, 6.72, z - face * .2, 16, i ? 13 : 11, yaw, 31 + i * 2 + j);
@@ -431,6 +472,8 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
     // Fire escapes hang between the shop sign bands and clear of the fascia billboards.
     for (const x of [-32, -21.8, 11.3, 24.6]) fireEscape(trim, iron, x, 31.645, -1, 6.99, 2, 2.95);
     for (const mesh of trim.flush(root)) mesh.name = "Piers & ironwork";
+    const skyline = upperStoreys(root, tanks);
+    const shopfronts = buildShopfronts(root);
     waterTowers(root, tanks);
     addBox(root, unitBox, rusticated, 1.2, 3.92, 32.16, 80.4, 0.42, 0.4);
 
@@ -503,22 +546,21 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
 
     const peds = [];
     const paths = [
-        { z: 15.5, x0: -48, x1: 48, speed: 1.15 },
-        { z: 15.95, x0: 46, x1: -46, speed: 0.95 },
-        { z: 29.15, x0: -42, x1: 42, speed: 1.05 },
-        { z: 29.55, x0: 40, x1: -40, speed: 0.88 },
+        { side: 0, inner: 15.5, z: 15.5, x0: -48, x1: 48, speed: 1.15 },
+        { side: 0, inner: 15.5, z: 15.95, x0: 46, x1: -46, speed: 0.95 },
+        { side: 1, inner: 29.15, z: 29.15, x0: -42, x1: 42, speed: 1.05 },
+        { side: 1, inner: 29.15, z: 29.55, x0: 40, x1: -40, speed: 0.88 },
         { z: 22.8, x0: 0.2, x1: 0.2, speed: 0.7, cross: true, z0: 16.2, z1: 30.4 },
         { z: 22.8, x0: -27, x1: -27, speed: 0.65, cross: true, z0: 30.2, z1: 16.4 },
     ];
     for (let i = 0; i < 16; i++) {
         const path = paths[i % 4];
         const h = randomPedestrian(0.13 * i + 0.07);
-        const t0 = i / 16;
+        // The opening free-roam shot starts at the foot of the carpet.
+        const t0 = (i + .6) / 16;
         h.userData.path = path;
         h.userData.t = t0;
-        const x = path.x0 + (path.x1 - path.x0) * t0;
-        h.position.set(x, 0, path.z);
-        h.rotation.y = path.x1 > path.x0 ? Math.PI / 2 : -Math.PI / 2;
+        placeWalker(h);
         scene.add(h);
         peds.push(h);
     }
@@ -526,8 +568,8 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
         const path = paths[4 + (i % 2)];
         const h = randomPedestrian(0.61 * i + 0.2);
         h.userData.path = path;
-        h.userData.t = i / 4;
-        h.position.set(path.x0, 0, path.z0 + (path.z1 - path.z0) * (i / 4));
+        h.userData.t = (i + .88) / 4;
+        h.position.set(path.x0, 0, path.z0 + (path.z1 - path.z0) * h.userData.t);
         scene.add(h);
         peds.push(h);
     }
@@ -547,6 +589,8 @@ export function buildCity(scene, adConfig = mergeAdConfig()) {
 
     return {
         facadeKit,
+        skyline,
+        shopfronts,
         windowMats: [winOn, winWarm],
         root,
         ads,
@@ -635,15 +679,15 @@ export function updateCity(city, dt, t, { outside, reduced, lampMul = 1, rain = 
         } else {
             const span = path.x1 - path.x0;
             ped.userData.t = (ped.userData.t + (dt * path.speed) / Math.abs(span)) % 1;
-            ped.position.x = path.x0 + span * ped.userData.t;
-            ped.position.z = path.z;
-            ped.rotation.y = span > 0 ? Math.PI / 2 : -Math.PI / 2;
+            placeWalker(ped);
         }
     }
 
     city.velvet.update(t, lampMul, reduced);
 
     const mul = Number.isFinite(lampMul) ? lampMul : 1;
+    city.skyline.update(Math.min(1, mul));
+    city.shopfronts.update(Math.min(1, mul));
     city.displays.material.emissiveIntensity = .05 + .66 * mul;
     if (city.winOn) {
         const pulse = (reduced?.9:.9+Math.sin(t*.55)*.035)*Math.max(.38,Math.min(1,mul));

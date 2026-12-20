@@ -1,6 +1,6 @@
 /* Counter dressing on 47th. The middle of each worktop is reserved for story props.
    Counter faces, taps and seats all use the original interaction coordinates. */
-import {workshop, brass, chrome, jade, walnut, burgundy, cream, opal, black, glow, neon, mint} from './workshop.js';
+import {workshop, brass, chrome, jade, walnut, burgundy, cream, opal, black, glow, neon, mint, metal} from './workshop.js';
 
 const right=Math.PI/2, back=Math.PI, chalk=0xeedfc2;
 const glass=[0x1c634f,0x87441f,0x953c44,0x283e6d,0x629791];
@@ -19,11 +19,15 @@ function fascia(t,x,z,w,h,c,trim=brass) {
   t.shadow(x,.093,z,w*1.4,2);
 }
 
-function bottle(t,x,y,z,c,i){
+function bottle(t,x,y,z,c,i,facing=back){
   const {cyl}=t,r=.082+i%3*.009;
-  t.bottle(c,x,y,z,r);
+  t.bottle(metal(c),x,y,z,r);
   cyl(i%2?brass:burgundy,x,y+.37,z,.046,.047,.046,8);
   cyl(i%3?cream:0xd18d50,x,y+.114,z,r+.004,.107,r+.004,8);
+  // Enamel shield and neck foil. The seal faces the aisle on side shelving.
+  t.box(i%2?burgundy:jade,x+Math.sin(facing)*(r+.005),y+.114,z+Math.cos(facing)*(r+.005),
+        .054,.054,.008,facing,0,Math.PI/4);
+  cyl(brass,x,y+.305,z,.051,.019,.051,8);
 }
 
 function cabinets(t,cx,soda) {
@@ -36,6 +40,7 @@ function cabinets(t,cx,soda) {
     box(wood,cx,y,39.635,7.67,.051,.324);
     box(trim,cx,y,39.461,7.68,.034,.039);
     box(soda?mint:opal,cx,y+.036,39.593,7.62,.021,.054);
+    pool(soda?0x96ffde:0xff9e52,cx,y+.17,39.796,9.29,.62,back,0);
     for(let i=0;i<16;i++){
       const k=i+row*7;
       bottle(t,cx-3.49+i*.466,y+.027,39.63,glass[k%5],k);
@@ -61,7 +66,7 @@ function cabinets(t,cx,soda) {
           cyl(wood,a,y+.201,z,.118,.143,.118,10);
           cyl(brass,a,y+.37,z,.123,.051,.123,10);
           box(cream,a-sign*.119,y+.214,z,.019,.061,.113);
-        }else bottle(t,x-sign*.09,y+.034,z,glass[k%5],k);
+        }else bottle(t,x-sign*.09,y+.034,z,glass[k%5],k,-sign*right);
       }
     }
     t.shadow(x,.092,35.8,2.08,6.4);
@@ -89,6 +94,13 @@ function cabinets(t,cx,soda) {
       for(const z of [37.85,38.331])cyl(brass,x,1.592,z,.375,.044,.375,18,0,right);
       cyl(brass,x,1.538,37.698,.037,.16,.037,10,0,right);
       box(brass,x,1.541,37.635,.174,.043,.041);
+      // End-grain barrel head with black iron bands and a recessed centre.
+      cyl(black,x,1.592,37.728,.357,.026,.357,22,0,right);
+      cyl(0x9f5e33,x,1.592,37.708,.321,.022,.321,22,0,right);
+      for(const dx of [-.20,-.1,0,.1,.20]){
+        box(walnut,x+dx,1.592,37.693,.009,2*Math.sqrt(.318**2-dx*dx),.006);
+      }
+      for(let k=0;k<12;k++)t.oval(brass,x+Math.cos(k*.524)*.337,1.592+Math.sin(k*.524)*.337,37.708,.012,.012,.011);
     }
   }else{
     for(const [k,x] of [-24.6,-24.23,-23.86].entries()){
@@ -133,6 +145,25 @@ function florist(t){
     for(const [k,z] of [33.746,34.98,36.31].entries())bouquet(t,-12.2+sign*1.927,z,k+(sign>0?1:0));
     t.print('garden',x-sign*.117,2.218,35.919,1.943,1.523,-sign*right);
     for(const z of [33.819,38.049])t.sconce(x-sign*.075,2.084,z,-sign*right);
+    // Asparagus fern, ivy and wisteria spilling out of each hanging basket.
+    for(const z of [33.8,36,38.2]){
+      const cx=-12.2+sign*2;
+      t.hoop(brass,cx,3.29,z,.232);
+      for(let i=0;i<6;i++){
+        const a=i*2.4;
+        const px=cx+Math.sin(a)*.29,pz=z+Math.cos(a)*.29;
+        const drop=.32+(i%3)*.142;
+        t.cyl(0x396249,px,3.079-drop*.5,pz,.008,drop,.007,5);
+        for (let j=0;j<5;j++){
+          const lean=j%2?1:-1,h=3.09-j*drop*.215;
+          t.oval(j%2?0x437348:0x83a052,px+lean*.049,h,pz,.058,.094,.027,a,.36,lean*.67);
+        }
+        if(i%2===0)for(let j=0;j<4;j++){
+          const r=.067-j*.011;
+          t.oval(j%2?0xa470a5:0xcf98c5,px,3.12-drop-j*.055,pz,r,r,r);
+        }
+      }
+    }
     for(const j of [0,1,2])t.box(jade,-12.2+sign*(1.08+j*.69),3.569,36,.063,.066,7.5);
   }
   for(let i=0;i<8;i++)t.box(jade,-12.2,3.502,32.6+i*.951,5.912,.064,.069);
@@ -155,12 +186,18 @@ function barber(t){
     cyl(chrome,x,.122,35.55,.419,.089,.469,20);
     cyl(black,x,.332,35.55,.147,.333);
     cyl(chrome,x,.47,35.55,.234,.104,.18);
-    box(burgundy,x,.657,35.55,.671,.199,.641);
-    box(burgundy,x,1.003,35.836,.692,.61,.172,0,.117);
+    t.padded(chrome,x,.569,35.55,.696,.104,.643);
+    t.padded(burgundy,x,.665,35.55,.671,.199,.641);
+    t.padded(burgundy,x,1.003,35.836,.692,.61,.172,0,.117);
+    for(let k=-2;k<=2;k++){
+      t.padded(0xb5353b,x+k*.122,1.012,35.767,.117,.551,.079,0,.117);
+      t.padded(0xb5353b,x+k*.122,.663,35.245,.117,.139,.055);
+    }
     for(const dx of [-.371,.371]){
       for(const dz of [-.221,.261])cyl(chrome,x+dx,.704,35.55+dz,.029,.405);
       box(chrome,x+dx,.884,35.569,.112,.063,.712);
-      box(burgundy,x+dx,.951,35.569,.138,.092,.72);
+      t.padded(burgundy,x+dx,.951,35.569,.138,.092,.72);
+      for(const dy of [.69,1.25])cyl(chrome,x+dx*.9,dy,35.839,.034,.14,.034,10);
       box(chrome,x+dx*.716,.374,35.164,.048,.496,.066,0,.716);
     }
     box(chrome,x,.184,34.973,.617,.051,.228);
@@ -170,6 +207,12 @@ function barber(t){
     for(const dx of [-.68,.62]){
       cyl(jade,x+dx,1.38,37.653,.063,.223);
       cyl(chrome,x+dx,1.54,37.653,.033,.094);
+    }
+    for(const side of [-1,1]){
+      const px=x+side*.906;
+      box(brass,px,2.11,39.71,.069,1.14,.09);
+      t.pool(0xffc890,px,2.1,39.638,.65,1.6,back,0);
+      for(const h of [1.7,2.1,2.5])cyl(brass,px,h,39.63,.068,.104,.068,10,0,right);
     }
     t.pendant(x,2.896,35.547,.819,burgundy,.928);
   }

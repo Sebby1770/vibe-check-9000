@@ -1,6 +1,7 @@
 /* Small, shared material library. An entire room uses one draw per finish, regardless of
    the number of accents, framed prints, individual products, contact shadows or light pools. */
 import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {boxBatch} from './batch.js';
 import {gallery} from './murals.js';
 
@@ -10,6 +11,7 @@ const light = new THREE.MeshBasicMaterial({vertexColors:true});
 const sphere = new THREE.SphereGeometry(1,10,6), plane = new THREE.PlaneGeometry(1,1);
 const smallSphere = new THREE.SphereGeometry(1,7,4);
 const ring = new THREE.TorusGeometry(1,.074,5,22);
+export const cushion = new RoundedBoxGeometry(1,1,1,1,.155);
 const glassProfile = new THREE.LatheGeometry([
   [0,0],[1,0],[1,.24],[.48,.297],[.48,.358],[0,.358],
 ].map(([x,y])=>new THREE.Vector2(x,y)),8);
@@ -107,6 +109,7 @@ export function workshop(root,id,x,y,z,range=32) {
   const box=(c,...p)=>batch.box(solid(c),...p);
   const cyl=(c,x,y,z,r,h,base=r,n=12,ry=0,rx=0,rz=0)=>batch.cyl(solid(c),x,y,z,r,base,h,n,ry,rx,rz);
   const oval=(c,x,y,z,w,h,d,...angles)=>batch.geo(solid(c),Math.max(w,h,d)<.15?smallSphere:sphere,x,y,z,w,h,d,...angles);
+  const padded=(c,...p)=>batch.geo(solid(c),cushion,...p);
   const bottle=(c,x,y,z,r)=>batch.geo(solid(c),glassProfile,x,y,z,r,1,r);
   const hoop=(c,x,y,z,r,ry=0,rx=Math.PI/2)=>batch.geo(solid(c),ring,x,y,z,r,r,r,ry,rx);
   function shadow(x,y,z,w,d,ry=0) {
@@ -164,6 +167,6 @@ export function workshop(root,id,x,y,z,range=32) {
       box(cover,x-Math.sin(a)*.14,t,z-Math.cos(a)*.14,.4,.093,.032,a);
     }
   }
-  return {box,cyl,oval,bottle,hoop,shadow,pool,paper,parquet,carpet,print,pendant,sconce,stack,
+  return {box,cyl,oval,padded,bottle,hoop,shadow,pool,paper,parquet,carpet,print,pendant,sconce,stack,
     flush:()=>batch.flush(group)};
 }

@@ -230,3 +230,25 @@ body.pre-night .icon-btn:hover, .boot-scene:hover, .start-row button:hover {
     .boot-poster, .boot .cta { transition: none; }
     .boot .cta:disabled::after { animation: none; }
 }
+
+/* Each Belmont entry point shows a view from its own floor. */
+body[data-start="tower"] .boot-poster {
+    background-image: linear-gradient(90deg,#03151dce 5%,#05192060 40%,transparent 70%), url("site/img/scope.webp");
+    background-position: center, 30% center;
+}
+@media(max-width:760px) {
+    body[data-start="tower"] .boot-poster {
+        background-image: linear-gradient(#07101a77,#07101ab5), url("site/img/scope.webp");
+        background-position: center;
+    }
+}
+body[data-start="salon"] .boot-poster {
+    background-image: linear-gradient(90deg,#03151dee 5%,#05192090 38%,transparent 70%), url("site/img/belmont.webp");
+    background-position: center, 15% center;
+}
+@media(max-width:760px) {
+    body[data-start="salon"] .boot-poster {
+        background-image: linear-gradient(#07101a8c,#07101abf), url("site/img/belmont.webp");
+        background-position: center;
+    }
+}

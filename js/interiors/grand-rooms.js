@@ -1,5 +1,6 @@
 /* Large venues. Keep all solid details inside the original counter / seat footprints.
    The open side faces the street (positive Z), including both window bays. */
+import {pieCase, concierge} from './booths.js';
 import {workshop, brass, chrome, jade, walnut, burgundy, cream, opal, black, glow, neon, mint} from './workshop.js';
 
 const right=Math.PI/2, left=-right;
@@ -68,6 +69,7 @@ function diner(t,lamp) {
     box(chrome,x-.24,1.315,3.15,.218,.247,.14);
     box(cream,x-.24,1.33,3.079,.154,.133,.012);coffee(t,x,1.19,2.68);
   }
+  pieCase(t);
   // Fresh pies and sodas on the entrance display.
   for(const x of [-26.3,-21.92,-21.22,-20.55]){
     cyl(chrome,x,1.52,6.86,.27,.066);
@@ -82,7 +84,7 @@ function diner(t,lamp) {
   for(const z of [-8,-4,0,7]){
     coffee(t,-34.9,.65,z+.15);
     shadow(-36.6,.084,z,3,3);shadow(-34.7,.083,z,2.6,2.47);
-    for(let i=-3;i<=3;i++)box(0xb8473d,-37.08,.99,z+i*.215,.113,.86,.197);
+    for(let i=-3;i<=3;i++)t.padded(0xb8473d,-37.08,.99,z+i*.215,.113,.86,.197);
     t.pendant(-34.7,2.69,z,1.28,burgundy,1.24);
     pool(0xffb15a,-34.7,.659,z,1.75,1.56);
   }
@@ -163,6 +165,7 @@ function foyer(t) {
     box(cream,21.91+i*.44,1.724+j*.42,5,.192,.062,.04);
     if((i+j)%3)oval(brass,21.91+i*.44,1.526+j*.42,5.038,.054,.065,.017);
   }
+  concierge(t);
   // The rear of the property stand faces the main entrance.
   print('skyline',28.9,.86,9.083,1.23,1.02);
   box(jade,28.9,1.72,8.833,1.78,.91,.042);

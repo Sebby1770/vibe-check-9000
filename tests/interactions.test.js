@@ -89,7 +89,12 @@ assert.equal(
 {
   const { register } = await import("node:module");
   const three = new URL("../vendor/three/build/three.module.js", import.meta.url).href;
-  const hook = `export async function resolve(s, c, n) { return s === "three" ? { url: ${JSON.stringify(three)}, shortCircuit: true } : n(s, c); }`;
+  const addons = new URL("../vendor/three/examples/jsm/", import.meta.url).href;
+  const hook = `export async function resolve(s, c, n) {
+    if (s === "three") return { url: ${JSON.stringify(three)}, shortCircuit: true };
+    if (s.startsWith("three/addons/")) return { url: ${JSON.stringify(addons)} + s.slice(13), shortCircuit: true };
+    return n(s,c);
+  }`;
   register("data:text/javascript," + encodeURIComponent(hook));
   const { interiorColliders } = await import("../js/interiors/index.js");
   const { PROPS } = await import("../js/people.js");

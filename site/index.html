@@ -88,17 +88,42 @@
                 </div>
             </div>
         </section>
-        <a class="bulletin" href="play/?start=dispatch">
+        <a class="bulletin" href="play/?start=tower">
             <div class="wrap">
-                <svg class="phone" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor">
-                    <path d="M11 12c5-2 9-2 13-2s8 0 13 2q8 3 8 10l-11-1q0-5-4-5H18q-4 0-4 5L3 22q0-7 8-10Zm-8 12 11-1v3L3 27zm31-1 11 1v3l-11-1z"/>
-                    <path fill-rule="evenodd" d="M17 19h3v3h8v-3h3v7l9 10v4H8v-4l9-10zM24 25a6 6 0 1 0 0 12 6 6 0 1 0 0-12Zm0 2a4 4 0 1 1 0 8 4 4 0 1 1 0-8Z"/>
+                <svg class="bulletin-star" aria-hidden="true" viewBox="0 0 40 40" fill="currentColor">
+                    <path d="M20 0l3 15 10-8-8 10 15 3-15 3 8 10-10-8-3 15-3-15-10 8 8-10-15-3 15-3L7 7l10 8Z"/>
                 </svg>
                 <span class="kicker">New in {{VERSION}}</span>
-                <strong>Midnight Dispatch</strong>
-                <span class="call">Answer the call <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></span>
+                <strong>Starlight Pass</strong>
+                <span class="call">Bowl at the Belmont <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></span>
             </div>
         </a>
+
+        <section class="wrap section starlight" aria-labelledby="starlight-title">
+            <header>
+                <p class="kicker section-label">Belmont Plaza <span aria-hidden="true">◆</span> 50th Street</p>
+                <h2 id="starlight-title"><a href="play/?start=tower">Starlight Pass</a></h2>
+                <p class="intro">Take the guest elevator to three new floors. Collect a stamp on each, then head to the roof to set off fireworks over Midtown.</p>
+            </header>
+            <div class="floor-guide">
+                <article>
+                    <img src="img/lanes.webp" alt="Bowling balls line the polished lanes beneath the Lucky Lanes marquee." width="1504" height="846" loading="lazy">
+                    <h3><span role="img" aria-label="Fifth floor">05</span> Lucky Lanes</h3>
+                    <p>Lane 07 is yours. Aim for the pocket, put a little hook on the ball and knock down 12 pins in three frames.</p>
+                </article>
+                <article>
+                    <img src="img/studio.webp" alt="Reel-to-reel tape decks flank the mixing desk at WBLM 900 AM." width="1504" height="846" loading="lazy">
+                    <h3><span role="img" aria-label="Ninth floor">09</span> WBLM 900</h3>
+                    <p>Build a rhythm, add a melody and put your record on the air. Tune in from a car or save a WAV to take home.</p>
+                </article>
+                <article>
+                    <img src="img/scope.webp" alt="A brass telescope points skyward beneath the neon Starlight Gardens sign." width="1504" height="846" loading="lazy">
+                    <h3><span role="img" aria-label="Rooftop">R</span> Starlight Gardens</h3>
+                    <p>Look through the brass telescope. Trace the Crown, the Swan and the Dipper above the city lights.</p>
+                </article>
+            </div>
+            <a class="ticket" href="play/?start=tower"><svg aria-hidden="true"><use href="#start"/></svg>Start on 5F <span aria-hidden="true">Admit 1</span></a>
+        </section>
 
         <section class="wrap section" id="city" aria-labelledby="night-title">
             <p class="kicker section-label">The 12:04 <span aria-hidden="true">◆</span> Story mode</p>
@@ -108,7 +133,7 @@
                 <div class="stops">
                     <div class="stop">
                         <h3><time datetime="22:00">10:00</time> Velvet Tuesday</h3>
-                        <img src="img/hero.jpg" alt="Dancers fill the glowing glass floor beneath a mirror ball and chandelier at Velvet Tuesday." width="1600" height="900" loading="lazy">
+                        <img src="img/hero.jpg" alt="Dancers fill the glass floor beneath a mirror ball and a blue and gold ceiling at Velvet Tuesday." width="1600" height="900" loading="lazy">
                         <p>Bruno works the velvet rope. Inside, REXA is at the booth. That’s the last place you remember before the world changed.</p>
                     </div>
                     <div class="stop">
@@ -118,7 +143,7 @@
                     </div>
                     <div class="stop">
                         <h3><time datetime="23:00">11:00</time> Dottie’s diner</h3>
-                        <img src="img/diner.jpg" alt="Dottie stands by the red stools and chrome counter, with a yellow cab visible through the diner windows." width="1600" height="900" loading="lazy">
+                        <img src="img/diner.jpg" alt="Red booths and a chrome counter flank the checkered tile floor beneath Dottie’s sign." width="1600" height="900" loading="lazy">
                         <p>Stop for pie and coffee. If your wallet’s light, work a shift behind the counter before you head back out onto 47th.</p>
                     </div>
                     <div class="stop">
@@ -157,6 +182,12 @@
                 <p class="intro">Take a break from the story. There’s a kilometre of Manhattan to explore, from the Garment District under the El to the North River piers.</p>
                 <div class="routes">
                     <article>
+                        <img src="img/belmont.webp" alt="The blue and gold celestial globe above the desk in the Belmont Plaza." width="1600" height="900" loading="lazy">
+                        <h3>Photo Salon</h3>
+                        <p>Borrow a camera at the Belmont Plaza. Photograph six Midtown rooms and see your own prints hanging in the hotel galleries.</p>
+                        <a href="play/?start=salon" class="link">Visit the Plaza <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+                    </article>
+                    <article>
                         <img src="img/rivoli.webp" alt="A green payphone glowing outside the Rivoli." width="1280" height="720" loading="lazy">
                         <h3>Midnight Dispatch</h3>
                         <p>Trace a call across three payphones. Match the letters to the numbers on the dial, then decide who gets the last call. Quick, clean connections pay extra.</p>
@@ -194,10 +225,11 @@
                     <dl>
                         <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk. Hold Shift to run.</dd></div>
                         <div><dt><kbd>Mouse</kbd></dt><dd>Click the screen to look around, or drag.</dd></div>
-                        <div><dt><kbd>E</kbd></dt><dd>Talk, buy, sit, use a phone or ride the subway.</dd></div>
+                        <div><dt><kbd>E</kbd></dt><dd>Talk, shop, sit, use a phone, call the elevator or ride the subway.</dd></div>
                         <div><dt><kbd>M</kbd></dt><dd>Open the map. Press / to search or click a spot to mark a route.</dd></div>
                         <div><dt><kbd>L</kbd></dt><dd>Check your wallet, job and home.</dd></div>
                         <div><dt><kbd>P</kbd></dt><dd>Open Midnight Dispatch.</dd></div>
+                        <div><dt><kbd>C</kbd></dt><dd>Take a picture. Borrow a camera from the Photo Salon in the pause menu.</dd></div>
                         <div><dt><kbd>G</kbd></dt><dd>Play Floor Fever on the dance floor.</dd></div>
                         <div><dt><kbd>V</kbd></dt><dd>Hold to see echoes once the visor is tuned.</dd></div>
                         <div><dt><kbd>Esc</kbd></dt><dd>Pause, change settings or manage saves.</dd></div>
@@ -237,7 +269,18 @@
             </div>
             <div class="folds">
                 <details open>
-                    <summary><span>{{VERSION}}</span> Midnight Dispatch</summary>
+                    <summary><span>{{VERSION}}</span> Starlight Pass</summary>
+                    <p>The Belmont Plaza elevator now stops at Lucky Lanes, the WBLM studio and Starlight Gardens. Visit in any order. Your best bowling score, record and finished star charts carry over to the next night.</p>
+                    <p>With all three stamps, start the fireworks at the rooftop telescope. The first show pays $150. Come back for an encore any time.</p>
+                    <a class="link" href="play/?start=tower">Play Starlight Pass <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+                </details>
+                <details>
+                    <summary><span>v44</span> The Belmont Photo Salon</summary>
+                    <p>Step into the Belmont Plaza on 50th Street. Visit the Palm Court, see the brass globe under the stars and take a seat in the galleries. Pick up a camera at the desk to begin your first exhibition.</p>
+                    <a class="link" href="play/?start=salon">Enter the Photo Salon <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+                </details>
+                <details>
+                    <summary><span>v42</span> Midnight Dispatch</summary>
                     <p>A long-lost record, a last-minute stand-in and a tugboat missing for twenty years. Press P or open Dispatch in the pause menu to choose a line. Walk up to a ringing phone and press E to answer.</p>
                     <a class="link" href="play/?start=dispatch">Play Midnight Dispatch <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
                 </details>

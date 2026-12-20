@@ -891,10 +891,11 @@ export function build({ root, mats, lamp, place, crowds }) {
 
   const light = lamp(-34.6, 35.6, 0xffc488, 34);
   light.position.y = 3.0;
+  lamp(-31.3, 36.7, 0xff94ce, 4).distance = 4.5;
 
   crowds.push(place(randomPedestrian(0.21, { outfit: "raver", anim: "idle" }), -36.85, 36.1, -PI / 2, "idle"));
   crowds.push(place(randomPedestrian(0.44, { outfit: "host", anim: "lean" }), -28.62, 35.0, -PI / 2, "lean"));
-  crowds.push(place(randomPedestrian(0.62, { outfit: "dj", anim: "sit" }), -36.3, 37.02, 0, "sit", { sitHips: 0.54 }));
+  crowds.push(place(randomPedestrian(0.62, { outfit: "dj", anim: "sit" }), -36.3, 37.02, 0, "sit", { sitHips: 0.65 }));
 
   let level = [0.4, 0.5];
   return {

@@ -18,6 +18,30 @@ The parks have four usable benches. The club plays original jazz-house, while a 
 
 No install. Click **ENTER THE NIGHT**.
 
+## New in v45 · Starlight Pass
+
+Choose **Starlight Pass** on the title screen to start at Lane 07. From the street, walk into the Belmont Plaza under the red canopy on 50th Street and use the guest elevator in the Photo Salon. **Esc → Starlight Pass** opens the same directory. Upstairs, press **B** or tap **Elevator** to change floors.
+
+Use **E** or tap **Use** at each activity. You can visit the floors in any order.
+
+| Floor | What to do |
+| --- | --- |
+| 05 · Lucky Lanes | Aim down the center lane, set hook and power, then roll. Knock down 12 pins across three frames for a stamp. Each pin scores one point, with up to two rolls per frame. A perfect game scores 30. |
+| 09 · WBLM 900 | Make a 16-step loop with a rhythm and a melody. **Broadcast** saves it and earns a stamp. Press **R** in a car until WBLM comes on, or **Save WAV** at the desk to keep a four-bar stereo recording. |
+| R · Starlight Gardens | Walk up to the brass telescope. Connect the stars in the order shown on each of three charts, including return visits to the same star. |
+
+With all three stamps, return to the telescope to light the skyline and collect **$150** in game. Encores are free. Your high score, broadcast, charts and prize status carry over to the next night in this browser.
+
+## v44 · The Belmont Photo Salon
+
+Choose **Photo Salon** on the title screen or step under the red canopy on 50th Street. Walk up to the desk beneath the turning brass globe and press **E**. You can also take the assignment from **Esc → Photo Salon**.
+
+Borrow a camera and photograph six rooms in any order. **C** or **Take photo** captures the scene. Try shooting the dance floor from the entrance, climbing to the supper club for Velma’s set, then heading out to Dottie’s, Rex’s, Lily’s and the Astoria. The subway connects Belmont Plaza and 47 St – Rivoli.
+
+Your photographs replace the sepia prints on the gallery walls. Return to the desk to open the exhibition for a one-time **$75** in-game fee. Save a contact sheet or pick a room to retake its photo. The exhibition stays in your save across nights, even if you clear your regular album.
+
+The Plaza’s ground floor also has a fountain, a skyline mural and four seats overlooking the show. High and Ultra add live reflections to the marble floor. Around Midtown, look for the new club ceiling, lights that follow the music, stepped towers, neon shop signs and nine refurnished interiors along 47th Street.
+
 ## New in v43 · The cast and the city
 
 Start at **Velvet Tuesday**. REXA cues a record at the decks and ION works behind the illuminated bar. Take the stairs to the supper club for Velma’s set. Watch her hand stay on the microphone as she moves. The piano, score, drum kit and cymbals are all modeled in 3D.
@@ -229,6 +253,8 @@ npm test
 npm run test:characters
 npm run test:design
 npm run test:interiors
+npm run test:exhibition
+npm run test:tower
 npm run test:midtown
 npm run test:dispatch
 ```

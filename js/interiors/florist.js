@@ -16,11 +16,11 @@ export function build({ root, mats, shop, lamp, place, crowds }) {
   const { brass, paper } = sharedMats();
   addBox(root, unitBox, cream, -12.2, 0.02, 36.0, 6.0, 0.04, 7.6);
   addBox(root, unitBox, wood, -12.2, 0.48, 38.3, 4.8, 0.7, 1.2);
-  lamp(-12.2, 35.4, 0xff88aa, 20);
+  lamp(-12.2, 35.4, 0xffadbd, 11).position.y = 3.02;
   crowds.push(place(randomLounge(0.18, { anim: "idle" }), -10.8, 34.6, -0.5, "idle"));
 
   shopRoom(root, mats, shop, 0xc2b29b);
-  card(root, ["LILY'S FLOWER STUDIO", "A LITTLE COLOR FOR THE PIANO"], -12.2, 3.45, 39.8, 4.8, 0.4, { ink: "#75404b" });
+  card(root, ["LILY'S FLOWER STUDIO", "A LITTLE COLOR FOR THE PIANO"], -12.2, 3.405, 39.77, 4.8, 0.47, { ink: "#fff1d9", paper: "#6d273b", trim: "#ffcab2" });
   addBox(root, unitBox, paper, -12.2, 0.9, 38.3, 2.5, 0.02, 0.6);
   addBox(root, unitBox, brass, -11.1, 0.95, 38.0, 0.28, 0.055, 0.12);
   return {};

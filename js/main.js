@@ -10,6 +10,13 @@ import { LIFE_PROPS } from './life-world.js';
 import { createExpansionUI } from "./expansion-ui.js";
 import { finishCounter, followSignal, takeSnack, finishDuet, addPhoto, removePhoto, SIGNAL_SET, STREET_PLACES } from "./expansion.js";
 import { STREET_PROPS } from "./street-life.js";
+import { towerSeats } from "./tower/building.js";
+import { towerTargets } from "./tower/layout.js";
+import { createTowerUI } from "./tower/ui.js";
+import { countStamps, record as updatePass } from "./tower/pass.js";
+import { SUBJECTS, exhibitionRoute, hangPrint, openShow, salonWaypoint } from "./exhibition.js";
+import { createExhibitionUI, proofPrint } from "./exhibition-ui.js";
+import { ENTRY as PLAZA_ENTRY, SALON_DESK, SEATS as SALON_SEATS } from "./openworld/belmont-layout.js";
 import { framePhoto, drawPhotoPostcard } from "./postcards.js";
 import { downloadCard } from "./share.js";
 import { VRButton } from "three/addons/webxr/VRButton.js";
@@ -175,6 +182,7 @@ async function boot() {
     if (bill.dare) progress = { ...progress, dareId: bill.dare.id };
     saveProgress(progress);
     let commerce = normalizeCommerce(progress.night.commerce);
+    if (commerce.exhibition.active) commerce.expansion.camera = true;
     let story = normalizeStory(progress.story);
     const title = mountTitle(story, commerce.games.dispatch?.call);
     // Browser tests drive the scene directly: the story waits to be started by hand under ?inspect.
@@ -247,7 +255,7 @@ async function boot() {
         onEnter: async () => {
             controls.resetSpawn();
             controls.setFov(hud.run.fov);
-            // All four entries share one city, clock and save. Plot tracking can be
+            // All entries share one city, clock and save. Plot tracking can be
             // picked up again from the pause menu without erasing any chapter.
             if (title.selected === "story") {
                 if (story.started || !inspectMode) destination = null;
@@ -256,7 +264,14 @@ async function boot() {
             } else {
                 trackingStory = false;
                 destination = null;
-                if (title.selected === "taxi") {
+                if (title.selected === "tower") {
+                    towerUI.arrive("lanes");
+                } else if (title.selected === "salon") {
+                    controls.place(PLAZA_ENTRY.x, PLAZA_ENTRY.z + 2);
+                    world.camera.lookAt(SALON_DESK.x, 3.9, SALON_DESK.z + 4);
+                    hud.setZone("plaza", zoneLabel("plaza"));
+                    hud.toast(touch ? "Walk up to the desk and tap Use." : "Walk up to the Photo Salon desk and press E.", "#ffdc94");
+                } else if (title.selected === "taxi") {
                     controls.place(14.4, 16.6, 14.4, 18.85);
                     if (toggleDrive() && inCab()) switchTaxi();
                 } else {
@@ -501,7 +516,7 @@ async function boot() {
     const driving = createDriving({ scene: world.scene, camera: world.camera, colliders: world.colliders, city: world.city, audio, hud, avenues: world.avenues });
     world.markShadows(world.scene);
     function toggleDrive() {
-        if (hud.phase !== "explore" || ride) return false;
+        if (hud.phase !== "explore" || ride || controls.floorY >= 15) return false;
         if (driving.active) {
             const out = driving.exit();
             if (out) { controls.place(out.x, out.z, out.lookX, out.lookZ); hud.toast("BACK ON FOOT", "#e0b25a"); }
@@ -726,8 +741,9 @@ async function boot() {
 
     // --- the car radio: on as you get in (the station you left it on), R turns the dial, off as you get out
     const RADIO_KEY = "vibe.radio";
+    const dial = () => audio.stations.filter(id => id !== "wblm" || commerce.starlight.song);
     let station = "swing", wasDriving = false;
-    try { station = audio.stations.includes(localStorage.getItem(RADIO_KEY)) ? localStorage.getItem(RADIO_KEY) : "swing"; } catch { /* storage blocked */ }
+    try { station = dial().includes(localStorage.getItem(RADIO_KEY)) ? localStorage.getItem(RADIO_KEY) : "swing"; } catch { /* storage blocked */ }
     function radioFrame() {
         if (driving.active === wasDriving) return;
         wasDriving = driving.active;
@@ -741,7 +757,7 @@ async function boot() {
     });
     function switchRadio() {
         if (!driving.active || hud.phase !== "explore") return;
-        const list = audio.stations;
+        const list = dial();
         station = list[(list.indexOf(station) + 1) % list.length];
         heardStation(station);
         try { localStorage.setItem(RADIO_KEY, station); } catch { /* storage blocked */ }
@@ -1093,7 +1109,7 @@ async function boot() {
         audio.chime([659.25, 987.77], { gap: 0.08, dur: 0.5, level: 0.06 });
     }
     const heard = new Set();
-    function heardStation(id) { heard.add(id); if (heard.size >= audio.stations.length) goal("dial-twister"); }
+    function heardStation(id) { heard.add(id); if (heard.size >= 3) goal("dial-twister"); }
     let stormSec = 0, skidSec = 0, owlSec = null, owlNight = false, caughtUp = false;
     /** Goals a save from before the ledger had already earned (records found, medals won, a Fever grade). */
     function catchUpLedger() {
@@ -1201,6 +1217,78 @@ async function boot() {
             persistCommerce();
         },
     });
+    const towerUI = createTowerUI({
+        hud, world, audio, controls, pass: () => commerce.starlight, resume: resumeStreet, touch: isTouch(),
+        save(action) {
+            const result = updatePass(commerce.starlight, action);
+            commerce.starlight = result.pass;
+            if (result.pay) pay(result.pay, "Starlight Pass");
+            persistCommerce();
+            return result.pay;
+        },
+    });
+    function openElevator() {
+        const locked = driving.active || ride ? "Leave your vehicle to visit the Plaza." :
+            controls.airborne ? "Land first to ride the elevator." : mapState().routeLock;
+        towerUI.directory(locked);
+    }
+    document.getElementById("pauseTowerBtn").onclick = openElevator;
+    document.getElementById("towerLift").onclick = openElevator;
+    window.addEventListener("keydown", e => {
+        if (hud.phase !== "explore" || controls.floorY < 15 || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+        if (e.key.toLowerCase() === "b") {
+            e.preventDefault();
+            openElevator();
+        }
+    });
+    let salonFromPause = false;
+    function leaveSalon() {
+        if (salonFromPause) hud.setPhase("pause");
+        else resumeStreet();
+    }
+    function endAssignment() {
+        commerce.exhibition = { ...commerce.exhibition, active: false };
+        if (destination?.id?.startsWith("salon-")) destination = null;
+        persistCommerce();
+        routeStory();
+    }
+    const salon = createExhibitionUI({
+        close: leaveSalon,
+        route(subject) {
+            if (subject !== null) {
+                commerce.exhibition = { ...commerce.exhibition, active: true };
+                commerce.expansion = { ...commerce.expansion, camera: true };
+                persistCommerce();
+            }
+            destination = exhibitionRoute(commerce.exhibition,subject);
+            resumeStreet();
+            hud.toast(subject === null ? "Belmont Plaza · Enter under the red canopy." :
+                "Camera ready · " + destination.name, "#ffdc94");
+        },
+        pause() {
+            endAssignment();
+            resumeStreet();
+            hud.toast("Assignment paused. Your prints stay at the Plaza.");
+        },
+        claim() {
+            const {show, pay: fee} = openShow(commerce.exhibition);
+            commerce.exhibition = show;
+            pay(fee, "Belmont Photo Salon");
+            endAssignment();
+            resumeStreet();
+            if (fee) {
+                audio.playShopSound("ticket");
+                hud.toast("Opening night · +$" + fee + " · Your photographs are on view in both galleries.", "#ffdc94");
+            }
+        },
+    });
+    function visitSalon(atDesk) {
+        salonFromPause = hud.phase === "pause";
+        const {routeLock} = mapState();
+        hud.setPhase("activity");
+        salon.open(commerce.exhibition,atDesk,routeLock);
+    }
+    document.getElementById("pauseSalonBtn").onclick = () => visitSalon(false);
     document.getElementById("pauseDispatchBtn").onclick = () => dispatch.openDispatch();
     document.getElementById("pauseMapBtn").onclick = () => openMap();
     document.getElementById("pauseStoryBtn").onclick = () => {
@@ -1453,6 +1541,12 @@ async function boot() {
     function showWallet() {
         document.getElementById("lifeBtn").textContent=`LIFE [L] · ${money(commerce.life.wallet)}`;
         document.getElementById("hudCash").textContent=money(commerce.life.wallet);
+        document.body.classList.toggle("on-assignment",commerce.exhibition.active);
+        const count = Object.keys(commerce.exhibition.prints).length + " / 6";
+        document.getElementById("salonCount").textContent = count;
+        const stamps = countStamps(commerce.starlight) + " / 3";
+        document.getElementById("towerCount").textContent = stamps;
+        document.getElementById("liftStamps").textContent = stamps;
     }
     function persistCommerce() {
         updateGuide();
@@ -1527,6 +1621,8 @@ async function boot() {
         return false;
     }
     const candidates=[
+        SALON_DESK,
+        ...towerTargets,
         ...EAST_COUNTERS.map(p=>({...p,type:"neighborhood",aimY:1.45,reach:2.8,prompt:`[E] ${p.name.toUpperCase()}`})),
         ...LIFE_PROPS,
         POSTER_KIOSK,
@@ -1534,7 +1630,7 @@ async function boot() {
         ...STREET_PROPS,
         ...NPCS.map(n=>({...n,type:"npc",ref:n,aimY:n.kind==="cat"?.4:1.5,reach:3.1,prompt:`[E] TALK TO ${n.name}`})),
         ...PROPS.map(p=>({...p,type:"prop",aimY:1.05,reach:p.r||2.4})),
-        ...[...SIT_SPOTS,...world.district.seats].map(s=>({...s,type:"seat",ref:s,aimY:.62,reach:2.15})),
+        ...[...SIT_SPOTS,...world.district.seats,...SALON_SEATS,...towerSeats].map(s=>({...s,type:"seat",ref:s,aimY:.62,reach:2.15})),
         {id:"cube",type:"cube",x:world.cube.position.x,z:world.cube.position.z,y:0,aimY:.5,reach:1.8,prompt:"[E] TOUCH THE CUBE"},
     ];
     function interactionTarget() {
@@ -1551,7 +1647,7 @@ async function boot() {
     }
     document.getElementById("mobileInteract").addEventListener("click",tryInteract);
     const touch = isTouch();
-    if (touch) document.getElementById("cameraCapture").textContent = "Take photo";
+    if (touch) document.querySelector("#cameraCapture span").textContent = "Take photo";
     const mobile = id => document.getElementById("mobile" + id);
     function holdButton(id, setHeld) {
         const button = mobile(id);
@@ -1707,6 +1803,9 @@ async function boot() {
         }
         if (dispatch.answer()) return;
         const target=interactionTarget();
+        if (target?.type === "lift") { openElevator(); return; }
+        if (target?.type === "tower") { towerUI.open(target.floor); return; }
+        if (target?.type === "exhibition") { visitSalon(true); return; }
         if (target?.type === "ending") { offerEnding(currentObjective(story)); return; }
         if(target?.type==="story"){storyEvent({type:"interact",prop:target.prop});return;}
         if(!target&&driving.nearest(world.camera.position,2.6)){toggleDrive();return;}
@@ -1726,11 +1825,15 @@ async function boot() {
             if(seat.spot.id==="rivoli-bench"&&!commerce.film){openShop("rivoli");return;}
             if(seat.spot.id==="listen-booth"){openShop("records");return;}
             controls.sit(seat.spot);
-            if ((seat.spot.y || 0) >= 4) {
+            if (seat.spot.id?.startsWith("tower-")) {
+                hud.toast("BELMONT PLAZA · ENJOY THE VIEW", "#ffdb94");
+            } else if ((seat.spot.y || 0) >= 4) {
                 hud.toast("THE LOUNGE HAS YOU NOW", "#e0b25a");
                 note({ flags: { sat: true } });
             } else if ((seat.spot.id || "").startsWith("diner")) {
                 hud.toast("COUNTER'S HONEST. YOU'RE NOT.", "#ff6b6b");
+            } else if (seat.spot.id.startsWith("salon-seat-")) {
+                hud.toast("BELMONT PLAZA · PHOTO SALON","#ffdc94");
             } else if (seat.spot.id === "hotel-lobby") {
                 hud.toast("THE CARPETS WILL GOSSIP", "#d4c4a8");
             } else if (seat.spot.id === "barber-chair") {
@@ -1864,13 +1967,13 @@ async function boot() {
         // Before ENTER the camera belongs to the title shot, not the player.
         const attract = !hud.run.entered && !xr;
         if (attract) attractShot(world.camera, t, hud.reducedFx);
-        world.setHandsVisible(hud.run.hands && !attract && !driving.active);
+        world.setHandsVisible(hud.run.hands && !attract && !driving.active && !towerUI.bowling);
         let move;
         if (attract) move = { dancing: false };
         else if (driving.active) { if (hud.phase === "explore") driving.update(dt, { stick: controls.stickInput, night: 1 - world.daylight.daylight, wet: world.weather.state.wet }); move = { dancing: false }; }
         else move = controls.update(dt, audio.bpm, xr);
         const p = world.camera.position;
-        if (!ride && !driving.active && hud.phase === "explore" && !controls.airborne && !controls.sitting) {
+        if (controls.floorY < 15 && !ride && !driving.active && hud.phase === "explore" && !controls.airborne && !controls.sitting) {
             const struck = hitByCar(p, world.city.traffic) || world.avenues.hit(p);
             if (struck && controls.knock(struck)) {
                 audio.horn();
@@ -1910,11 +2013,14 @@ async function boot() {
         }
 
         const zone = attract ? lastZone : getZone(p.x, p.z, fy);
-        audio.setZone(zone);
+        const broadcast = towerUI.update(dt,zone);
+        audio.setZone(zone,broadcast.playing || towerUI.editing);
         hud.setZone(zone, zoneLabel(zone));
         hud.setNight({ clock: clock.clock, phase, copy: PHASE_COPY[phase], daylight: daylightAt(clock.seconds).label, weather: world.weather.state.label });
         if (zone !== lastZone) {
             lastZone = zone;
+            if (commerce.exhibition.active && SUBJECTS.some(s=>s.zone===zone) && !commerce.exhibition.prints[zone])
+                hud.toast("Photo Salon · " + (touch ? "Tap Take photo" : "Press C") + " to frame this room.", "#ffdc94");
             if (SHOPS_CATALOG.some(s=>s.id===zone))audio.playShopSound();
             note({ zone, energyPeak: energy });
         } else if (energy > (progress.night.energy || 0) + 4) {
@@ -1924,7 +2030,7 @@ async function boot() {
         world.camera.getWorldDirection(_dir);
         audio.setListener(p.x, p.y, p.z, _dir.x, _dir.y, _dir.z);
         world.update(dt, t, {
-            bass, mid, bpm: audio.bpm, reduced: hud.reducedFx, energy,
+            broadcast, bass, mid, bpm: audio.bpm, reduced: hud.reducedFx, energy,
             talkId: hud.talkNpc && (hud.talkNpc.faceId || hud.talkNpc.id),
             clock: clock.clock,
             seconds: attract ? TITLE_SECONDS : clock.seconds,
@@ -2023,11 +2129,11 @@ async function boot() {
         if(hud.phase!=="explore")hud.setInteract("",false);
         const marker=document.getElementById("wayfinder");
         const route = activeRoute();
-        marker.hidden = !route || hud.phase !== "explore";
+        marker.hidden = !route || hud.phase !== "explore" || fy >= 15;
         if (!marker.hidden) {
             world.camera.getWorldDirection(_dir);
             const position = driving.active ? driving.car.position : p;
-            const guidance = neighborhoodWaypoint(position, route);
+            const guidance = (!driving.active && salonWaypoint(position, route, zone)) || neighborhoodWaypoint(position, route);
             let target = guidance?.target || route, hint = guidance?.hint || "";
             if (route.y < -2 && fy > -2) { target = { x: -22.4, z: 26.6 }; hint = "Subway stairs ↓"; }
             if (route.y > 2 && fy < 2) {
@@ -2049,16 +2155,36 @@ async function boot() {
         if (attract && !xr) world.warmUp();
         // Menus still update (time, interactions, saves), but the 3D scene
         // behind them only needs an occasional refresh. Never throttle XR.
-        if (!xr && hud.phase !== "explore" && !attract && !pendingPhoto && now - lastPaint < 250) return;
+        if (!xr && !towerUI.bowling && hud.phase !== "explore" && !attract && !pendingPhoto && now - lastPaint < 250) return;
         lastPaint = now;
+        towerUI.draw(dt);
         if (xr) world.renderer.render(world.scene, world.camera);
         else world.composer.render();
         document.getElementById("cameraCapture").hidden = !commerce.expansion.camera || hud.phase!=="explore";
         if(pendingPhoto){
             pendingPhoto=false;
             try {
-                const photo={id:String(Date.now()),image:world.captureFrame(framePhoto),title:zoneLabel(zone),clock:clock.clock};
-                const result=addPhoto(commerce.expansion,photo,zone);applyExpansion(result);audio.playShopSound("ticket");hud.toast(result.message,"#bdd3b2");
+                const show = commerce.exhibition;
+                const subject = show.active && SUBJECTS.find(s => s.zone === zone);
+                let proof;
+                const image = world.captureFrame(source => {
+                    if (subject) proof = proofPrint(source);
+                    return framePhoto(source);
+                });
+                const photo = { id:String(Date.now()), image, title:zoneLabel(zone), clock:clock.clock };
+                const result = addPhoto(commerce.expansion,photo,zone);
+                if (subject && proof && result.ok) {
+                    commerce.exhibition = hangPrint(show,zone,proof);
+                    const n = Object.keys(commerce.exhibition.prints).length;
+                    if (destination?.id?.startsWith("salon-")) destination = exhibitionRoute(commerce.exhibition);
+                    if (show.paid) commerce.exhibition.active = false;
+                    result.message = show.paid ? subject.title + " · Print replaced in the gallery."
+                        : n === 6 ? "Six prints ready · Return to the Photo Salon desk at the Belmont Plaza."
+                        : subject.title + " · " + n + " / 6 on the wall at the Plaza";
+                }
+                applyExpansion(result);
+                audio.playShopSound("ticket");
+                hud.toast(result.message,"#bdd3b2");
                 scoopPhoto(photo);
             } catch {hud.toast("That frame didn’t develop. Try another photograph.");}
         }

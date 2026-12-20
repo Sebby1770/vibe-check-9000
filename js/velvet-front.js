@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { boxBatch } from "./interiors/batch.js";
 import { verticalNeonCanvas, zipperCanvas } from "./kit.js";
+import { printMaterial } from "./print-shop.js";
 
 function texture(name, w, h, paint) {
     const canvas = document.createElement("canvas");
@@ -140,6 +141,7 @@ export function buildVelvetFront(root) {
     box(enamel, 0, 6.9, 12.98, 11.36, 4.65, .5);
     const name = sign(velvetSign(), 0, 7.25, 13.25, 11.04, 3.865);
     const bill = poster();
+    const lateSet = printMaterial(0, true), blueHour = printMaterial(1, true);
     const side = zipperCanvas("DANCING", "#ffcb81", 512, 192, "#190b12", false);
     for (const s of [-1, 1]) {
         for (const x of [5.94, 10.72, 15.87]) {
@@ -172,6 +174,21 @@ export function buildVelvetFront(root) {
         }
         box(gold, s * 1.68, 1.63, 12.75, .16, 3.26, .14);
         box(rose, s * 1.69, 1.63, 12.835, .061, 3.26, .04);
+        // Recessed showcases behind the queue, clear of the porthole doors.
+        const x = s * 4.02;
+        box(enamel, x, 1.62, 12.744, 2.97, 3.19, .09);
+        box(gold, x, 1.79, 12.825, 1.56, 2.22, .095);
+        const art = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.06), s < 0 ? lateSet : blueHour);
+        art.position.set(x, 1.79, 12.886);
+        root.add(art);
+        for (const dir of [-1, 1]) {
+            for (let i = 0; i < 3; i++) {
+                const height = 2.05 - i * .45;
+                box(i === 1 ? warm : gold, x + dir * (.92 + i * .185), 1.81, 12.85, .072, height, .117);
+            }
+        }
+        for (const y of [.16, .29, .53, 3.04]) box(gold, x, y, 12.843, 2.97, .041, .07);
+        box(warm, x, 2.974, 12.941, 1.64, .04, .23);
         sign(side, s * 4.87, 3.98, 13.9, 2.04, .82, s * Math.PI / 2);
     }
     // Two-sided projecting blade with caged spine and gold tie rods.

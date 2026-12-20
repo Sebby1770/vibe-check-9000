@@ -1,8 +1,9 @@
+import { beamMaterial, houseLights, polishFloor } from "./club-lighting.js";
 import { bandstand } from "./bandstand.js";
 import { booth, contactShadows, glassTile, mirrorBall, showCard } from "./dance-hall.js";
 import * as THREE from "three";
 import { NPCS } from "./people.js";
-import { SECOND_Y, ATRIUM, STAIRS, FIRE_ESC } from "./zones.js";
+import { SECOND_Y, ATRIUM, FIRE_ESC } from "./zones.js";
 import { addBox, unitBox, neonCanvas } from "./kit.js";
 import { woodTex, plasterTex, carpetTex, damaskTex } from "./textures.js";
 import { createHuman, createCat, randomRaver, randomLounge } from "./human.js";
@@ -29,22 +30,21 @@ export function buildClub(scene, env) {
     const metal = new THREE.MeshStandardMaterial({ color: 0x2a2a33, roughness: 0.35, metalness: 0.85 });
     const metalDark = new THREE.MeshStandardMaterial({ color: 0x15151c, roughness: 0.4, metalness: 0.7 });
     const wood = new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.8, metalness: 0.05, color: 0x6a4a38 });
-    const plaster = new THREE.MeshStandardMaterial({ map: plasterMap, roughness: 0.85, color: 0xb8a078 });
-    const loungeCarpet = new THREE.MeshStandardMaterial({ map: carpetTex(), roughness: 0.88, color: 0x8a3a48 });
-    const damask = new THREE.MeshStandardMaterial({ map: damaskTex(), roughness: 0.8, color: 0x7a3040 });
+    const plaster = new THREE.MeshStandardMaterial({ map: plasterMap, roughness: 0.9, color: 0x684159, emissive: 0x10081a });
+    const loungeCarpet = new THREE.MeshStandardMaterial({ map: carpetTex(), roughness: 0.88, color: 0xf5b1ae, emissive: 0x160810 });
+    const damask = new THREE.MeshStandardMaterial({ map: damaskTex(), roughness: 0.8, color: 0xffac97, emissive: 0x230915 });
     const brass = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.32, metalness: 0.88, emissive: 0x3a2808, emissiveIntensity: 0.18 });
     const marble = new THREE.MeshStandardMaterial({ color: 0xe8dcc8, roughness: 0.28, metalness: 0.22 });
     const gold = new THREE.MeshStandardMaterial({ color: 0xe0b25a, roughness: 0.22, metalness: 0.9, emissive: 0x5a3a10, emissiveIntensity: 0.22 });
     const velvet = new THREE.MeshStandardMaterial({ color: 0x5a1020, roughness: 0.85 });
-    const emissiveCyan = new THREE.MeshBasicMaterial({ color: 0x00fff7 });
     const emissiveMag = new THREE.MeshBasicMaterial({ color: 0xff00aa });
     const emissiveLime = new THREE.MeshBasicMaterial({ color: 0x39ff14 });
     const emissiveAmber = new THREE.MeshBasicMaterial({ color: 0xffb703 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x88aacc, roughness: 0.1, metalness: 0.4, transparent: true, opacity: 0.22 });
 
     // Ground slab + ceiling of ground / floor of 2F pieces
     addBox(world, unitBox, concreteDark, 0, -0.05, -2, 33.2, 0.1, 29.2);
-    addBox(world, unitBox, concrete, 0, 8.25, -2, 33.2, 0.14, 29.2);
+    // The brick roof starts at 8.15 m. Keep the plaster just below it.
+    addBox(world, unitBox, plaster, 0, 8.14, -2, 33.2, 0.104, 29.2);
 
     // Second-floor plates — full coverage except atrium hole + stair well
     const fy = SECOND_Y;
@@ -124,7 +124,7 @@ export function buildClub(scene, env) {
         floor.setColorAt(i, _color.setRGB(0.2, 0.02, 0.3));
     }
     scene.add(floor);
-    addBox(world, unitBox, metal, 0, 0.01, 0, 16.4, 0.04, 16.4);
+    addBox(world, unitBox, concreteDark, 0, 0.01, 0, 16.4, 0.04, 16.4);
 
     booth(world);
 
@@ -152,14 +152,11 @@ export function buildClub(scene, env) {
     }
 
     const ball = mirrorBall(world);
-    const laserGeo = new THREE.CylinderGeometry(.025, 1.45, 8, 12, 1, true);
+    const laserGeo = new THREE.CylinderGeometry(.025, 1.45, 8, 24, 1, true);
     const laserColors = [0xffca88, 0x6cceef];
     const lasers = [];
     for (let i = 0; i < LASER_N; i++) {
-        const mat = new THREE.MeshBasicMaterial({
-            color: laserColors[i%2], transparent: true, opacity: 0.35,
-            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-        });
+        const mat = beamMaterial(laserColors[i % 2]);
         const beam = new THREE.Mesh(laserGeo, mat);
         beam.position.y = -4;
         const pivot = new THREE.Group();
@@ -198,7 +195,7 @@ export function buildClub(scene, env) {
     const pPos = new Float32Array(PARTICLE_N * 3);
     const pCol = new Float32Array(PARTICLE_N * 3);
     const pVel = new Float32Array(PARTICLE_N);
-    const pPalette = [[1, 0, 1], [0, 1, 0.97], [0.22, 1, 0.08], [1, 0.3, 0.7], [0.6, 0.2, 1]];
+    const pPalette = [[1, .49, .18], [.11, .9, .85], [.99, .8, .51], [1, .3, .47], [.54, .26, .87]];
     for (let i = 0; i < PARTICLE_N; i++) {
         pPos[i * 3] = (Math.random() - 0.5) * 30;
         pPos[i * 3 + 1] = Math.random() * 3.8;
@@ -246,69 +243,6 @@ export function buildClub(scene, env) {
     signVc.rotation.y = Math.PI;
     scene.add(signVc);
 
-    // Stairs with a continuous gold handrail
-    const steps = 14;
-    for (let i = 0; i < steps; i++) {
-        const t = i / (steps - 1);
-        const z = STAIRS.zBottom - t * (STAIRS.zBottom - STAIRS.zTop);
-        const y = t * SECOND_Y;
-        addBox(world, unitBox, marble, 14.75, y + 0.04, z, 2.9, 0.08, 0.62);
-        addBox(world, unitBox, gold, 14.75, y + 0.085, z, 2.9, 0.02, 0.08);
-    }
-    const dzStair = STAIRS.zBottom - STAIRS.zTop;
-    const stairLen = Math.hypot(dzStair, SECOND_Y);
-    const stairAng = Math.atan2(SECOND_Y, dzStair);
-    const hand = addBox(world, unitBox, brass, 13.22, SECOND_Y / 2 + 0.92, (STAIRS.zBottom + STAIRS.zTop) / 2, 0.08, 0.07, stairLen);
-    hand.rotation.x = -stairAng;
-    const hand2 = addBox(world, unitBox, brass, 16.28, SECOND_Y / 2 + 0.92, (STAIRS.zBottom + STAIRS.zTop) / 2, 0.08, 0.07, stairLen);
-    hand2.rotation.x = -stairAng;
-    for (let i = 0; i <= 10; i++) {
-        const t = i / 10;
-        const z = STAIRS.zBottom - t * dzStair;
-        const y = t * SECOND_Y;
-        addBox(world, unitBox, brass, 13.22, y + 0.5, z, 0.045, 0.85, 0.045);
-        addBox(world, unitBox, brass, 16.28, y + 0.5, z, 0.045, 0.85, 0.045);
-    }
-
-    function luxRailX(z, x0, x1) {
-        const cx = (x0 + x1) / 2;
-        const len = Math.abs(x1 - x0);
-        addBox(world, unitBox, marble, cx, fy + 0.08, z, len, 0.16, 0.3);
-        addBox(world, unitBox, brass, cx, fy + 0.44, z, len, 0.045, 0.07);
-        addBox(world, unitBox, brass, cx, fy + 0.98, z, len + 0.08, 0.08, 0.12);
-        const n = Math.max(2, Math.round(len / 0.3));
-        for (let i = 0; i <= n; i++) {
-            const x = x0 + (i / n) * (x1 - x0);
-            addBox(world, unitBox, brass, x, fy + 0.52, z, 0.04, 0.78, 0.04);
-        }
-    }
-    function luxRailZ(x, z0, z1) {
-        const cz = (z0 + z1) / 2;
-        const len = Math.abs(z1 - z0);
-        addBox(world, unitBox, marble, x, fy + 0.08, cz, 0.3, 0.16, len);
-        addBox(world, unitBox, brass, x, fy + 0.44, cz, 0.07, 0.045, len);
-        addBox(world, unitBox, brass, x, fy + 0.98, cz, 0.12, 0.08, len + 0.08);
-        const n = Math.max(2, Math.round(len / 0.3));
-        for (let i = 0; i <= n; i++) {
-            const z = z0 + (i / n) * (z1 - z0);
-            addBox(world, unitBox, brass, x, fy + 0.52, z, 0.04, 0.78, 0.04);
-        }
-    }
-    function newel(x, z) {
-        addBox(world, unitBox, gold, x, fy + 0.55, z, 0.16, 1.1, 0.16);
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), gold);
-        orb.position.set(x, fy + 1.18, z);
-        world.add(orb);
-    }
-    luxRailX(ATRIUM.maxZ + 0.12, ATRIUM.minX, ATRIUM.maxX);
-    luxRailX(ATRIUM.minZ - 0.12, ATRIUM.minX, ATRIUM.maxX);
-    luxRailZ(ATRIUM.minX - 0.12, ATRIUM.minZ, ATRIUM.maxZ);
-    luxRailZ(ATRIUM.maxX + 0.12, ATRIUM.minZ, ATRIUM.maxZ);
-    newel(ATRIUM.minX - 0.12, ATRIUM.maxZ + 0.12);
-    newel(ATRIUM.maxX + 0.12, ATRIUM.maxZ + 0.12);
-    newel(ATRIUM.minX - 0.12, ATRIUM.minZ - 0.12);
-    newel(ATRIUM.maxX + 0.12, ATRIUM.minZ - 0.12);
-
     // Lounge — supper-club walls, stage, tables, chandelier
     addBox(world, unitBox, wood, -16.38, fy + 0.7, -2, 0.08, 1.4, 28.4);
     addBox(world, unitBox, damask, -16.38, fy + 2.4, -2, 0.08, 2.0, 28.4);
@@ -326,11 +260,6 @@ export function buildClub(scene, env) {
     }
     for (let i = -4; i <= 4; i++) {
         addBox(world, unitBox, gold, i * 3.6, 8.05, -2, 0.16, 0.08, 28);
-    }
-
-    for (const [x, z] of [[-16.2, 8], [-16.2, 2], [-16.2, -4], [-16.2, -10], [16.2, 8], [16.2, 2], [16.2, -4], [16.2, -10]]) {
-        addBox(world, unitBox, brass, x, fy + 2.15, z, 0.08, 0.22, 0.22);
-        addBox(world, unitBox, emissiveAmber, x + Math.sign(x) * -0.08, fy + 2.05, z, 0.1, 0.16, 0.16);
     }
 
     addBox(world, unitBox, velvet, -14.8, fy + 0.42, 0.6, 1.6, 0.55, 9.0);
@@ -372,18 +301,6 @@ export function buildClub(scene, env) {
     addBox(world, unitBox, wood, -14.6, fy + 0.28, -8.2, 1.4, 0.55, 4.6);
     addBox(world, unitBox, gold, -14.6, fy + 0.66, -8.2, 1.45, 0.04, 4.7);
     addBox(world, unitBox, emissiveAmber, -14.6, fy + 0.08, -8.2, 1.2, 0.04, 4.4);
-
-    addBox(world, unitBox, metalDark, 11.15, fy + 0.7, -9.35, 0.7, 1.4, 0.45);
-    addBox(world, unitBox, emissiveMag, 11.15, fy + 0.9, -9.12, 0.55, 0.7, 0.04);
-    addBox(world, unitBox, emissiveCyan, 11.15, fy + 0.5, -9.12, 0.4, 0.12, 0.04);
-
-    for (const x of [-12, -7.5, -3, 3, 7.5, 12]) {
-        addBox(world, unitBox, glass, x, fy + 1.65, 12.42, 3.4, 1.9, 0.06);
-        addBox(world, unitBox, brass, x, fy + 1.65, 12.5, 3.6, 2.1, 0.04);
-        addBox(world, unitBox, new THREE.MeshBasicMaterial({
-            color: 0xffb070, transparent: true, opacity: 0.22, depthWrite: false,
-        }), x, fy + 1.65, 12.55, 3.2, 1.7, 0.02);
-    }
 
     // Fire escape
     const feSteps = 12;
@@ -507,8 +424,16 @@ export function buildClub(scene, env) {
 
     const syncContactShadows = contactShadows(world, [...dancers, ...barCrowd, ...loungeCrowd,
         ...namedPeople.filter(n => Math.abs(n.x)<16.4 && n.z>-16.3 && n.z<12.4 && n.y>=0).map(n => n.obj)]);
-    decorateClub(world, scene, env, { hangLeds });
-    decorateLounge(world, env, { tables: loungeTables });
+    // The shell remains visible from the street. The batched interior fittings
+    // can leave the draw list as one group beyond the opposite sidewalk.
+    const fittings = new THREE.Group();
+    fittings.name = "Velvet Tuesday · interiors";
+    fittings.userData.interiorDetail = { x: 0, y: 4, z: -2, range: 42 };
+    world.add(fittings);
+    const { rig } = decorateClub(fittings, scene, env, { hangLeds });
+    const { updatePanorama, ceiling } = decorateLounge(fittings, env, { tables: loungeTables, rig });
+    polishFloor(tileMat, ceiling);
+    const updateLighting = houseLights(world, { lasers, hangLeds, washes, rig, updatePanorama });
 
     const lights = {
         hemi: null,
@@ -572,6 +497,7 @@ export function buildClub(scene, env) {
         secretCube,
         lights,
         drawLed,
+        updateLighting,
         setLed(title, sub) {
             ledTitle = title || ledTitle;
             ledSub = sub || ledSub;

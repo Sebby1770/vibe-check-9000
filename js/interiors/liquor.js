@@ -25,7 +25,7 @@ export function build({ root, mats, shop, lamp, place, crowds }) {
   crowds.push(place(randomLounge(0.66, { anim: "idle" }), 27.4, 35.5, -2.2, "idle"));
 
   shopRoom(root, mats, shop, 0x887553);
-  card(root, ["THE SMOOTH CENTURY", "SEALED BOTTLES • HONEST COMPANY"], 24.6, 3.32, 39.8, 6.3, 0.3, { ink: "#4f4933" });
+  card(root, ["THE SMOOTH CENTURY", "SEALED BOTTLES • HONEST COMPANY"], 24.6, 3.32, 39.8, 6.3, 0.38, { ink: "#ffe2ab", paper: "#412025", trim: "#deae60" });
   for (let i = 0; i < 3; i++) {
     addBox(root, unitBox, wood, 21 + i * 1.1, 0.35, 33.5, 0.85, 0.7, 0.65);
     card(root, ["MIDTOWN", "RESERVE"], 21 + i * 1.1, 0.39, 33.15, 0.63, 0.42, { ink: "#5d4933", paper: "#bc9c68" });

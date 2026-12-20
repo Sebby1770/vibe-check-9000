@@ -8,6 +8,8 @@ const STRIDE = 1.25, SPRINT_STRIDE = 1.7; // metres a foot covers at the game's 
 /** What a foot lands on: wet pavement, park gravel, the club's terrazzo or glass floor, carpet, tile or boards. */
 export function surfaceFor(zone, outside, { danceFloor = false } = {}) {
   if (outside) return GRAVEL.has(zone) ? "gravel" : "pavement";
+  if (zone === "plaza" || zone === "lanes") return "terrazzo";
+  if (zone === "studio") return "carpet";
   if (zone === "club") return danceFloor ? "glass" : "terrazzo";
   if (CARPET.has(zone)) return "carpet";
   if (TILE.has(zone)) return "tile";

@@ -62,7 +62,7 @@ export function createSunShadow(renderer, light, scene, quality) {
             _eye.lookAt(0, 0, 0);
             _eye.updateMatrixWorld();
             _view.copy(_eye.matrixWorld).invert();
-            _snap.set(camPos.x, 0, camPos.z).applyMatrix4(_view);
+            _snap.set(camPos.x, camPos.y > 48 ? camPos.y : 0, camPos.z).applyMatrix4(_view);
             _snap.x = Math.round(_snap.x / texel) * texel;
             _snap.y = Math.round(_snap.y / texel) * texel;
             _snap.applyMatrix4(_eye.matrixWorld);

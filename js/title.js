@@ -6,6 +6,8 @@ export const STARTS = [
     { id: "story", icon: "train", name: "The 12:04", line: "Follow the story from the DJ booth." },
     { id: "dispatch", icon: "phone", name: "Midnight Dispatch", line: "Trace a mystery across the payphones." },
     { id: "taxi", icon: "car", name: "Checker cab", line: "Take the wheel and pick up your first fare." },
+    { id: "tower", icon: "star", name: "Starlight Pass", line: "Bowl, cut a record and light up the skyline." },
+    { id: "salon", icon: "camera", name: "Photo Salon", line: "Exhibit six photos at the Belmont Plaza." },
     { id: "street", icon: "city", name: "Free roam", line: "Step onto 47th Street and explore at your pace." },
 ];
 

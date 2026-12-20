@@ -3,6 +3,8 @@
    the North River (+x) and the Garment District under the El (downtown, -z). Pure data and geometry maths — no three, no DOM — shared by the
    renderer (openworld.js), movement (zones.js) and the tests. Deterministic: the same city every time. */
 
+import { floorBounds } from "../tower/layout.js";
+import { PLAZA, plazaColliders } from "./belmont-layout.js";
 import { DISTRICT_BOUNDS } from "../district-layout.js";
 import { stationColliders } from "./stations.js";
 
@@ -42,7 +44,7 @@ export const SITES = {
   park: { x: 100, z: 302, w: 320, d: 196, zone: "belmont" },
   lake: { x: 120, z: 300, w: 84, d: 52 },
   bandshell: { x: 40, z: 360, w: 20, d: 14 },
-  plaza: { x: 65, z: 175, w: 70, d: 34, zone: "plaza", h: 46 },
+  plaza: PLAZA,
   yard: { x: 309, z: 15, w: 26, d: 60, zone: "pier" },
   // South of Pier 47 Road, so the road runs clear from the gate to the pier; the door faces the yard.
   meridian: { x: 347, z: -7.5, w: 50, d: 40, zone: "meridian", h: 12, door: { z0: -10.9, z1: -4.1, h: 4 } },
@@ -208,9 +210,9 @@ export function openWorldZone(x, z) {
   return d === "river" ? "pier" : d;
 }
 
-/** Indoors in the open city (lighting, rain): the Meridian warehouse. */
+/** Indoors in the open city (lighting, rain). */
 export function openWorldIndoor(x, z) {
-  return inRect(x, z, SITES.meridian, -0.3);
+  return inRect(x, z, SITES.meridian, -0.3) || inRect(x, z, SITES.plaza, -0.1);
 }
 
 /** Every collider the open city adds (same box shape as zones.js buildColliders). */
@@ -219,8 +221,7 @@ export function openWorldColliders() {
   const wall = (minX, maxX, minZ, maxZ, minY = -1, maxY = 30, extra = {}) => boxes.push({ minX, maxX, minZ, maxZ, minY, maxY, ...extra });
   for (const b of buildings()) wall(b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2, -1, b.h);
   for (const [x, z, w, d, h] of outerBuildings()) wall(x - w / 2, x + w / 2, z - d / 2, z + d / 2, -1, h);
-  const p = SITES.plaza;
-  wall(p.x - p.w / 2, p.x + p.w / 2, p.z - p.d / 2, p.z + p.d / 2, -1, p.h);
+  boxes.push(...plazaColliders(), ...floorBounds());
   const tower = BROADCAST_TOWER;
   wall(tower.x - 4.8, tower.x + 4.8, tower.z - 1.9, tower.z + 1.9, -1, 18);
   // The Meridian warehouse: four walls with a door on the yard side, and a roof.

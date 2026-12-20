@@ -9,6 +9,7 @@ import {dressShop} from './counters.js';
 import {grandRoom} from './grand-rooms.js';
 import {polishShop,shopPolishColliders} from './shop-polish.js';
 import { finishInterior } from './finishes.js';
+import { floorLight } from './floor-light.js';
 import { roomArchitecture, updateArchitecture } from './architecture.js';
 import * as THREE from "three";
 import { SHOPS, DINER, HOTEL, SECOND_Y } from "../zones.js";
@@ -70,6 +71,7 @@ export function buildInteriors({ root, scene, mats }) {
     roomArchitecture(root, room.id, room.rect);
     if (room.rect.floorY != null) grandRoom(root,room.id,lamp);
     else dressShop(root,room.id,room.rect);
+    floorLight(root,room);
     for (let i = start; i < crowds.length; i++) crowds[i].userData.room = room.zone;
     rooms[room.id] = res;
     if (res.update) live.push(res);

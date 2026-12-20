@@ -1,3 +1,4 @@
+import { towerFloor } from "./tower/layout.js";
 import { DISTRICT_BOUNDS, districtColliders, districtZone } from './district-layout.js';
 import { WORLD_BOUNDS, openWorldZone, openWorldIndoor, openWorldColliders } from './openworld/layout.js';
 import { lifeColliders, HOME_BOUNDS, HOMES } from './life.js';
@@ -103,6 +104,7 @@ export function shopAt(x, z) {
 
 export function isOutside(x, z, y = 0) {
     if (y < -1.2) return false;
+    if (towerFloor(x,z,y)?.id === "roof") return true;
     if(inParkResidence(x,z))return false;
     if (openWorldIndoor(x, z)) return false;
     if (["books","bakery","arcade"].includes(districtZone(x,z))) return false;
@@ -111,6 +113,8 @@ export function isOutside(x, z, y = 0) {
 }
 
 export function getFloorY(x, z, yHint = 0) {
+    const floor = towerFloor(x,z,yHint);
+    if (floor) return floor.y;
     if (inClubStairs(x, z)) {
         const t = (STAIRS.zBottom - z) / (STAIRS.zBottom - STAIRS.zTop);
         return Math.max(0, Math.min(1, t)) * SECOND_Y;
@@ -136,6 +140,8 @@ export function getFloorY(x, z, yHint = 0) {
 }
 
 export function getZone(x, z, y = 0) {
+    const floor = towerFloor(x,z,y);
+    if (floor) return floor.id;
     if (inFireEscape(x, z)) return y > 2.2 ? "lounge" : "alley";
     if (inClubStairs(x, z)) return y > 2.2 ? "lounge" : "club";
     if (inSubStairs(x, z) || (inPlatform(x, z) && y < -1.8)) return "subway";
@@ -193,6 +199,9 @@ export function zoneLabel(zone) {
         case "timessquare": return "TIMES SQUARE";
         case "belmont": return "BELMONT PARK";
         case "plaza": return "THE BELMONT PLAZA";
+        case "lanes": return "LUCKY LANES · 5F";
+        case "studio": return "WBLM 900 · 9F";
+        case "roof": return "STARLIGHT GARDENS";
         case "waterfront": return "THE WATERFRONT";
         case "pier": return "PIER 47";
         case "meridian": return "MERIDIAN RADIO";

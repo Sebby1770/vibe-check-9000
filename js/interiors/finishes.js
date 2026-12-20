@@ -1,6 +1,6 @@
 import { boxBatch } from './batch.js';
 import * as THREE from 'three';
-import { checkerFloor } from '../shop-art.js';
+import { floorMaterial } from './flooring.js';
 
 // Architectural finishes are separate from interactive counters and furniture.
 // Everything stays on walls, ceilings or existing counters so aisles remain usable.
@@ -77,7 +77,7 @@ export function finishInterior(root,id,rect) {
     for(const x of [33.3,35.9,38.5])b(dark,x,3.78,36,.09,.08,7.4);
   }
   if(id==='diner'){
-    const tile=m(0xffffff,{map:checkerFloor('#405c59','#d9d2bc',32)});
+    const tile=floorMaterial('diner');
     b(tile,-27.65,.063,-2,21.7,.02,28.3);
     for(const z of [-11,-5,1,8]){
       b(ivory,-27.6,3.75,z,20,.12,.22);

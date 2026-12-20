@@ -1,0 +1,61 @@
+.exhibition {
+    width: min(92vw, 760px);
+    max-width: none;
+    max-height: 92dvh;
+    padding: 0;
+    margin: auto;
+    background: #f5e3bd;
+    color: #1e3331;
+    border: 1px solid #facd88;
+    font: 600 17px/1.22 "Barlow Condensed", sans-serif;
+    box-shadow: 0 24px 100px #000b;
+    overscroll-behavior: contain;
+}
+.exhibition::backdrop { background: #03161ad9; }
+.exhibition header, .salon-heading, .exhibition footer { display:flex; align-items:center; gap:12px; }
+.exhibition header, .salon-heading { justify-content:space-between; }
+.exhibition header { background:#123638; color:#fadd9c; letter-spacing:.11em; text-transform:uppercase; padding:5px 20px; }
+.exhibition button { font:inherit; cursor:pointer; color:inherit; border:0; background:none; padding:0; text-align:left; }
+.exhibition button:disabled { opacity:.65; cursor:default; }
+.exhibition button:focus-visible { outline:3px solid #e95734; outline-offset:2px; }
+.exhibition header button { min-height:42px; flex:none; }
+.exhibition main { padding:clamp(14px,3vw,30px); }
+.exhibition h2 { font:400 clamp(25px,4vw,43px)/1.12 Limelight,Georgia,serif; margin:0; color:#193330; letter-spacing:-.03em; text-transform:none; }
+.salon-heading strong { white-space:nowrap; font-size:21px; color:#8b301d; }
+.exhibition p { margin:12px 0 18px; font:400 18px/1.3 Newsreader,Georgia,serif; }
+.exhibition .proofs { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }
+.exhibition .proofs button { display:flex; flex-direction:column; }
+.proof-image { position:relative; display:grid; overflow:hidden; width:100%; aspect-ratio:16/9; place-items:center; background:linear-gradient(135deg,#153237,#25464a); color:#facf85; outline:1px solid #d4b3718c; outline-offset:-6px; }
+.proof-image i { position:absolute; top:7px; left:8px; font:400 19px Limelight,Georgia,serif; background:#122827; padding:2px 6px; }
+.proof-image img:not(:only-child) { filter:sepia(.95); opacity:.74; }
+.proof-image img { display:block; width:100%; }
+.exhibition .proofs button:hover:not(:disabled) .proof-image { outline:3px solid #f99445; outline-offset:-3px; }
+.exhibition b { margin-top:6px; font-weight:600; font-size:19px; }
+.exhibition small { color:#62412f; font-size:15px; }
+.exhibition .salon-note { border-top:1px solid #968365; padding-top:12px; margin:17px 0 13px; font:inherit; text-transform:uppercase; letter-spacing:.06em; }
+.exhibition footer { flex-wrap:wrap; gap:8px; }
+.exhibition footer button { padding:11px 16px; border:1px solid #244644; min-height:44px; }
+.exhibition footer button:first-child { background:#173e3e; color:#ffdfa1; }
+.exhibition footer button:hover:not(:disabled) { background:#8b301d; color:#fff3d1; border-color:#8b301d; }
+@media(max-width:560px) {
+    .exhibition .proofs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .exhibition header { font-size:14px; padding:3px 14px; }
+    .exhibition p { font-size:16px; margin:10px 0 13px; }
+    .exhibition b { font-size:17px; margin-top:4px; }
+    .exhibition .salon-note { font-size:14px; }
+    .exhibition footer button { padding:9px; font-size:16px; }
+}
+@media (min-width: 561px) and (max-height: 795px) {
+    .exhibition { width: min(94vw, 704px); max-height: 96dvh; }
+    .exhibition header { padding: 0 16px; }
+    .exhibition main { padding: 14px 20px 18px; }
+    .exhibition h2 { font-size: 34px; }
+    .exhibition p { font-size: 17px; margin: 7px 0 10px; }
+    .exhibition .proofs { gap: 10px; }
+    .exhibition b { font-size: 17px; margin-top: 3px; }
+    .exhibition .salon-note { margin: 10px 0; padding-top: 8px; font-size: 15px; }
+}
+@media (max-height: 650px) and (min-width: 561px) {
+    .exhibition { width: min(94vw, 610px); }
+    .exhibition footer button { font-size: 15px; }
+}

@@ -50,7 +50,7 @@ export function createGradePass() {
         const club = zone === "club" || zone === "lounge";
         u.uSplit.value = reduced ? 0 : club ? 0.1 : outside ? 0.1 + (1 - daylight) * 0.1 : 0.12;
         u.uVignette.value = reduced ? 0.12 : outside ? 0.26 + (1 - daylight) * 0.12 : 0.34;
-        u.uGrain.value = reduced || !grain ? 0 : 0.03 + (1 - daylight) * 0.015;
+        u.uGrain.value = reduced || !grain ? 0 : 0.014 + (1 - daylight) * 0.009;
         u.uSaturation.value = club ? 1.08 : outside ? 0.96 + daylight * 0.08 : 1.02;
         u.uGain.value.set(1.03, 1.0, outside && daylight > 0.5 ? 0.98 : 0.94);
     };

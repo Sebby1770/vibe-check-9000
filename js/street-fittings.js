@@ -4,6 +4,55 @@ import * as THREE from "three";
 import { boxBatch } from "./interiors/batch.js";
 import { registerLamp } from "./render/street-lights.js";
 import { zipperCanvas } from "./kit.js";
+import { printMaterial } from "./print-shop.js";
+
+// Harold's till sits between the two newspaper piles. Leave an open sightline
+// through the counter and keep the Gazette and tin advertisement on the front.
+function newsstand(b, { iron, brass, red, warm, chrome }) {
+    const cx = -11.85;
+    const masthead = new THREE.MeshBasicMaterial({
+        map: zipperCanvas("MIDTOWN  GAZETTE", "#ffebb0", 1024, 112, "#6b1422", false),
+    });
+    const price = new THREE.MeshBasicMaterial({
+        map: zipperCanvas("PAPERS  5¢", "#ffebb0", 512, 115, "#6b1422", false),
+    });
+    const paper = new THREE.MeshBasicMaterial({ color: 0xcbbfb1 });
+    const front = new THREE.PlaneGeometry(2.64, .29);
+    const end = new THREE.PlaneGeometry(1.3, .29);
+    const magazine = new THREE.PlaneGeometry(.321, .475);
+    const covers = [printMaterial(2, true), printMaterial(3, true)];
+    b.box(red, cx, 2.56, 16.1, 2.82, .34, 1.56);
+    b.box(iron, cx, 2.77, 16.1, 2.66, .11, 1.41);
+    for (const y of [2.384, 2.737]) b.box(brass, cx, y, 16.1, 2.87, .038, 1.6);
+    b.box(warm, cx, 2.378, 16.1, 2.51, .043, .97);
+    for (const s of [-1, 1]) {
+        b.geo(masthead, front, cx, 2.557, 16.1 + .792 * s, 1, 1, 1, s > 0 ? 0 : Math.PI);
+        b.geo(price, end, cx + 1.422 * s, 2.557, 16.1, 1, 1, 1, s * Math.PI / 2);
+        for (const z of [15.51, 16.69]) {
+            const x = cx + s * 1.26;
+            b.cyl(brass, x, 1.965, z, .027, .027, .86, 8);
+            b.cyl(iron, x, 1.58, z, .054, .08, .097, 8);
+        }
+        // Inclined side racks, two rows of the weekly illustrated papers.
+        for (let row = 0; row < 2; row++) {
+            const y = .41 + row * .61;
+            b.box(iron, cx + s * 1.321, y, 16.1, .043, .61, 1.26);
+            b.box(brass, cx + s * 1.364, y - .245, 16.1, .094, .042, 1.28);
+            b.box(chrome, cx + s * 1.401, y - .189, 16.1, .019, .021, 1.25);
+            for (let i = 0; i < 3; i++) {
+                b.geo(covers[(row + i) % 2], magazine, cx + s * 1.368, y, 15.71 + .39 * i, 1, 1, 1, s * Math.PI / 2, -.086);
+            }
+        }
+        const x = cx + s * .823, n = s > 0 ? 7 : 10;
+        for (let k = 0; k < n; k++) b.box(paper, x, 1.549 + k * .013, 16.15, .55, .011, .39, Math.sin(k * 2.5) * .046);
+        b.box(red, x, 1.546 + .013 * n, 16.15, .031, .004, .39);
+    }
+    const till = cx + .3;
+    b.box(iron, till, 1.62, 16.06, .428, .17, .38);
+    b.box(brass, till, 1.739, 15.979, .38, .168, .26);
+    b.cyl(chrome, till, 1.683, 16.14, .104, .104, .417, 14, 0, 0, Math.PI / 2);
+    for (let k = -2; k <= 2; k++) b.cyl(iron, till + .067 * k, 1.835, 16.042, .021, .018, .025, 8);
+}
 
 export function buildStreetFittings(root, { glass, chrome, black }) {
     const b = boxBatch();
@@ -12,6 +61,7 @@ export function buildStreetFittings(root, { glass, chrome, black }) {
     const warm = new THREE.MeshBasicMaterial();
     const red = new THREE.MeshStandardMaterial({ color: 0x901929, roughness: .35, metalness: .26 });
     const bulb = new THREE.SphereGeometry(.19, 10, 7);
+    newsstand(b, { iron, brass, red, warm, chrome });
     const heads = [];
     const crook = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
         new THREE.Vector3(0, 4.12, 0), new THREE.Vector3(0, 4.69, 0),

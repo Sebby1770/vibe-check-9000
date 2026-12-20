@@ -9,6 +9,7 @@ import { boxBatch } from "./interiors/batch.js";
 import { SHOPS, DINER, HOTEL } from "./zones.js";
 import { HOMES } from "./life.js";
 import { DISTRICT_BUILDINGS } from "./district-layout.js";
+import { ENTRY } from "./openworld/belmont-layout.js";
 import { SITES } from "./openworld/layout.js";
 
 /* Every doorway: centre (x, z), clear width w and height h, `out` = the outward normal as a yaw (0 = +z),
@@ -23,6 +24,7 @@ export function doorways() {
     ...SHOPS.map((s) => ({ id: s.id, x: s.doorX, z: s.minZ, w: 2.5, h: 2.55, out: Math.PI, style: "shop", tone: s.id, ...(s.id === "liquor" ? { maxOpen: 1.05 } : {}) })),
     ...DISTRICT_BUILDINGS.filter((b) => b.id).map((b) => ({ id: b.id, x: b.x, z: b.z - b.d / 2 + 0.09, w: 2.6, h: 3.2, out: Math.PI, style: "shop", tone: b.id })),
     ...HOMES.filter((h) => h.floorY === 0).map((h) => ({ id: `entry-${h.id}`, x: h.entryX, z: 31.8, w: 2.2, h: 3.0, out: Math.PI, style: "home", color: h.color })),
+    { id: "belmont", ...ENTRY, out: Math.PI, style: "shop", tone: "pharmacy" },
     { id: "meridian", x: SITES.meridian.x - SITES.meridian.w / 2 + 0.2, z: (SITES.meridian.door.z0 + SITES.meridian.door.z1) / 2, w: SITES.meridian.door.z1 - SITES.meridian.door.z0, h: SITES.meridian.door.h, out: -Math.PI / 2, style: "sliding" },
   ];
   return list;

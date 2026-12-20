@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { addBox, unitBox } from "../kit.js";
 import { randomPedestrian } from "../human.js";
-import { checkerFloor } from "../shop-art.js";
+import { floorMaterial } from './flooring.js';
 import { card, sharedMats, shopRoom } from "./common.js";
 
 export function colliders() {
@@ -24,13 +24,13 @@ export function build({ root, mats, shop, lamp, place, crowds }) {
     for (let i = 0; i < 5; i++) addBox(root, unitBox, green, x, 0.55 + i * 0.42, 35.8, 0.6, 0.05, 4.6);
   }
   addBox(root, unitBox, chrome, -24.2, 0.55, 33.6, 1.6, 1.1, 0.7);
-  lamp(-21.8, 35.2, 0x88ffe0, 24);
+  lamp(-21.8, 35.2, 0x9dffe0, 15).position.y = 3.06;
   crowds.push(place(randomPedestrian(0.31, { outfit: "lady", anim: "idle" }), -24.6, 34.0, 0.2, "idle"));
   crowds.push(place(randomPedestrian(0.73, { outfit: "salesman", anim: "lean" }), -18.9, 35.6, -1.6, "lean"));
 
   shopRoom(root, mats, shop, 0xb7cbbb);
-  card(root, ["IRIS'S SODA FOUNTAIN", "MINT • CHERRY • VANILLA"], -21.8, 3.36, 39.76, 6.1, 0.56, { ink: "#254d42" });
-  const tile = new THREE.MeshStandardMaterial({ map: checkerFloor("#87a397", "#dedcc8", 16), roughness: 0.75 });
+  card(root, ["IRIS'S SODA FOUNTAIN", "MINT • CHERRY • VANILLA"], -21.8, 3.36, 39.76, 6.1, 0.56, { ink: "#fff2cd", paper: "#183c3c", trim: "#91efdb" });
+  const tile = floorMaterial('pharmacy');
   addBox(root, unitBox, tile, -21.8, 0.045, 36, 9.6, 0.06, 7.6);
   for (let i = 0; i < 3; i++) {
     addBox(root, unitBox, chrome, -24.6 + i * 0.37, 1.27, 33.62, 0.055, 0.35, 0.055);

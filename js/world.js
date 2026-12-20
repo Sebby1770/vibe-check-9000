@@ -1,4 +1,7 @@
 import { buildParkResidences } from './park-residences.js';
+import { ENTRY } from "./openworld/belmont-layout.js";
+import { buildTower, towerFurniture } from "./tower/building.js";
+import { buildBelmont } from "./openworld/belmont.js";
 import { buildOpenWorld } from "./openworld/openworld.js";
 import { buildStationFixtures } from "./openworld/kiosks.js";
 import { buildDoors } from "./doors.js";
@@ -122,8 +125,8 @@ export function createWorld(canvas, adConfig) {
     const club = buildClub(scene, env);
     const city = buildCity(scene, adConfig);
     const district = buildDistrict(scene);
-    buildBlockLoop(scene);
-    buildParkResidences(scene);
+    const blockLoop = buildBlockLoop(scene);
+    const residences = buildParkResidences(scene);
     const openWorld = buildOpenWorld(scene);
     const stationFixtures = buildStationFixtures(scene);
     const doors = buildDoors(scene);
@@ -133,7 +136,9 @@ export function createWorld(canvas, adConfig) {
     const weather = buildWeather(scene, { low: quality.low });
     // The facade kit is fine detail: the Low tier goes without it.
     if (quality.low) for (const m of city.facadeKit?.meshes || []) m.visible = false;
-    const colliders = buildColliders(interiorColliders());
+    const belmont = buildBelmont(scene,quality);
+    const tower = buildTower(scene,belmont,quality);
+    const colliders = buildColliders([...interiorColliders(), ...towerFurniture()]);
     const streetLife = buildStreetLife(scene);
     const lifeWorld = buildLifeWorld(scene,colliders);
     let clubScene=CLUB_SCENES[0];
@@ -159,20 +164,52 @@ export function createWorld(canvas, adConfig) {
         ...club.namedPeople.filter((n) => !clubRooms.has(getZone(n.x, n.z, n.y))).map((n) => n.obj)];
     const interiors = [];
     scene.traverse(o => { if (o.userData.interiorDetail) interiors.push(o); });
-    // Below the station ceiling none of the street is visible. Cut at the
-    // highest possible groups, retaining shared lights, the route map, camera
-    // and actors. Later additions such as story props keep their visibility.
-    const station = new Set([camera, city.under.root, stationFixtures, ...city.subwayCrowd,
-        ...club.namedPeople.filter(n => n.y < -1).map(n => n.obj)]);
-    const surface = [];
-    function keepUnderground(o) {
-        if (station.has(o) || o.isLight) return true;
-        const hidden = o.children.filter(child => !keepUnderground(child));
-        if (hidden.length === o.children.length) return false;
-        surface.push(...hidden);
-        return true;
+    // Cull at the highest possible group. Keep shared lights in both rooms
+    // so moving through an entrance never changes the shader light count.
+    function outsideBranches(visible) {
+        const branches = [];
+        function keep(o) {
+            if (visible.has(o) || o.isLight) return true;
+            const hidden = o.children.filter(child => !keep(child));
+            if (hidden.length === o.children.length) return false;
+            branches.push(...hidden);
+            return true;
+        }
+        keep(scene);
+        return branches;
     }
-    keepUnderground(scene);
+    const surface = outsideBranches(new Set([camera, city.under.root, stationFixtures, ...city.subwayCrowd,
+        ...club.namedPeople.filter(n => n.y < -1).map(n => n.obj)]));
+    const beyondStudio = outsideBranches(new Set([camera, tower.levels]));
+    const beyondPlaza = outsideBranches(new Set([camera, belmont.root]));
+    // From the garden, draw the skyline and streets without their ground-level
+    // actors and interiors. Keep the whole tower branch for lazy rooms and fireworks.
+    function streetDetailsBelowRoof() {
+        const skyline = new Set([camera, tower.levels, blockLoop, residences, dusk.sky, dusk.sun, dusk.glow,
+            sky.sky, sky.stars, moon, streetLights.pools, weather.rain, weather.ripples]);
+        const pedestrians = new Set([...openWorld.walkers, ...openWorld.groups]);
+        for (const child of openWorld.root.children) if (!pedestrians.has(child)) skyline.add(child);
+
+        // On 47th and in the east district, buildings and props share a parent.
+        // Use the existing batch bounds and unit-box scales to keep upper floors,
+        // wide street slabs, and the instanced window grids without scanning vertices.
+        for (const root of [city.root, district.root]) {
+            for (const o of root.children) {
+                if (!o.isMesh) continue;
+                const structure = o.geometry.type === "BoxGeometry" && Math.max(o.scale.x, o.scale.y, o.scale.z) >= 8;
+                if (structure || o.isInstancedMesh || o.position.y >= 8 || o.geometry.boundingBox?.max.y >= 8) skyline.add(o);
+            }
+        }
+        for (const { mesh, slot } of city.ads.boards) if (slot.y >= 8) skyline.add(mesh);
+        return outsideBranches(skyline);
+    }
+    let belowRoof;
+    // Include the entire swing of both door leaves in the visibility test.
+    const entrance = new THREE.Box3(
+        new THREE.Vector3(ENTRY.x - 2.4, -.1, ENTRY.z - .5),
+        new THREE.Vector3(ENTRY.x + 2.4, 3.4, ENTRY.z + 2.4),
+    );
+    const frustum = new THREE.Frustum(), viewProjection = new THREE.Matrix4();
     const hiddenNow = [];
     let titleShot = false;
     function hideForRender(list, test) {
@@ -185,7 +222,19 @@ export function createWorld(canvas, adConfig) {
             const {x,y,z,range} = o.userData.interiorDetail;
             return (p.x-x)**2 + (p.y-y)**2 + (p.z-z)**2 > range**2;
         });
+        if (zone === "roof") {
+            belowRoof ??= streetDetailsBelowRoof();
+            hideForRender(belowRoof);
+            return;
+        }
+        if (zone === "lanes" || zone === "studio") hideForRender(beyondStudio);
         if (zone === "subway" && p.y < -2.92) hideForRender(surface);
+        if (zone === "plaza" && !isOutside(p.x,p.z,p.y) && !renderer.xr.isPresenting) {
+            camera.updateMatrixWorld();
+            viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+            frustum.setFromProjectionMatrix(viewProjection);
+            if (!frustum.intersectsBox(entrance)) hideForRender(beyondPlaza);
+        }
 
         const inClub = clubRooms.has(zone);
         const atClubDoor = Math.abs(p.x) < 18 && p.z > 6 && p.z < 34 && p.y < 3;
@@ -306,6 +355,7 @@ export function createWorld(canvas, adConfig) {
 
     return {
         renderer,
+        tower,
         composer,
         scene,
         camera,
@@ -328,7 +378,16 @@ export function createWorld(canvas, adConfig) {
         /** Flags shadow casting/receiving on objects added after the world was built. */
         markShadows,
 
-        setShopState(state) { activities.setState(state); city.setShopState?.(state); streetLife.setState(state.expansion); lifeWorld.setState(state.life); clubScene=CLUB_SCENES.find(s=>s.id===state.life.scene)||CLUB_SCENES[0];sceneColor.set(clubScene.color);sceneAccent.set(clubScene.accent); },
+        setShopState(state) {
+            belmont.setPrints(state.exhibition.prints);
+            activities.setState(state);
+            city.setShopState?.(state);
+            streetLife.setState(state.expansion);
+            lifeWorld.setState(state.life);
+            clubScene = CLUB_SCENES.find(s => s.id === state.life.scene) || CLUB_SCENES[0];
+            sceneColor.set(clubScene.color);
+            sceneAccent.set(clubScene.accent);
+        },
         showPurchase(result) { activities.show(result); },
         captureFrame(readCanvas) {
             const visibility=camera.children.map(child=>[child,child.visible]);
@@ -390,14 +449,15 @@ export function createWorld(canvas, adConfig) {
             daylight=daylightAt(ctx.seconds??22*3600);
             skyTick+=dt;if(skyTick>.2){applySky();skyTick=0;}
             const look={...phaseLook(nightPhase),...daylight};
-            dusk.sky.position.set(p.x,0,p.z);
-            dusk.sun.position.set(p.x+look.sunX,look.sunY,p.z+look.sunZ);
+            const skyBase = zone === "roof" ? ctx.floorY : 0;
+            dusk.sky.position.set(p.x,skyBase,p.z);
+            dusk.sun.position.set(p.x+look.sunX,skyBase+look.sunY,p.z+look.sunZ);
             dusk.glow.position.copy(dusk.sun.position);
             dusk.sun.material.opacity=look.sunOp;dusk.glow.material.opacity=look.sunOp*.13;
             dusk.sunLight.position.set(p.x+look.sunX,Math.max(10,look.sunY),p.z+look.sunZ);
             dusk.sunLight.target.position.set(p.x,0,p.z);dusk.sunLight.target.updateMatrixWorld();
             dusk.sunLight.color.setHex(look.sunColor);
-            moon.position.set(p.x+look.moonX,look.moonY,p.z+look.moonZ);
+            moon.position.set(p.x+look.moonX,skyBase+look.moonY,p.z+look.moonZ);
             moon.visible=outside&&look.moonY>0&&look.moonOp>.05;moon.material.opacity=look.moonOp;
             sky.update(p, look, outside);
             if (outside) ibl.update(look);
@@ -452,6 +512,22 @@ export function createWorld(canvas, adConfig) {
                 hemi.intensity = 1.65;
                 dusk.sunLight.intensity = 0.15 * look.sunInt;
                 renderer.toneMappingExposure = 1.0;
+            } else if (zone === "lanes" || zone === "studio") {
+                scene.fog.color.setHex(zone === "lanes" ? 0x431c30 : 0x232034);
+                scene.fog.density = .009;
+                hemi.color.setHex(zone === "lanes" ? 0xffefd8 : 0xffdeb9);
+                hemi.groundColor.setHex(0x8a8297);
+                hemi.intensity = 1.44;
+                dusk.sunLight.intensity = 0;
+                renderer.toneMappingExposure = 1.04;
+            } else if (zone === "plaza") {
+                scene.fog.color.set(0x283f50);
+                scene.fog.density = .012;
+                hemi.color.set(0xffe0bc);
+                hemi.groundColor.set(0x7b8197);
+                hemi.intensity = 1.25;
+                dusk.sunLight.intensity = .05 * look.sunInt;
+                renderer.toneMappingExposure = 1.08;
             } else if (zone === "meridian") {
                 scene.fog.color.set(0x172f34);
                 scene.fog.density = .014;
@@ -494,6 +570,10 @@ export function createWorld(canvas, adConfig) {
             sky.stars.material.opacity *= 1 - wx.rain;
             if (wx.flash) hemi.intensity += wx.flash * (outside ? 2.4 : zone === "subway" ? 0 : 0.5);
 
+            if (zone === "roof") {
+                scene.fog.density *= .52;
+                hemi.intensity = Math.max(hemi.intensity, 1.16);
+            }
             const nightMul = look.clubMul;
             club.lights.spot.intensity = (380 + bass * 160) * nightMul;
             club.lights.booth.intensity = (25 + bass * 11) * nightMul;
@@ -566,11 +646,7 @@ export function createWorld(canvas, adConfig) {
                 club.washes[i].opacity = outside ? 0.08 : (0.28 + bass * 0.45 + Math.sin(t * 6 + i) * 0.12) * look.laser;
                 club.washes[i].color.copy(i % 2 ? sceneColor : sceneAccent);
             }
-            for (let i = 0; i < club.hangLeds.length; i++) {
-                const pulse = 0.45 + bass * 0.55 + Math.sin(t * 5 + i * 0.9) * 0.25;
-                club.hangLeds[i].color.setHSL(((i / club.hangLeds.length) + t * 0.05) % 1, 0.9, 0.45 + pulse * 0.2);
-            }
-
+            club.updateLighting(dt, t, { bass, reduced, sceneColor, sceneAccent, zone, daylight: daylight.daylight });
             if (floorFlash > 0) floorFlash -= dt;
             if (zone === "club") {
                 const FLOOR_N = 16;
@@ -620,6 +696,8 @@ export function createWorld(canvas, adConfig) {
                 ledTick = 0;
             }
 
+            tower.update(zone,p,{dt,t,seconds:ctx.seconds,reduced,crowdOn,daylight:daylight.daylight, ...ctx.broadcast});
+            belmont.update(dt, t, p, zone === "plaza" && !outside, reduced, crowdOn, ctx.seconds ?? 22 * 3600);
             updateCity(city, dt, t, { outside, reduced, lampMul: look.lamp, rain: wx.rain, zone, position:p, camera });
             avenues.update(dt, t, { position: p, outside, obstacles: ctx.trafficObstacles || [] });
             streetLights.update(dt, t, { position: p, lampMul: look.lamp, outside, reduced });

@@ -17,7 +17,7 @@ assert.ok(!first.isCurrent() && second.isCurrent(), "an old tab cannot checkpoin
 saveProgress({ visits: 3 }, memory);
 assert.ok(!second.isCurrent(), "checkpoint detects externally restored backups");
 
-assert.deepEqual(STARTS.map(s => s.id), ["story", "dispatch", "taxi", "street"]);
+assert.deepEqual(STARTS.map(s => s.id), ["story", "dispatch", "taxi", "tower", "salon", "street"]);
 assert.equal(startDetails("missing").id, "story");
 assert.match(startDetails("story", { started: true }).line, /Continue.*REXA/);
 assert.match(startDetails("story", { started: true, ending: "stay" }).line, /complete/i);
@@ -51,4 +51,4 @@ assert.match(route({ x: 110, z: 65 }, { x: 0, z: 1 }, target).hint, /^Left in /)
 assert.ok(route({ x: 140, z: 153.9 }, right, target).metres < 1);
 const fare = taxiTarget({ on: true, stage: "pickup", fare: { pickup: target } }, start, outward.metres);
 assert.ok(fare.hud.includes(Math.round(outward.metres) + " M"), "fare line agrees with route distance");
-console.log("midtown: four starts, saved settings, camera bearings, taxi distances, junctions and payphone routes");
+console.log("midtown: six starts, saved settings, camera bearings, taxi distances, junctions and payphone routes");

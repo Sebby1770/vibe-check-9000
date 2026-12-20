@@ -211,3 +211,22 @@ body:has(#wayHint:not([hidden])) .job-bar.under-heat { top: 156px; }
     .hud-time { max-width: 106px; }
     .hud-time .hud-place { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 }
+
+/* Keep the shutter clear of the compass and the map's click target. */
+.camera-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: var(--paper);
+    background: #06151ee6;
+    border: 1px solid #ebc17bba;
+    font: 600 15px/1 var(--condensed);
+    letter-spacing: .04em;
+}
+.camera-trigger svg { height: 19px; width: 19px; fill: none; stroke: var(--tungsten); stroke-width: 1.7; }
+.camera-trigger:hover, .camera-trigger:focus-visible { border-color: var(--paper); }
+@media(min-width:761px) and (pointer:fine) {
+    .camera-trigger { right: 36px; width: 144px; bottom: 204px; }
+}
+body:is([data-zone="plaza"],.on-assignment) .evening-hint { display:none !important; }

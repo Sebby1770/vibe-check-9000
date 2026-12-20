@@ -4,7 +4,28 @@ All notable changes to VIBE CHECK 9000™ are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [43.0.0] - Unreleased
+## [45.0.0] - 2026-12-20
+
+### Starlight Pass
+
+- Added a sixth starting point and a guest elevator connecting the Belmont Plaza's Photo Salon to three walkable floors. The elevator is also available in the pause menu and with **B** upstairs.
+- Built Lucky Lanes with 13 lanes, a soda fountain, a pro shop and playable three-frame bowling on Lane 07. A moving camera follows the ball and the pins respond to impact.
+- Built WBLM 900 with a live room, a record library and a six-track sequencer. Broadcast a loop to the car radio or export it as a stereo WAV.
+- Opened Starlight Gardens with a bandstand and three star charts at the rooftop telescope. A full pass unlocks a fireworks show, a one-time $150 prize and repeat encores.
+- Added pass progress to local saves and backups. Added browser coverage for the elevator, all three activities, saved progress and the prize.
+
+## [44.0.0] - Included in v45.0.0
+
+### The Belmont Photo Salon
+
+- Opened the ground floor of the Belmont Plaza on 50th Street with a rotating celestial globe, star map, marble compass rose, twin galleries and a working fountain in Palm Court.
+- Added a fifth start and a six-room photography assignment. Borrow a camera, exhibit your own photographs, earn a one-time $75 in game and download a contact sheet. Gallery prints and payment status persist across nights and backups.
+- Rebuilt the club staircase and balcony, installed a glass ceiling, added lighting that follows the music and furnished the upstairs stage and lounge.
+- Updated nine 47th Street rooms with custom flooring, light reflections, contact shadows, new counters, booths, lettering and period furnishings. Improved the fit of seated patrons.
+- Added three stepped towers, six illuminated shop signs, marquee displays and a furnished newsstand. Adjusted pedestrian paths around street furniture.
+- Added visibility checks inside the Plaza and limited real-time marble reflections to High and Ultra. Added regression tests for the Salon entrance, route guidance, exhibition and saved progress.
+
+## [43.0.0] - Included in v45.0.0
 
 ### The cast and the city
 
@@ -15,7 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Opened the stairwell through the pavement, fitted out the token booth and rebuilt the local train with timed stops and sliding doors. Skip rendering surface scenery under the station ceiling.
 - Added character pose, geometry, collision, texture and scene checks. Updated the six gameplay photographs in the website gallery.
 
-## [42.0.0] - Unreleased
+## [42.0.0] - Included in v45.0.0
 
 ### Midnight Dispatch
 

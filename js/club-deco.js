@@ -8,6 +8,8 @@
    Everything static is merged per material (boxBatch). Footprints match the club colliders in zones.js, the
    named NPC spots and the seats, and nothing stands in front of the club's signs. */
 import * as THREE from "three";
+import { danceStage, jukebox, supperClub } from "./club-stage.js";
+import { balcony, grandStair, panorama, skylight } from "./club-architecture.js";
 import { boxBatch } from "./interiors/batch.js";
 import { printMaterial } from "./print-shop.js";
 import { withPbr } from "./textures.js";
@@ -67,7 +69,7 @@ function makeMats(env) {
     mirror: std(0xc8d0d6, { roughness: 0.04, metalness: 1, envMap: env, envMapIntensity: 1.25 }),
     marbleBlack: std(0x1a1716, { roughness: 0.14, metalness: 0.1, envMap: env }),
     marble: std(0xece4d6, { roughness: 0.16, metalness: 0.05, envMap: env }),
-    terrazzo: std(0xffffff, { map: terrazzo, roughness: 0.2, envMap: env, envMapIntensity: 0.7 }),
+    terrazzo: std(0xffffff, { map: terrazzo, roughness: 0.78, envMap: env, envMapIntensity: 0.7 }),
     onyx: new THREE.MeshStandardMaterial({ map: onyx, emissive: 0xffffff, emissiveMap: onyx, emissiveIntensity: 0.85, roughness: 0.3 }),
     cove: new THREE.MeshBasicMaterial({ color: 0xffc27a }),
     glowWarm: std(0xffe6c0, { emissive: 0xffc47a, emissiveIntensity: 1.3 }),
@@ -197,17 +199,21 @@ export function decorateClub(world, scene, env, { hangLeds = [] } = {}) {
       for (let x = Math.ceil(x0 / 3.2) * 3.2; x <= x1; x += 3.2) b.cyl(m.gilt, x, CEIL - 0.19, z, 0.16, 0.12, 0.08, 16);
     }
   }
-  // A gilt fascia and cove round the atrium opening.
-  const ax0 = ATRIUM.minX - 0.12, ax1 = ATRIUM.maxX + 0.12, az0 = ATRIUM.minZ - 0.12, az1 = ATRIUM.maxZ + 0.12;
-  for (const [x, z, sx, sz] of [[0, az0, ax1 - ax0, 0.1], [0, az1, ax1 - ax0, 0.1], [ax0, -1.1, 0.1, az1 - az0], [ax1, -1.1, 0.1, az1 - az0]]) {
-    b.box(m.gilt, x, CEIL - 0.12, z, sx + 0.1, 0.3, sz);
-    b.box(m.cove, x, CEIL - 0.29, z, sx, 0.03, sz + 0.03);
-  }
+  grandStair(b, m);
+  balcony(b, m);
 
   // --- the halo rig: a gilt ring that carries the lasers and eight pendants (their coloured bands are hangLeds)
   b.geo(m.gilt, new THREE.TorusGeometry(6.2, 0.07, 10, 96), 0, 4.08, 0, 1, 1, 1, 0, Math.PI / 2, 0);
   b.geo(m.gilt, new THREE.TorusGeometry(6.2, 0.035, 8, 96), 0, 3.96, 0, 1, 1, 1, 0, Math.PI / 2, 0);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; b.box(m.gilt, Math.cos(a) * 6.2, 4.2, Math.sin(a) * 6.2, 0.05, 0.24, 0.05); }
+  const rig = new THREE.MeshBasicMaterial({ color: 0xffdc9a });
+  b.geo(rig, new THREE.TorusGeometry(6.2, .023, 6, 96), 0, 4.001, 0, 1, 1, 1, 0, Math.PI / 2);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, x = Math.cos(a) * 6.2, z = Math.sin(a) * 6.2;
+    b.cyl(m.lacquer, x, 3.944, z, .131, .168, .21, 12);
+    b.cyl(m.gilt, x, 3.835, z, .17, .17, .025, 12);
+    b.cyl(rig, x, 3.817, z, .134, .134, .017, 12);
+  }
   const pendants = [];
   hangLeds.forEach((mat, i) => {
     const a = (i / hangLeds.length) * Math.PI * 2 + Math.PI / 8, x = Math.cos(a) * 6.2, z = Math.sin(a) * 6.2;
@@ -260,8 +266,11 @@ export function decorateClub(world, scene, env, { hangLeds = [] } = {}) {
       for (let j = 0; j < 9; j++) {
         const z = z0 + 0.25 + j * 0.25, tall = 0.22 + ((j + k + y * 10) % 4) * 0.05;
         const bm = m.bottle[(j * 7 + k * 3 + Math.round(y * 10)) % m.bottle.length];
-        b.cyl(bm, -16.2 + ((j % 2) - 0.5) * 0.12, y + 0.008 + tall / 2, z, 0.035, 0.045, tall, 8);
-        b.cyl(bm, -16.2 + ((j % 2) - 0.5) * 0.12, y + 0.008 + tall + 0.04, z, 0.012, 0.018, 0.08, 6);
+        const bx = -16.2 + ((j % 2) - .5) * .12;
+        b.cyl(bm, bx, y + .008 + tall / 2, z, .035, .045, tall, 8);
+        b.cyl(bm, bx, y + .008 + tall + .04, z, .012, .018, .08, 6);
+        b.cyl((j + k) % 4 ? m.marble : m.leather, bx, y + tall * .46, z, .042, .045, .088, 8);
+        b.cyl(m.gilt, bx, y + tall + .08, z, .016, .016, .022, 6);
       }
     }
     b.box(m.gilt, -16.37, 2.45, z0, 0.06, 3.1, 0.08);
@@ -374,16 +383,19 @@ export function decorateClub(world, scene, env, { hangLeds = [] } = {}) {
   b.box(m.gilt, 8.15, 2.15, 11.0, 1.6, 0.04, 0.04);
   for (let k = 0; k < 6; k++) { b.box(m.chrome, 7.55 + k * 0.24, 2.05, 11.0, 0.015, 0.16, 0.015); b.box([m.velvet, m.walnut, m.plumFlat][k % 3], 7.55 + k * 0.24, 1.55, 11.05, 0.36, 0.9, 0.12); }
 
+  danceStage(b, m, rig);
   const meshes = b.flush(world);
   for (const p of pendants) world.add(p);
-  return { meshes, pendants };
+  return { meshes, pendants, rig };
 }
 
 /** The supper-club lounge upstairs (floor 4.4, ceiling 8.18): crystal chandeliers, round tables in white
     cloths with shaded lamps and silver buckets, velvet tub chairs where the regulars sit, and a gilt
     sunburst over folded velvet curtains behind Velma's stage. */
-export function decorateLounge(world, env, { tables = [] } = {}) {
+export function decorateLounge(world, env, { tables = [], rig } = {}) {
   const m = makeMats(env), b = boxBatch(), fy = SECOND_Y, top = 8.18;
+  const ceiling = skylight(b, m);
+  const updatePanorama = panorama(b, m, curtainGeo(.49, 2.37, 4, .04, .6));
   const cloth = new THREE.MeshStandardMaterial({ color: 0xf4eee2, roughness: 0.85 });
   for (const [x, z] of [[-11.2, 6.4], [10.6, 6.2], [-10.8, -4.5], [10.4, -5.2], [-11.0, 1.0], [10.5, 1.2]]) {
     b.cyl(m.gilt, x, top - 0.35, z, 0.02, 0.02, 0.7, 6);
@@ -448,7 +460,7 @@ export function decorateLounge(world, env, { tables = [] } = {}) {
   // Velma's stage: folded curtains under a gilt sunburst fan.
   b.geo(m.velvetDeep, curtainGeo(7.2, 2.4, 14, 0.07), 0, fy + 1.7, -14.56);
   // A flattened fan (it has to fit under the 8.18 ceiling): rays from an inner to an outer ellipse.
-  const fanY = fy + 2.92, kY = 0.22;
+  const fanY = fy + 2.92, kY = 0.20;
   for (let k = 0; k <= 12; k++) {
     const a = Math.PI * (k / 12), r0 = 0.75, r1 = 3.4;
     const x0 = Math.cos(a) * r0, y0 = Math.sin(a) * r0 * kY, x1 = Math.cos(a) * r1, y1 = Math.sin(a) * r1 * kY;
@@ -456,5 +468,8 @@ export function decorateLounge(world, env, { tables = [] } = {}) {
   }
   b.geo(m.gilt, new THREE.CircleGeometry(0.75, 24, 0, Math.PI), 0, fanY, -14.57, 1, kY * 2, 1);
   b.box(m.gilt, 0, fy + 2.93, -14.58, 7.6, 0.08, 0.1);
+  jukebox(b, m, rig || m.cove);
+  supperClub(b, m, tables, curtainGeo(.796, 2.62, 4, .069, .71));
   b.flush(world);
+  return { updatePanorama, ceiling };
 }

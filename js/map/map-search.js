@@ -5,6 +5,7 @@ import { HOMES } from "../life.js";
 import { PHONES } from "../dispatch.js";
 
 const names = {
+  belmontplaza: "Belmont Photo Salon camera club exhibition gallery hotel Starlight Gardens WBLM 900 recording studio bowling Lucky Lanes rooftop telescope elevator",
   club: "Velvet Tuesday nightclub lounge", meridian: "Meridian Radio",
   barber: "barber", florist: "florist flowers", rivoli: "cinema theatre movies",
   pier47: "waterfront north river", hotel: "Hotel Astoria", liquor: "liquor",

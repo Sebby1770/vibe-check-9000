@@ -1,3 +1,5 @@
+import { normalizePass } from "./tower/pass.js";
+import { normalizeExhibition } from "./exhibition.js";
 import { normalizeGames } from "./games.js";
 import { normalizeNeighborhood } from './neighborhood.js';
 import { EAST_COUNTERS } from './district-layout.js';
@@ -328,6 +330,8 @@ export function normalizeCommerce(data = {}) {
   return {
     version: 1,
     expansion: normalizeExpansion(data.expansion),
+    exhibition: normalizeExhibition(data.exhibition),
+    starlight: normalizePass(data.starlight),
     life: normalizeLife(data.life),
     neighborhood: normalizeNeighborhood(data.neighborhood),
     games: normalizeGames(data.games),

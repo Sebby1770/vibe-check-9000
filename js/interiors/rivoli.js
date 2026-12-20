@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { addBox, unitBox } from "../kit.js";
 import { randomPedestrian, randomLounge } from "../human.js";
+import { floorMaterial } from './flooring.js';
 import { createFilm } from "../shop-art.js";
 import { card, sharedMats, shopRoom } from "./common.js";
 
@@ -16,7 +17,7 @@ export function colliders() {
 export function build({ root, mats, shop, lamp, place, crowds }) {
   const { wood, chrome } = mats;
   const { velvet, marble } = sharedMats();
-  addBox(root, unitBox, velvet, 5.1, 0.03, 36.0, 25.6, 0.05, 7.6);
+  addBox(root, unitBox, floorMaterial("rivoli"), 5.1, 0.03, 36.0, 25.6, 0.05, 7.6);
   addBox(root, unitBox, wood, 6.0, 0.7, 37.85, 4.8, 1.4, 2.0);
   addBox(root, unitBox, marble, 6.0, 1.42, 37.85, 4.6, 0.08, 1.85);
   for (const x of [-5.2, 1.2, 11.2, 15.6]) {
@@ -34,15 +35,15 @@ export function build({ root, mats, shop, lamp, place, crowds }) {
   addBox(root, unitBox, mats.neonAmber, 6.0, 3.25, 36.0, 1.4, 0.12, 1.4);
   lamp(6.0, 35.0, 0xffc078, 32);
   lamp(14.0, 35.5, 0xffb070, 18);
-  crowds.push(place(randomLounge(0.27, { anim: "sit" }), -5.2, 34.35, 0, "sit", { sitHips: 0.48 }));
-  crowds.push(place(randomLounge(0.51, { anim: "sit" }), 1.2, 34.35, 0, "sit", { sitHips: 0.48 }));
+  crowds.push(place(randomLounge(0.27, { anim: "sit" }), -5.2, 34.35, 0, "sit", { sitHips: 0.60 }));
+  crowds.push(place(randomLounge(0.51, { anim: "sit" }), 1.2, 34.35, 0, "sit", { sitHips: 0.60 }));
   crowds.push(place(randomPedestrian(0.39, { outfit: "lady", anim: "idle" }), 15.4, 35.2, -0.4, "idle"));
   crowds.push(place(randomPedestrian(0.81, { outfit: "salesman", anim: "lean" }), 1.4, 33.6, 0.3, "lean"));
 
   shopRoom(root, mats, shop, 0x422936);
   card(root, ["THE RIVOLI", "BOX OFFICE →"], 2.6, 3.2, 39.76, 4.1, 0.55, { ink: "#e2bd7d", paper: "#422936" });
   addBox(root, unitBox, new THREE.MeshStandardMaterial({ color: 0x5f273b, roughness: 1 }), 9.2, 2.15, 38.2, 0.2, 3.5, 3);
-  card(root, ["SCREEN ONE", "YOUR STUB IS YOUR INVITATION"], 13, 3.58, 39.102, 6.4, 0.2, { ink: "#d9c18c", paper: "#241e24" });
+  card(root, ["SCREEN ONE", "THE RIVOLI • YOUR STUB IS YOUR INVITATION"], 13, 3.58, 39.102, 6.4, 0.2, { ink: "#d9c18c", paper: "#241e24" });
 
   addBox(root, unitBox, velvet, -2.2, 0.42, 35.2, 1.8, 0.18, 0.7);
   addBox(root, unitBox, velvet, -2.2, 0.72, 34.85, 1.8, 0.48, 0.16);

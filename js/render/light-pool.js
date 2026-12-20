@@ -5,7 +5,7 @@
    read live, so lamps registered after the pool is built still count. */
 import * as THREE from "three";
 
-export function createLightPool(scene, sources, { size, range = 70, every = 0.25, fadeIn = 2.5, fadeOut = 4 } = {}) {
+export function createLightPool(scene, sources, { size, range = 70, vertical = false, every = 0.25, fadeIn = 2.5, fadeOut = 4 } = {}) {
   const lights = [];
   for (let i = 0; i < size; i++) {
     const light = new THREE.PointLight(0xffffff, 0, 10, 2);
@@ -18,7 +18,10 @@ export function createLightPool(scene, sources, { size, range = 70, every = 0.25
   function assign(pos) {
     const near = [];
     for (const s of sources) {
-      const dx = s.x - pos.x, dz = s.z - pos.z, d = dx * dx + dz * dz;
+      const dx = s.x - pos.x, dz = s.z - pos.z;
+      const dy = vertical ? s.y - (pos.y ?? 0) : 0;
+      if (Math.abs(dy) > 9) continue;
+      const d = dx * dx + dz * dz + dy * dy;
       if (d < range * range) near.push({ s, d });
     }
     near.sort((a, b) => a.d - b.d);

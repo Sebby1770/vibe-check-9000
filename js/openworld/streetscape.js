@@ -97,13 +97,13 @@ export function dressBuilding(batch, b, displays, top, baseH) {
 }
 
 // Tall lobby windows with booths, a coffered porte-cochère, ribbed pilasters
-// and an oxidised copper crown. The hotel is a closed landmark.
+// and an oxidised copper crown. The glazed doors are in doors.js.
 export function plazaFront(batch, pl, displays) {
     const box = batch.box;
     const x = pl.x, z = pl.z - pl.d / 2;
     const wine = canvas[1], copper = canvas[0];
-    box(stone, x, 5.75, pl.z, pl.w + .66, .32, pl.d + .66);
-    box(iron, x, 5.51, pl.z, pl.w + .48, .13, pl.d + .48);
+    box(stone, x, 5.75, z, pl.w + .66, .32, .66);
+    box(iron, x, 5.51, z, pl.w + .48, .13, .48);
     box(brass, x, 3.39, z - 5.36, 9.12, .16, .14);
     for (let i = -3; i <= 3; i++) {
         box(opal, x + i * 1.18, 3.25, z - 2.72, .86, .06, 4.88);
@@ -112,14 +112,7 @@ export function plazaFront(batch, pl, displays) {
         box(wine, x + s * 4.49, 3.45, z - 2.65, .17, .4, 5.46);
         box(brass, x + s * 4.2, 3.05, z - 5, .28, .47, .28);
         box(brass, x + s * 4.2, .34, z - 5, .28, .68, .28);
-        for (let k = 0; k < 2; k++) {
-            const dx = x + s * (.53 + 1.06 * k);
-            box(iron, dx, 1.56, z - .1, 1.06, 3.12, .2);
-            box(brass, dx, 1.7, z - .23, 1, 2.77, .06);
-            box(opal, dx, 1.94, z - .28, .83, 2.02, .045);
-            box(iron, dx, 2.57, z - .33, .89, .07, .11);
-            box(iron, dx - s * .29, 1.29, z - .35, .042, .57, .12);
-        }
+        box(brass, x + s * 2.16, 1.62, z - .1, .12, 3.24, .2);
         for (let k = 0; k < 7; k++) {
             const u = x + s * (4.64 + k * 4.58);
             displays.window(batch, 15, u, 2.67, z - .035, 4.14, 3.78, Math.PI);

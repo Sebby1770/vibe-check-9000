@@ -13,6 +13,8 @@
     <meta property="og:image" content="assets/ads/taxi.jpg">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2307060c'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e0b25a' font-family='serif'%3E%E2%97%88%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="fonts.css">
+    <link rel="stylesheet" href="exhibition.css">
+    <link rel="stylesheet" href="tower.css">
     <script>
         // v10 registered a service worker that cached the old site; v12 dropped it but never unregistered it.
         // Retire it and its caches so returning visitors always get the live game.
@@ -60,10 +62,12 @@
         <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="16" rx="3"/><path d="M5 11h14M12 6v5M5 6h14M8 14.5h.5M15.5 14.5h.5M8 18l-3 4m11-4 3 4"/></symbol>
         <symbol id="i-phone" viewBox="0 0 24 24"><path d="M2 8c0-7 20-7 20 0v2h-5V8H7v2H2zM8 11l-4 6v4h16v-4l-4-6"/><circle cx="12" cy="16" r="2.5"/></symbol>
         <symbol id="i-car" viewBox="0 0 24 24"><path d="M3 10l2-6h14l2 6 1 2v6H2v-6zM3 10h18M5 14h2m10 0h2M5 18v3m14-3v3"/></symbol>
+        <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1l2.8 7L22 12l-7.2 3L12 23l-3-8-7-3 7-4Z"/><circle cx="12" cy="12" r="2"/></symbol>
+        <symbol id="i-camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/><path d="M18 10h1"/></symbol>
         <symbol id="i-city" viewBox="0 0 24 24"><path d="M1 21h22M3 21V10h5v11M8 12V6h2V3h4v3h2v15m0-9h5v9M12 2V1m0 8v2m0 3v2"/></symbol>
         <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M8 4l8 8-8 8"/></symbol>
     </svg>
-    <button id="cameraCapture" class="camera-trigger" type="button" hidden>CAMERA [C]</button>
+    <button id="cameraCapture" class="camera-trigger" type="button" hidden><svg aria-hidden="true"><use href="#i-camera"/></svg><span>Camera [C]</span></button>
     <canvas id="gl" aria-hidden="true"></canvas>
 
     <div class="visor" id="visor">
@@ -123,6 +127,9 @@
             <span id="dashStation"></span>
         </div>
         <div class="visor-reticle" aria-hidden="true"></div>
+        <button type="button" id="towerLift" aria-label="Open the Belmont Plaza elevator (B)">
+            <kbd>B</kbd> Elevator <span aria-hidden="true">✦</span> <span id="liftStamps">0 / 3</span>
+        </button>
         <button type="button" class="minimap" id="minimap" aria-label="Open the city map (M)">
             <canvas id="minimapCanvas" aria-hidden="true"></canvas>
             <span class="minimap-north" aria-hidden="true">N</span>
@@ -148,7 +155,7 @@
                     </svg>
                 </h1>
                 <div class="start-picker" role="group" aria-label="Choose where to start">
-                    <div class="start-caption">Choose your night <i></i><span id="startNumber">01 / 04</span></div>
+                    <div class="start-caption">Choose your night <i></i><span id="startNumber">01 / 06</span></div>
                     <div class="start-row">
                         <button id="prevStart" aria-label="Previous start"><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>
                         <div aria-live="polite" aria-atomic="true">
@@ -172,7 +179,7 @@
             <footer class="boot-foot">
                 <p class="boot-chip" id="bootDare"></p>
                 <p class="boot-sponsor" id="bootSponsor"></p>
-                <p class="boot-build" id="bootBuild" data-build="dev">v43.0.0 · local</p>
+                <p class="boot-build" id="bootBuild" data-build="dev">v45.0.0 · local</p>
             </footer>
         </section>
 
@@ -238,6 +245,8 @@
                         <h3>Out in Midtown</h3>
                         <button id="pauseStoryBtn"><svg aria-hidden="true"><use href="#i-train"/></svg>The 12:04 <span>Story</span></button>
                         <button id="pauseDispatchBtn"><svg aria-hidden="true"><use href="#i-phone"/></svg>Midnight Dispatch <kbd>P</kbd></button>
+                        <button id="pauseTowerBtn"><svg aria-hidden="true"><use href="#i-star"/></svg>Starlight Pass <span id="towerCount">0 / 3</span></button>
+                        <button id="pauseSalonBtn"><svg aria-hidden="true"><use href="#i-camera"/></svg>Photo Salon <span id="salonCount">0 / 6</span></button>
                         <button id="pauseMapBtn"><svg aria-hidden="true"><use href="#i-city"/></svg>City map <kbd>M</kbd></button>
                         <button id="pauseJournalBtn">Pockets &amp; the Block <kbd>J</kbd></button>
                         <button id="pauseLedgerBtn">Night Ledger <span id="ledgerCount"></span></button>
@@ -279,9 +288,10 @@
                             <dt>Talk or use</dt><dd>E</dd>
                             <dt>Dance / Floor Fever</dt><dd>Space / G</dd>
                             <dt>Take a photo</dt><dd>C</dd>
+                            <dt>Belmont elevator upstairs</dt><dd>B</dd>
                             <dt>Echo vision</dt><dd>Hold V</dd>
                         </dl>
-                        <p>Pick up your camera at the Camera Club. The 12:04 unlocks echo vision.</p>
+                        <p>Borrow a camera from the Camera Club or Photo Salon. The 12:04 unlocks echo vision.</p>
                     </section>
                     <section>
                         <h3>Behind the wheel</h3>

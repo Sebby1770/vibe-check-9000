@@ -13,6 +13,7 @@ import { windowDisplays } from "./windows.js";
 import { dressBuilding, broadcastTower, plazaFront } from "./streetscape.js";
 import { boxBatch } from "../interiors/batch.js";
 import { waterTowers } from "../roofline.js";
+import { ENTRY } from "./belmont-layout.js";
 
 const CHUNK = 128;
 const unit = new THREE.BoxGeometry(1, 1, 1);
@@ -305,8 +306,25 @@ export function buildOpenWorld(scene) {
     [[trunkMesh, trunks], [canopyMesh, canopies]].forEach(([mesh, items]) => { items.forEach((a, i) => { _d.position.set(a[0], a[1], a[2]); _d.scale.set(a[3], a[4], a[5]); _d.rotation.set(0, a[0] * 0.37, 0); _d.updateMatrix(); mesh.setMatrixAt(i, _d.matrix); }); mesh.computeBoundingSphere(); root.add(mesh); });
 
     const pl = SITES.plaza;
-    box(M.stone, pl.x, pl.h / 2, pl.z, pl.w, pl.h, pl.d);
-    box(facades.limestone0, pl.x, pl.h / 2 + 2, pl.z, pl.w + 0.1, pl.h - 8, pl.d + 0.1);
+    // A double-height hall sits behind the first rows of windows.
+    box(M.stone, pl.x, (pl.h+10)/2, pl.z, pl.w, pl.h-10, pl.d);
+    const front = ENTRY.z;
+    for (const s of [-1,1]) {
+        box(M.stone, pl.x+s*(pl.w/2-.1), 5, pl.z, .2, 10, pl.d);
+        box(M.stone, pl.x+s*(pl.w+ENTRY.w)/4, 5, front+.1, (pl.w-ENTRY.w)/2, 10, .2);
+    }
+    box(M.stone, pl.x, (10+ENTRY.h)/2, front+.1, ENTRY.w, 10-ENTRY.h, .2);
+    box(M.stone, pl.x, 5, pl.z+pl.d/2-.1, pl.w, 10, .2);
+    box(facades.limestone0, pl.x, pl.h / 2 + 4, pl.z, pl.w + 0.1, pl.h - 12, pl.d + 0.1);
+    // Low spandrels stay on the outside so the slab doesn't cut across the vault.
+    for (const side of [-1, 1]) {
+        box(M.mansard, pl.x, 8, pl.z + side * pl.d/2, pl.w, 4, .08);
+        box(M.brass, pl.x, 9.81, pl.z + side * pl.d/2, pl.w, .11, .18);
+        for (let k=-7;k<=7;k++) if (Math.abs(k)>1 || side>0) {
+            box(M.brass,pl.x+4.58*k,7.93,pl.z+side*pl.d/2,.18,3.85,.18);
+            box(M.glow,pl.x+4.58*k,7.93,pl.z+side*pl.d/2,.048,2.25,.23);
+        }
+    }
     box(M.mansard, pl.x, pl.h + 3, pl.z, pl.w - 4, 6, pl.d - 4);
     box(M.stone, pl.x, pl.h + 0.4, pl.z, pl.w + 1, 0.8, pl.d + 1);
     const plaza = chunks.get(chunkKey(pl.x, pl.z));

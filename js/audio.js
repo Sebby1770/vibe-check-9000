@@ -70,6 +70,7 @@ export function createAudio() {
     const STATIONS = {
         swing: { name: "WSWG 1240 · SWING", long: "WSWG 1240 · SIDEWALK SWING, ALL NIGHT", mix: [0, 1] },
         club: { name: "WVTU 880 · VELVET LIVE", long: "WVTU 880 · LIVE FROM VELVET TUESDAY", mix: [0.9, 0] },
+        wblm: { name: "WBLM 900 · YOUR RECORD", long: "WBLM 900 · BELMONT STUDIO", mix: [0,0] },
         off: { name: "RADIO OFF", long: "RADIO OFF · JUST THE STREET", mix: [0, 0] },
     };
 
@@ -627,6 +628,7 @@ export function createAudio() {
         get previewing() { return previewing; },
         get bpm() { return radio ? (radio === "club" ? state.bpm : state.jazzBpm) : musicMix(zone)[1] > 0 ? state.jazzBpm : state.bpm; },
         get context() { return ctx; },
+        get musicBus() { return musicBus; },
         get started() { return started; },
         get muted() { return muted; },
         get zone() { return zone; },
@@ -668,7 +670,7 @@ export function createAudio() {
         },
         setReduced(v) { reduced = !!v; },
 
-        setZone(z) {
+        setZone(z, broadcast = false) {
             zone = z || "club";
             if (!ctx) return;
             const t = ctx.currentTime;
@@ -680,7 +682,7 @@ export function createAudio() {
                 lastcall: [0.72, 1.12, 1.2],
                 close: [0.32, 0.65, 1.45],
             }[nightPhase] || [1, 1, 1];
-            const duck = previewing ? 0.18 : 1;
+            const duck = broadcast ? 0 : previewing ? 0.18 : 1;
             const st = radio && STATIONS[radio];
             clubGain.gain.setTargetAtTime(st ? st.mix[0] : mix[0] * night[0] * duck, t, st ? 0.08 : 0.4);
             jazzGain.gain.setTargetAtTime(st ? st.mix[1] : mix[1] * night[1] * duck, t, st ? 0.08 : 0.4);
@@ -740,7 +742,7 @@ export function createAudio() {
         },
         get usingDeck() { return usingDeck; },
         get radio() { return radio; },
-        /** The car radio: a station id (swing, club, off) while you drive, null when you get out. Tuning crackles. */
+        /** The car radio: a station id (swing, club, wblm, off) while you drive, null when you get out. Tuning crackles. */
         setRadio(id) {
             const next = id && STATIONS[id] ? id : null;
             if (next === radio) return;
@@ -777,6 +779,10 @@ export function createAudio() {
             if (zone === "rivoli") return "NEWSREEL HUSH";
             if (zone === "liquor") return "BOTTLE ROOM";
             if (zone === "barber") return "OPEN LATE";
+            if (zone === "lanes") return "LUCKY LANES · ALLEY SWING";
+            if (zone === "studio") return "WBLM 900 · STUDIO A";
+            if (zone === "roof") return "STARLIGHT GARDENS";
+            if (zone === "plaza") return "PALM COURT · JAZZ QUARTET";
             if (zone === "hotel") return "LOBBY CARPET";
             if (zone === "suite") return "4B CARPET";
             if (zone === "subway") return "THE 12:04";

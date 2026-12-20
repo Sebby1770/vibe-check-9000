@@ -3,13 +3,13 @@
 import * as THREE from 'three';
 import {roomDecor} from './decor.js';
 import {hotelFurnitureColliders} from './hotel-layout.js';
-import {checkerFloor} from '../shop-art.js';
+import { floorMaterial } from './flooring.js';
 
 export function colliders(){return [{minX:21.4,maxX:28.9,minZ:4.6,maxZ:7.4,minY:0,maxY:2,sightMaxY:1.28},...hotelFurnitureColliders()];}
 export function build({root,lamp}){
  const group=new THREE.Group();group.name='Astoria arrival hall';root.add(group);
  const d=roomDecor(group,{fabric:0x527b70,wall:0xded3b8}),{m,b,cyl}=d;
- const floor=new THREE.MeshStandardMaterial({map:checkerFloor('#e2d7bf','#b1bba9',28),roughness:.42,metalness:.12});
+ const floor=floorMaterial('hotel-lobby');
  b(floor,27.65,.035,-2,21.8,.06,28.4);
  d.rug(25,.079,9.5,4.8,5.6);d.rug(22.6,.079,-5.8,8.2,10);d.rug(31.7,.079,-5.2,6,7);
  // Finished walls replace the exposed dark shell. No wall crosses the front door or stair opening.
