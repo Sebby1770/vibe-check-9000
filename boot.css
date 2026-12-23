@@ -231,6 +231,16 @@ body.pre-night .icon-btn:hover, .boot-scene:hover, .start-row button:hover {
     .boot .cta:disabled::after { animation: none; }
 }
 
+body[data-start="comet"] .boot-poster {
+    background-image: linear-gradient(90deg,#061628e6 0%,#0a182894 33%,transparent 73%), url("site/img/comet.webp");
+    background-position: center, 66% center;
+}
+@media(max-width:760px) {
+    body[data-start="comet"] .boot-poster {
+        background-image: linear-gradient(#070f1f4a,#060d19b4), url("site/img/comet.webp");
+    }
+}
+
 /* Each Belmont entry point shows a view from its own floor. */
 body[data-start="tower"] .boot-poster {
     background-image: linear-gradient(90deg,#03151dce 5%,#05192060 40%,transparent 70%), url("site/img/scope.webp");

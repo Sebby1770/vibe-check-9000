@@ -18,7 +18,16 @@ The parks have four usable benches. The club plays original jazz-house, while a 
 
 No install. Click **ENTER THE NIGHT**.
 
-## New in v45 · Starlight Pass
+## New in v46 · Comet Pier
+
+Choose **Comet Pier** on the title screen or walk through the gate at Pier 47, then turn left under the illuminated arch. Press **K** or use **Esc → Comet Pier** for the park guide. Pick a location, then press **E** or tap **Use** when you arrive. Select **Pier 47** in the guide to return to the docks.
+
+- **Riptide** takes you up a timber lift hill and into a banked circuit over the North River. **Sky Queen** takes you above the boardwalk in a Ferris wheel gondola. Drag to look around, pause with **P** and use **Save photo** to download a postcard. Each ride awards eight tickets the first time and three on repeat trips.
+- **Orbit** gives you three balls. Launch with **Space**, then flip with **A / D** or the arrow keys. Light all three bumpers for a bonus.
+- **Roll-a-Ball** gives you nine throws. Use **A / D** or the arrow keys to aim. Hold **Space** and release when the marker reaches your chosen ring. Both arcade games also have on-screen controls.
+- **Prize counter** trades your tickets for Cotton Candy, Sea Glass and Gold Rush light sets. Switch between owned sets for free. Your balance, unlocked lights, best scores and ride counts carry over in saves and backups.
+
+## v45 · Starlight Pass
 
 Choose **Starlight Pass** on the title screen to start at Lane 07. From the street, walk into the Belmont Plaza under the red canopy on 50th Street and use the guest elevator in the Photo Salon. **Esc → Starlight Pass** opens the same directory. Upstairs, press **B** or tap **Elevator** to change floors.
 
@@ -48,7 +57,7 @@ Start at **Velvet Tuesday**. REXA cues a record at the decks and ION works behin
 
 **On 47th Street**, look for the shop displays, the Astoria canopy and the new art in the lobby. The diner, shops, apartments and upstairs rooms each have their own furniture, lighting and prints. Closed buildings have exterior detail and window displays. The existing doors and property keys still determine which rooms you can enter.
 
-**Below the street**, the local slows to a stop and opens its doors. Talk to Miles through the grille at the token booth. The route board still handles fast travel. Head east to Pier 47 to see Meridian’s coil, instrument banks and overhead crane.
+**Below the street**, the local slows to a stop and opens its doors. Talk to Miles through the grille at the token booth. The route board still handles fast travel. Head to Pier 47 to see Meridian’s coil, instrument banks and overhead crane.
 
 The four illustrated playbills and travel cards share one original SpriteCook image in `assets/art/midtown-prints.webp`. The game adds the lettering in `js/print-shop.js`. The characters, clothing, buildings and props use local procedural geometry. No external generator or account is needed to play.
 
@@ -255,6 +264,7 @@ npm run test:design
 npm run test:interiors
 npm run test:exhibition
 npm run test:tower
+npm run test:pier
 npm run test:midtown
 npm run test:dispatch
 ```

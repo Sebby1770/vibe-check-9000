@@ -28,6 +28,9 @@ assert.equal(find("rexS")[0].item.id, "records");
 assert.equal(find("  station   47th  Street ")[0].item.id, "47th");
 assert.equal(find("Times Sq")[0].item.id, "timessquare");
 assert.equal(find("cinema")[0].item.id, "rivoli");
+for (const query of ["Palace Arcade", "pinball", "Sky Queen", "Riptide"]) {
+  assert.equal(find(query)[0].item.id, "comet", query);
+}
 assert.equal(find("3rd AVE EL")[0].item.id, "garment");
 assert.equal(find("third avenue")[0].item.id, "road-3-avenue");
 assert.deepEqual(find("missing landmark"), []);

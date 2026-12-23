@@ -33,8 +33,6 @@ export function drawCity(ctx, view, { labels = true, mini = false } = {}) {
     else if (a.kind === "park") fillRect(a, C.park, C.parkInk, 0.8);
     else if (a.kind === "square") fillRect(a, C.square, C.streetEdge, 0.6);
     else if (a.kind === "yard") fillRect(a, C.yard);
-    else if (a.kind === "pier") fillRect(a, C.pier, C.blockInk, 0.8);
-    else if (a.kind === "ship") fillRect(a, C.ship);
     else if (a.kind === "bandshell") fillRect(a, C.block, C.blockInk, 0.8);
   }
   // The river's wave hatching (full map only).
@@ -47,6 +45,11 @@ export function drawCity(ctx, view, { labels = true, mini = false } = {}) {
     }
     ctx.stroke();
     ctx.globalAlpha = 1;
+  }
+  // Paint the docks and freighter over the waves.
+  for (const a of map.areas) {
+    if (a.kind === "pier") fillRect(a, C.pier, C.blockInk, 0.8);
+    else if (a.kind === "ship") fillRect(a, C.ship);
   }
   // Streets: every edge first, then every fill, so crossings join cleanly.
   ctx.lineCap = "butt";

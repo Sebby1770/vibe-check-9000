@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="fonts.css">
     <link rel="stylesheet" href="exhibition.css">
     <link rel="stylesheet" href="tower.css">
+    <link rel="stylesheet" href="pier.css">
     <script>
         // v10 registered a service worker that cached the old site; v12 dropped it but never unregistered it.
         // Retire it and its caches so returning visitors always get the live game.
@@ -127,6 +128,7 @@
             <span id="dashStation"></span>
         </div>
         <div class="visor-reticle" aria-hidden="true"></div>
+        <button type="button" id="pierGuide"><kbd>K</kbd> Pier guide <strong id="pierBalance">0 tickets</strong></button>
         <button type="button" id="towerLift" aria-label="Open the Belmont Plaza elevator (B)">
             <kbd>B</kbd> Elevator <span aria-hidden="true">✦</span> <span id="liftStamps">0 / 3</span>
         </button>
@@ -155,7 +157,7 @@
                     </svg>
                 </h1>
                 <div class="start-picker" role="group" aria-label="Choose where to start">
-                    <div class="start-caption">Choose your night <i></i><span id="startNumber">01 / 06</span></div>
+                    <div class="start-caption">Choose your night <i></i><span id="startNumber">01 / 07</span></div>
                     <div class="start-row">
                         <button id="prevStart" aria-label="Previous start"><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>
                         <div aria-live="polite" aria-atomic="true">
@@ -245,6 +247,7 @@
                         <h3>Out in Midtown</h3>
                         <button id="pauseStoryBtn"><svg aria-hidden="true"><use href="#i-train"/></svg>The 12:04 <span>Story</span></button>
                         <button id="pauseDispatchBtn"><svg aria-hidden="true"><use href="#i-phone"/></svg>Midnight Dispatch <kbd>P</kbd></button>
+                        <button id="pausePierBtn"><svg aria-hidden="true"><use href="#i-star"/></svg>Comet Pier <span id="pauseTickets">0 tickets</span></button>
                         <button id="pauseTowerBtn"><svg aria-hidden="true"><use href="#i-star"/></svg>Starlight Pass <span id="towerCount">0 / 3</span></button>
                         <button id="pauseSalonBtn"><svg aria-hidden="true"><use href="#i-camera"/></svg>Photo Salon <span id="salonCount">0 / 6</span></button>
                         <button id="pauseMapBtn"><svg aria-hidden="true"><use href="#i-city"/></svg>City map <kbd>M</kbd></button>
@@ -288,6 +291,7 @@
                             <dt>Talk or use</dt><dd>E</dd>
                             <dt>Dance / Floor Fever</dt><dd>Space / G</dd>
                             <dt>Take a photo</dt><dd>C</dd>
+                            <dt>Pier guide</dt><dd>K</dd>
                             <dt>Belmont elevator upstairs</dt><dd>B</dd>
                             <dt>Echo vision</dt><dd>Hold V</dd>
                         </dl>

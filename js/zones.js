@@ -203,6 +203,8 @@ export function zoneLabel(zone) {
         case "studio": return "WBLM 900 · 9F";
         case "roof": return "STARLIGHT GARDENS";
         case "waterfront": return "THE WATERFRONT";
+        case "comet": return "COMET PIER";
+        case "palace": return "PALACE ARCADE";
         case "pier": return "PIER 47";
         case "meridian": return "MERIDIAN RADIO";
         case "garment": return "GARMENT DISTRICT";

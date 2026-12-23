@@ -359,7 +359,10 @@ export function buildOpenWorld(scene) {
     box(M.stone, WATER_X + 0.3, -0.7, 50, 0.6, 1.6, 700);
     const pier = SITES.pier;
     box(M.wood, pier.x, -0.25, pier.z, pier.w, 0.5, pier.d);
-    for (let x = WATER_X + 4; x < pier.x + pier.w / 2; x += 8) for (const z of [pier.z - pier.d / 2 + 1, pier.z + pier.d / 2 - 1]) box(M.wood, x, -0.6, z, 0.45, 1.6, 0.45);
+    for (let x = WATER_X + 4; x < pier.x + pier.w / 2; x += 8) for (const z of [pier.z - pier.d / 2 + 1, pier.z + pier.d / 2 - 1]) {
+        if (z < pier.z && x >= 398 && x <= 494) continue; // Flush join to the amusement pier
+        box(M.wood, x, -0.6, z, 0.45, 1.6, 0.45);
+    }
     for (let x = WATER_X + 10; x < pier.x + pier.w / 2; x += 14) box(M.iron, x, 0.3, pier.z + pier.d / 2 - 0.6, 0.4, 0.6, 0.4); // bollards
     const fr = SITES.freighter;
     box(M.hull, fr.x, 1.6, fr.z, fr.w, 6, fr.d);

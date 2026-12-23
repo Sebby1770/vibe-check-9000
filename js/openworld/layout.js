@@ -3,6 +3,7 @@
    the North River (+x) and the Garment District under the El (downtown, -z). Pure data and geometry maths — no three, no DOM — shared by the
    renderer (openworld.js), movement (zones.js) and the tests. Deterministic: the same city every time. */
 
+import { isFair,isPalace,pierBoxes } from "../pier/layout.js";
 import { floorBounds } from "../tower/layout.js";
 import { PLAZA, plazaColliders } from "./belmont-layout.js";
 import { DISTRICT_BOUNDS } from "../district-layout.js";
@@ -199,6 +200,8 @@ export function streetFace(b) {
 /** New-district zone for getZone (null inside the old loop, so its zones are unchanged). */
 export function openWorldZone(x, z) {
   if (inOld(x, z)) return null;
+  if (isPalace(x,z)) return "palace";
+  if (isFair(x,z)) return "comet";
   const m = SITES.meridian;
   if (inRect(x, z, m)) return "meridian";
   if (inRect(x, z, SITES.timesSquare)) return "timessquare";
@@ -212,7 +215,7 @@ export function openWorldZone(x, z) {
 
 /** Indoors in the open city (lighting, rain). */
 export function openWorldIndoor(x, z) {
-  return inRect(x, z, SITES.meridian, -0.3) || inRect(x, z, SITES.plaza, -0.1);
+  return isPalace(x,z) || inRect(x, z, SITES.meridian, -0.3) || inRect(x, z, SITES.plaza, -0.1);
 }
 
 /** Every collider the open city adds (same box shape as zones.js buildColliders). */
@@ -240,9 +243,12 @@ export function openWorldColliders() {
   const pier = SITES.pier;
   wall(WATER_X, WATER_X + 0.6, WORLD_BOUNDS.minZ, pier.z - pier.d / 2, -1, 2.4);
   wall(WATER_X, WATER_X + 0.6, pier.z + pier.d / 2, WORLD_BOUNDS.maxZ, -1, 2.4);
-  wall(WATER_X, pier.x + pier.w / 2, pier.z - pier.d / 2 - 0.6, pier.z - pier.d / 2, -1, 1.4);
-  wall(WATER_X, pier.x + pier.w / 2, pier.z + pier.d / 2, pier.z + pier.d / 2 + 0.6, -1, 1.4);
-  wall(pier.x + pier.w / 2, pier.x + pier.w / 2 + 0.6, pier.z - pier.d / 2, pier.z + pier.d / 2, -1, 1.4);
+  // Leave the Comet Pier boardwalk connected to the existing landing.
+  wall(WATER_X,398.53,7.4,8,-1,2.35);
+  wall(492.6,520,7.4,8,-1,2.35);
+  boxes.push(...pierBoxes());
+  wall(WATER_X, pier.x + pier.w / 2, pier.z + pier.d / 2, pier.z + pier.d / 2 + 0.6, -1, 2.35);
+  wall(pier.x + pier.w / 2, pier.x + pier.w / 2 + 0.6, pier.z - pier.d / 2, pier.z + pier.d / 2, -1, 2.35);
   // Chain-link fence with a gate onto Pier 47.
   wall(FENCE.x - 0.1, FENCE.x + 0.1, FENCE.z0, FENCE.gate[0], -1, 2.6, { sightMaxY: 0.2 });
   wall(FENCE.x - 0.1, FENCE.x + 0.1, FENCE.gate[1], FENCE.z1, -1, 2.6, { sightMaxY: 0.2 });
@@ -263,6 +269,7 @@ export const OPEN_PLACES = [
   { id: "timessquare", name: "Times Square", x: -245, z: 52, y: 0 },
   { id: "belmontpark", name: "Belmont Park", x: 60, z: 214, y: 0 },
   { id: "belmontplaza", name: "The Belmont Plaza", x: 65, z: 154, y: 0 },
+  { id: "comet", name: "Comet Pier", x: 456, z: 5, y: 0 },
   { id: "pier47", name: "Pier 47", x: 300, z: 22.8, y: 0 },
   { id: "garment", name: "The Garment District", x: 52, z: -140, y: 0 },
 ];

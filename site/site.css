@@ -148,6 +148,73 @@ h1 svg { width: 100%; overflow: visible; fill: var(--cream); font: 400 122px/1 v
 .call { display: inline-flex; align-items: center; gap: 16px; margin-left: auto; color: var(--gold); }
 .bulletin:hover { background: #1b2d37; }
 
+/* Comet Pier souvenir prints and the striped midway ticket. */
+.midway {
+    background: radial-gradient(ellipse at 70% 62%, #193742, transparent 67%), linear-gradient(155deg, #0b131c, #11282f);
+    border-bottom: 1px solid var(--rule);
+}
+.midway header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: center; }
+.midway h2 { display: flex; align-items: center; gap: .14em; font-size: clamp(3.25rem, 6vw, 6.25rem); }
+.midway h2 span { color: var(--red); }
+.midway h2 a:hover, .midway h2 a:hover span { color: var(--gold); }
+.midway h2 svg { width: 1.48em; flex-shrink: 0; }
+.midway .intro { max-width: 40rem; color: var(--cream); }
+.midway .ticket {
+    --stripe: repeating-linear-gradient(120deg, #9d2e1c 0 7px, transparent 7px 14px);
+    background: var(--stripe) top / 100% 6px repeat-x, var(--stripe) bottom / 100% 6px repeat-x, var(--gold);
+}
+.midway .ticket:hover { background-color: var(--cream); }
+.midway .ticket span { height: calc(100% - 12px); }
+.souvenirs {
+    display: grid;
+    /* Offset the larger print by the second caption and gutter to keep all three shots uncropped. */
+    grid-template-columns: calc(200% / 3 + 1.25rem) minmax(0, 1fr);
+    gap: .75rem;
+    margin-top: clamp(32px, 3vw, 54px);
+}
+.souvenirs figure {
+    background: #ffefcf;
+    color: #173041;
+    margin: 0;
+    padding: .375rem .375rem 0;
+    min-width: 0;
+    box-shadow: 0 8px 28px #030c1266;
+}
+.souvenirs figure:first-child { grid-row: span 2; }
+.souvenirs img { width: 100%; aspect-ratio: 16 / 9; background: var(--ink); }
+.souvenirs figcaption {
+    display: flex;
+    gap: .6rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.25rem;
+    padding-inline: .42rem;
+    font: 650 1.16rem/1.1 Newsreader, Georgia, serif;
+}
+.souvenirs small {
+    font: 600 .83rem/1.1 var(--label);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: #952f21;
+}
+@media (max-width: 1110px) {
+    .souvenirs figure:not(:first-child) small { display: none; }
+}
+@media (max-width: 780px) {
+    .midway header { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .midway .ticket { justify-self: start; }
+    .midway h2 { font-size: clamp(2.3rem, 10vw, 4rem); }
+    .souvenirs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+    .souvenirs figure:first-child { grid-area: 1 / 1 / 2 / 3; }
+    .souvenirs figcaption { font-size: 1.05rem; padding-inline: .18rem; }
+}
+@media (max-width: 400px) {
+    .souvenirs { gap: .5rem; }
+    .souvenirs figure { padding: .25rem .25rem 0; }
+    .souvenirs figcaption { font-size: .94rem; min-height: 1.85rem; }
+    .midway h2 svg { width: 1.12em; }
+}
+
 /* The floor numbers echo the brass buttons in the Belmont elevator. */
 .starlight {
     display: grid;

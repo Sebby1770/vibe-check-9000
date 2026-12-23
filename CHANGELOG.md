@@ -4,6 +4,16 @@ All notable changes to VIBE CHECK 9000™ are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [46.0.0] - 2026-12-23
+
+### Comet Pier
+
+- Extended Pier 47 with a walkable amusement park, a new title entry and a park guide accessible with **K**. Added the waterfront landmark to the city map and search.
+- Built Riptide and Sky Queen with moving cars, first-person rides, draggable views and downloadable ride postcards.
+- Opened Palace Arcade with playable Orbit pinball and Roll-a-Ball machines. The prize counter changes the lights throughout the park. Ticket balances, rides, scores and prizes persist between nights and in exported backups.
+- Added original organ music, ride and arcade sounds, a detailed freighter, animated river reflections and a lit skyline.
+- Added tests for park routes, boarding, ride controls, arcade physics, rewards and save compatibility.
+
 ## [45.0.0] - 2026-12-20
 
 ### Starlight Pass

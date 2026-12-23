@@ -33,7 +33,7 @@ try {
             }
         }
     }
-    console.log("built website and game share a version, all six starts and " + count + " local links resolve");
+    console.log("built website and game share a version, all seven starts and " + count + " local links resolve");
 } finally {
     rmSync(root, { recursive: true, force: true });
 }
