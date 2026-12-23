@@ -20,6 +20,7 @@ import { upperStoreys } from "./skyline.js";
 import { buildShopfronts } from "./shopfronts.js";
 import { dressFacades } from "./facade-kit.js";
 import { buildStreetFittings } from "./street-fittings.js";
+import { pierLights } from "./pier/layout.js";
 import { towerLights } from "./tower/building.js";
 import { plazaLights } from "./openworld/belmont-layout.js";
 import { createLightPool } from "./render/light-pool.js";
@@ -66,7 +67,7 @@ function sedan(scene, { x, z, yaw = 0, taxi = false, color = 0x2a2a32, moving = 
    to be hidden beyond 24 m, but every light shown or hidden recompiled every lit material in view. */
 function shopLampPool(scene, lights) {
     const sources = lights.map((l) => ({ x: l.position.x, y: l.position.y, z: l.position.z, color: l.color.getHex(), intensity: l.intensity, distance: l.distance, decay: l.decay }));
-    sources.push(...plazaLights(), ...towerLights());
+    sources.push(...plazaLights(), ...towerLights(), ...pierLights());
     for (const l of lights) scene.remove(l);
     return createLightPool(scene, sources, { size: 5, range: 24, vertical: true });
 }

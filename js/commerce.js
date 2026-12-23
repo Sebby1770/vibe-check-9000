@@ -1,3 +1,4 @@
+import { normalizePier } from "./pier/tickets.js";
 import { normalizePass } from "./tower/pass.js";
 import { normalizeExhibition } from "./exhibition.js";
 import { normalizeGames } from "./games.js";
@@ -331,6 +332,7 @@ export function normalizeCommerce(data = {}) {
     version: 1,
     expansion: normalizeExpansion(data.expansion),
     exhibition: normalizeExhibition(data.exhibition),
+    pier: normalizePier(data.pier),
     starlight: normalizePass(data.starlight),
     life: normalizeLife(data.life),
     neighborhood: normalizeNeighborhood(data.neighborhood),

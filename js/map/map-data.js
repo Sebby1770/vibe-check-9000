@@ -4,6 +4,8 @@
    Orientation: uptown (+z, toward Belmont Park) is up, and the map is a true overhead view rather than a
    mirror image, so +x runs to the LEFT. The river at x 380 therefore sits on the west, as the North River
    does, and what is on your left in the street is on your left on the map. */
+import { ARCADE } from "../pier/arcade-layout.js";
+import { deck } from "../pier/layout.js";
 import { OW_ROADS, SITES, WATER_X, WORLD_BOUNDS, SIDEWALK, OPEN_PLACES, FENCE } from "../openworld/layout.js";
 import { BLOCK_ROADS, DISTRICT_BUILDINGS, DISTRICT_PARKS, DISTRICT_PLACES } from "../district-layout.js";
 import { CLUB, DINER, HOTEL, SHOPS, buildColliders } from "../zones.js";
@@ -70,6 +72,7 @@ export function cityMap() {
     ...SHOPS.map((s) => rect(s, s.label, "shop")),
     ...DISTRICT_BUILDINGS.filter((b) => b.id).map((b) => box(b.x, b.z, b.w, b.d, b.name)),
     ...HOMES.filter((h) => h.floorY === 0).map((h) => ({ minX: h.doorX - 14, maxX: h.doorX + 4, minZ: 31.8, maxZ: 44.5, name: h.number, kind: "home" })),
+    box(ARCADE.x, ARCADE.z, ARCADE.width, ARCADE.depth, "PALACE ARCADE"),
     box(SITES.meridian.x, SITES.meridian.z, SITES.meridian.w, SITES.meridian.d, "MERIDIAN RADIO"),
     box(SITES.plaza.x, SITES.plaza.z, SITES.plaza.w, SITES.plaza.d, "THE BELMONT PLAZA"),
   ];
@@ -79,7 +82,7 @@ export function cityMap() {
     site(SITES.park, "park"), site(SITES.lake, "water"), site(SITES.bandshell, "bandshell"),
     ...DISTRICT_PARKS.map((p) => site(p, "park")),
     site(SITES.timesSquare, "square"), site(SITES.yard, "yard"),
-    site(SITES.pier, "pier"), site(SITES.freighter, "ship"),
+    site(SITES.pier, "pier"), site(deck, "pier"), site(SITES.freighter, "ship"),
   ];
   const fence = { x: FENCE.x, z0: FENCE.z0, z1: FENCE.z1, gate: FENCE.gate };
   const districts = [
@@ -88,6 +91,7 @@ export function cityMap() {
     { text: "BELMONT PARK", x: 100, z: 260, size: 1.15 },
     { text: "GARMENT DISTRICT", x: -60, z: -200, size: 1 },
     { text: "WATERFRONT", x: 320, z: -70, size: 0.85 },
+    { text: "COMET PIER", x: 446, z: -64, size: 0.68 },
     { text: "NORTH RIVER", x: 398, z: 150, size: 1.1, water: true, vertical: true },
   ];
   const places = [

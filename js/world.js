@@ -1,5 +1,6 @@
 import { buildParkResidences } from './park-residences.js';
 import { ENTRY } from "./openworld/belmont-layout.js";
+import { buildPier } from "./pier/park.js";
 import { buildTower, towerFurniture } from "./tower/building.js";
 import { buildBelmont } from "./openworld/belmont.js";
 import { buildOpenWorld } from "./openworld/openworld.js";
@@ -137,6 +138,7 @@ export function createWorld(canvas, adConfig) {
     // The facade kit is fine detail: the Low tier goes without it.
     if (quality.low) for (const m of city.facadeKit?.meshes || []) m.visible = false;
     const belmont = buildBelmont(scene,quality);
+    const pier = buildPier(scene,quality);
     const tower = buildTower(scene,belmont,quality);
     const colliders = buildColliders([...interiorColliders(), ...towerFurniture()]);
     const streetLife = buildStreetLife(scene);
@@ -185,7 +187,7 @@ export function createWorld(canvas, adConfig) {
     // From the garden, draw the skyline and streets without their ground-level
     // actors and interiors. Keep the whole tower branch for lazy rooms and fireworks.
     function streetDetailsBelowRoof() {
-        const skyline = new Set([camera, tower.levels, blockLoop, residences, dusk.sky, dusk.sun, dusk.glow,
+        const skyline = new Set([camera, tower.levels, pier.root, blockLoop, residences, dusk.sky, dusk.sun, dusk.glow,
             sky.sky, sky.stars, moon, streetLights.pools, weather.rain, weather.ripples]);
         const pedestrians = new Set([...openWorld.walkers, ...openWorld.groups]);
         for (const child of openWorld.root.children) if (!pedestrians.has(child)) skyline.add(child);
@@ -222,7 +224,7 @@ export function createWorld(canvas, adConfig) {
             const {x,y,z,range} = o.userData.interiorDetail;
             return (p.x-x)**2 + (p.y-y)**2 + (p.z-z)**2 > range**2;
         });
-        if (zone === "roof") {
+        if (zone === "roof" || zone === "comet" || zone === "palace") {
             belowRoof ??= streetDetailsBelowRoof();
             hideForRender(belowRoof);
             return;
@@ -355,7 +357,7 @@ export function createWorld(canvas, adConfig) {
 
     return {
         renderer,
-        tower,
+        tower,pier,
         composer,
         scene,
         camera,
@@ -512,7 +514,7 @@ export function createWorld(canvas, adConfig) {
                 hemi.intensity = 1.65;
                 dusk.sunLight.intensity = 0.15 * look.sunInt;
                 renderer.toneMappingExposure = 1.0;
-            } else if (zone === "lanes" || zone === "studio") {
+            } else if (zone === "lanes" || zone === "studio" || zone === "palace") {
                 scene.fog.color.setHex(zone === "lanes" ? 0x431c30 : 0x232034);
                 scene.fog.density = .009;
                 hemi.color.setHex(zone === "lanes" ? 0xffefd8 : 0xffdeb9);
@@ -570,6 +572,10 @@ export function createWorld(canvas, adConfig) {
             sky.stars.material.opacity *= 1 - wx.rain;
             if (wx.flash) hemi.intensity += wx.flash * (outside ? 2.4 : zone === "subway" ? 0 : 0.5);
 
+            if(zone==="comet"||zone==="pier"){
+                scene.fog.density *= .42;
+                hemi.intensity = Math.max(hemi.intensity,1.04);
+            }
             if (zone === "roof") {
                 scene.fog.density *= .52;
                 hemi.intensity = Math.max(hemi.intensity, 1.16);
@@ -696,6 +702,7 @@ export function createWorld(canvas, adConfig) {
                 ledTick = 0;
             }
 
+            pier.update(p,dt,{t,reduced,crowdOn,daylight:daylight.daylight,theme:ctx.pierTheme??0});
             tower.update(zone,p,{dt,t,seconds:ctx.seconds,reduced,crowdOn,daylight:daylight.daylight, ...ctx.broadcast});
             belmont.update(dt, t, p, zone === "plaza" && !outside, reduced, crowdOn, ctx.seconds ?? 22 * 3600);
             updateCity(city, dt, t, { outside, reduced, lampMul: look.lamp, rain: wx.rain, zone, position:p, camera });

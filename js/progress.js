@@ -144,6 +144,7 @@ export function touchVisit(progress, today) {
         night: { ...emptyNight(), commerce: normalizeCommerce({
             life: progress.night?.commerce?.life,
             exhibition: progress.night?.commerce?.exhibition,
+            pier: progress.night?.commerce?.pier,
             starlight: progress.night?.commerce?.starlight,
             neighborhood: progress.night?.commerce?.neighborhood,
             games: { dispatch: progress.night?.commerce?.games?.dispatch },

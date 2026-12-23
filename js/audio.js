@@ -779,6 +779,8 @@ export function createAudio() {
             if (zone === "rivoli") return "NEWSREEL HUSH";
             if (zone === "liquor") return "BOTTLE ROOM";
             if (zone === "barber") return "OPEN LATE";
+            if (zone === "comet") return "NORTH RIVER · COMET PIER";
+            if (zone === "palace") return "PALACE ARCADE";
             if (zone === "lanes") return "LUCKY LANES · ALLEY SWING";
             if (zone === "studio") return "WBLM 900 · STUDIO A";
             if (zone === "roof") return "STARLIGHT GARDENS";
