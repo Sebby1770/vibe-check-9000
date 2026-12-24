@@ -38,6 +38,7 @@ export function buildLifeWorld(scene,colliders){
  const doors=new Map(),decor=new Map();
  for(const home of HOMES){const r=HOME_BOUNDS.find(r=>r.id===home.id),room=new THREE.Group(),color=mat(home.color),cx=(r.minX+r.maxX)/2,cz=(r.minZ+r.maxZ)/2;
   room.position.y=(home.floorY??4.4)-4.4;room.name=home.name;root.add(room);
+  room.userData.interiorDetail={x:cx,y:(home.floorY??4.4)+1.7,z:cz,range:28};
   const w=r.maxX-r.minX,d=r.maxZ-r.minZ;
   box(room,cream,cx,7.76,cz,w,.12,d);
   for(const z of [r.minZ+.1,r.maxZ-.1])box(room,white,cx,7.61,z,w,.12,.14);

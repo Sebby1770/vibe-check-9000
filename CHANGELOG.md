@@ -4,6 +4,18 @@ All notable changes to VIBE CHECK 9000™ are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [47.0.0] - 2026-12-24
+
+### Midtown Afterglow
+
+- Added Times Square as the eighth starting point with three Broadway marquees, original illuminated billboards, a moving news ticker and rooftop searchlights.
+- Opened the Royal Theatre with three seating views, a 391-seat auditorium and the original animated short *The Last Express*. The film and its synchronized stereo score load when you enter. Search the map by theatre or film title.
+- Added photo mode with **X** and a pause-menu button. Frame the scene, adjust focus and exposure, switch among four film stocks and four crops, and export a JPEG without the HUD.
+- Added layered skies, rain-lit surfaces, contact shadows and depth-based reflections. Reduced off-camera drawing in shops and the club. Low and reduced effects keep simpler lighting.
+- Rebuilt Dottie’s booths, menu boards and jukebox, and added a coffered ceiling, brass fittings and original artwork at the Astoria. Corrected obstructed seat interactions at both locations.
+- Reworked faces, expressions, clothing and gestures. Remodeled six vehicles and added an animated dashboard with working wipers and instruments.
+- Updated the website and title art using screenshots captured in the game. Added regression checks for the new starting point, reflected lighting, cinema, camera, vehicles and seating.
+
 ## [46.0.0] - 2026-12-23
 
 ### Comet Pier

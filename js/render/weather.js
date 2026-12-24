@@ -21,9 +21,11 @@ function ringTexture() {
   c.width = c.height = 64;
   const g = c.getContext("2d");
   g.strokeStyle = "rgba(255,255,255,0.9)";
-  g.lineWidth = 3;
+  g.lineWidth = 1.35;
   g.beginPath();
-  g.arc(32, 32, 26, 0, Math.PI * 2);
+  g.arc(32, 32, 26, .08, Math.PI * 1.82);
+  g.moveTo(48,32);
+  g.arc(32,32,16,.1,4.9);
   g.stroke();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -209,7 +211,7 @@ export function buildWeather(scene, { low = false } = {}) {
             if (!underCanopy(g.x, g.z) && isOutside(g.x, g.z, 1.7)) break;
           }
         }
-        const u = g.age / g.life, size = underCanopy(g.x, g.z) ? 0 : 0.06 + (1 - (1 - u) * (1 - u)) * 0.36;
+        const u = g.age / g.life, size = underCanopy(g.x, g.z) ? 0 : 0.046 + (1 - (1 - u) * (1 - u)) * 0.23;
         _m.compose(_p.set(g.x, 0.03, g.z), _q, _s.set(size, 1, size));
         ripples.setMatrixAt(i, _m);
         ripples.setColorAt(i, _c.setRGB(0.55, 0.66, 0.75).multiplyScalar((1 - u) * (0.35 + 0.4 * r)));

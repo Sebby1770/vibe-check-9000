@@ -6,6 +6,7 @@
    does, and what is on your left in the street is on your left on the map. */
 import { ARCADE } from "../pier/arcade-layout.js";
 import { deck } from "../pier/layout.js";
+import { ROYAL } from "../royal/entry.js";
 import { OW_ROADS, SITES, WATER_X, WORLD_BOUNDS, SIDEWALK, OPEN_PLACES, FENCE } from "../openworld/layout.js";
 import { BLOCK_ROADS, DISTRICT_BUILDINGS, DISTRICT_PARKS, DISTRICT_PLACES } from "../district-layout.js";
 import { CLUB, DINER, HOTEL, SHOPS, buildColliders } from "../zones.js";
@@ -68,6 +69,7 @@ export function cityMap() {
   const rect = (r, name, kind = "venue") => ({ minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, name, kind });
   const box = (x, z, w, d, name, kind = "venue") => ({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, name, kind });
   const venues = [
+    box(-274, ROYAL.z, 12.5, 17, "ROYAL THEATRE"),
     rect(CLUB, "VELVET TUESDAY"), rect(DINER, "DOTTIE'S"), rect(HOTEL, "THE ASTORIA"),
     ...SHOPS.map((s) => rect(s, s.label, "shop")),
     ...DISTRICT_BUILDINGS.filter((b) => b.id).map((b) => box(b.x, b.z, b.w, b.d, b.name)),
@@ -95,6 +97,7 @@ export function cityMap() {
     { text: "NORTH RIVER", x: 398, z: 150, size: 1.1, water: true, vertical: true },
   ];
   const places = [
+    ROYAL,
     ...OPEN_PLACES.map((p) => ({ ...p, kind: "landmark" })),
     ...DISTRICT_PLACES.map((p) => ({ ...p, kind: "local" })),
     { id: "club", name: "Velvet Tuesday — the club", x: 0, z: 10, y: 0, kind: "landmark" },

@@ -16,6 +16,8 @@
     <link rel="stylesheet" href="exhibition.css">
     <link rel="stylesheet" href="tower.css">
     <link rel="stylesheet" href="pier.css">
+    <link rel="stylesheet" href="viewfinder.css">
+    <link rel="stylesheet" href="royal.css">
     <script>
         // v10 registered a service worker that cached the old site; v12 dropped it but never unregistered it.
         // Retire it and its caches so returning visitors always get the live game.
@@ -157,7 +159,7 @@
                     </svg>
                 </h1>
                 <div class="start-picker" role="group" aria-label="Choose where to start">
-                    <div class="start-caption">Choose your night <i></i><span id="startNumber">01 / 07</span></div>
+                    <div class="start-caption">Choose your night <i></i><span id="startNumber">01 / 08</span></div>
                     <div class="start-row">
                         <button id="prevStart" aria-label="Previous start"><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>
                         <div aria-live="polite" aria-atomic="true">
@@ -181,7 +183,7 @@
             <footer class="boot-foot">
                 <p class="boot-chip" id="bootDare"></p>
                 <p class="boot-sponsor" id="bootSponsor"></p>
-                <p class="boot-build" id="bootBuild" data-build="dev">v45.0.0 · local</p>
+                <p class="boot-build" id="bootBuild" data-build="dev">v47.0.0 · local</p>
             </footer>
         </section>
 
@@ -249,6 +251,7 @@
                         <button id="pauseDispatchBtn"><svg aria-hidden="true"><use href="#i-phone"/></svg>Midnight Dispatch <kbd>P</kbd></button>
                         <button id="pausePierBtn"><svg aria-hidden="true"><use href="#i-star"/></svg>Comet Pier <span id="pauseTickets">0 tickets</span></button>
                         <button id="pauseTowerBtn"><svg aria-hidden="true"><use href="#i-star"/></svg>Starlight Pass <span id="towerCount">0 / 3</span></button>
+                        <button id="viewfinderBtn"><svg aria-hidden="true"><use href="#i-camera"/></svg>Photo mode <kbd>X</kbd></button>
                         <button id="pauseSalonBtn"><svg aria-hidden="true"><use href="#i-camera"/></svg>Photo Salon <span id="salonCount">0 / 6</span></button>
                         <button id="pauseMapBtn"><svg aria-hidden="true"><use href="#i-city"/></svg>City map <kbd>M</kbd></button>
                         <button id="pauseJournalBtn">Pockets &amp; the Block <kbd>J</kbd></button>
@@ -290,7 +293,8 @@
                             <dt>Look around</dt><dd>Mouse or drag</dd>
                             <dt>Talk or use</dt><dd>E</dd>
                             <dt>Dance / Floor Fever</dt><dd>Space / G</dd>
-                            <dt>Take a photo</dt><dd>C</dd>
+                            <dt>Assignment photo</dt><dd>C</dd>
+                            <dt>Photo mode</dt><dd>X</dd>
                             <dt>Pier guide</dt><dd>K</dd>
                             <dt>Belmont elevator upstairs</dt><dd>B</dd>
                             <dt>Echo vision</dt><dd>Hold V</dd>

@@ -18,7 +18,21 @@ The parks have four usable benches. The club plays original jazz-house, while a 
 
 No install. Click **ENTER THE NIGHT**.
 
-## New in v46 · Comet Pier
+## New in v47 · Midtown Afterglow
+
+![A bus passes the marquees in Times Square](site/img/broadway.webp)
+
+Select **Times Square** on the title screen. Follow the Royal Theatre marker to the gold doors under the cat poster. If you arrive by subway, use **M** and search for **Last Express**.
+
+- **The Royal Theatre** is showing *The Last Express*, an original one-minute animation about a cat racing the 12:04. Press **E** or tap **Use** at the doors. Switch between the stalls, circle and balcony, drag to look around, or select **Fill screen**. Admission is free. The film loops until you press **Esc** or choose **Exit**.
+- **Photo mode** freezes the scene. Press **X** while exploring, or choose **Menu → Photo mode** on a phone. Drag or use the arrow keys in the viewfinder, adjust lens, exposure, focus and blur, choose a film stock, then save a JPEG. Cycle through Full, 3:2, Square and Scope. **C** still takes assignment photos for the Camera Club and Photo Salon.
+- **Dottie’s and the Astoria** have new interiors. Look for the diner’s eleven booths, glowing jukebox and illustrated menu boards. At the hotel, look up at the coffered ceiling, then take the east stair to the apartment.
+- **Driving** has six remodeled vehicles. Use **F** by a parked car and press **Q** for the driver’s view. The wheel, speedometer, radio dial and wipers respond to driving, station changes (**R**) and rain.
+- **Lighting and weather** bring layered clouds, rooftop searchlights and wet reflections to the city. The Low preset reduces mesh detail and skips the new depth-based lighting effects. Reduced effects also turns off the new screen-space reflections.
+
+![A balcony seat at the Royal](site/img/royal.webp)
+
+## v46 · Comet Pier
 
 Choose **Comet Pier** on the title screen or walk through the gate at Pier 47, then turn left under the illuminated arch. Press **K** or use **Esc → Comet Pier** for the park guide. Pick a location, then press **E** or tap **Use** when you arrive. Select **Pier 47** in the guide to return to the docks.
 
@@ -63,7 +77,7 @@ The four illustrated playbills and travel cards share one original SpriteCook im
 
 ## New in v42 · Midnight Dispatch
 
-Choose your night at the title screen. Follow **The 12:04**, answer **Midnight Dispatch**, start a **Checker cab** shift or step straight onto 47th Street in **Free roam**. All four starts share your saved progress. Open the pause menu to return to the main story.
+Choose your night at the title screen. Follow **The 12:04**, answer **Midnight Dispatch**, start a **Checker cab** shift or step straight onto 47th Street in **Free roam**. Times Square, Comet Pier, Starlight Pass and the Photo Salon bring the total to eight starts, all sharing your saved progress. Open the pause menu to return to the main story.
 
 **The first call** begins at the Rivoli. Press **P** to take a case, walk up to the ringing phone and press **E**. Match each letter to its number on the dial. Dial **0** for a free hint. Each case has three calls and two endings. Travel quickly and dial cleanly for a better payout. Put a call on hold to explore, then pick it up from Dispatch. A reload also puts the call on hold.
 
@@ -265,6 +279,8 @@ npm run test:interiors
 npm run test:exhibition
 npm run test:tower
 npm run test:pier
+npm run test:afterglow
+npm run test:vehicles
 npm run test:midtown
 npm run test:dispatch
 ```

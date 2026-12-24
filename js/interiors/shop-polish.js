@@ -45,27 +45,15 @@ export function polishShop(root,id,rect){
 
  }
  if(id==='diner'){
-  // Proper upholstered booths replace the impression of loose planks around the room.
-  for(const z of [-8,-4,0,7]){
-   d.sofa(-36.75,0,z,1.8,Math.PI/2);d.table(-34.7,0,z,1.25,1.2);
-   cyl(m.ivory,-34.7,.76,z,.085,.18);b(m.ivory,-34.4,.7,z,.25,.03,.32);
-  }
   for(const x of [-31,-28.6,-27,-23,-21]){cyl(m.brass,x,.31,1.65,.065,.6);cyl(m.fabric,x,.65,1.65,.29,.17);cyl(m.brass,x,.09,1.65,.26,.09);}
-  for(const z of [-11,-4,3,9]){
-   b(m.wall,-38.52,2.2,z,.1,4,5.5);b(m.fabric,-38.42,.8,z,.08,1.45,5.5);
-   b(m.brass,-38.35,1.56,z,.06,.06,5.5);
-  }
+  b(m.wall,-38.52,2.2,-2,.1,4,28.22);
+  b(m.fabric,-38.42,.8,-2,.08,1.45,28.22);
+  b(m.brass,-38.35,1.56,-2,.06,.06,28.22);
   // Menu board belongs to the wall, above the working counter.
   d.frame(['THE NIGHT COUNTER','COFFEE · PIE · SUPPER'], -16.91,2.85,6.3,3.2,1.1,-Math.PI/2);
   b(m.ivory,-27.6,4.05,-2,21.4,.1,28.2);
   b(m.wall,-16.78,2.1,-2,.14,3.9,28.2);b(m.fabric,-16.89,.8,-2,.06,1.4,28.2);
   b(m.brass,-16.94,1.55,-2,.04,.055,28.2);
-  // A compact jukebox with lit bubble tubes and a recessed record selector.
-  b(m.wood,-20,1.02,-15.5,1.6,1.95,.75);b(m.brass,-20,1.12,-15.09,1.45,1.8,.05);
-  b(m.dark,-20,1.14,-15.05,1.18,1.52,.05);
-  for(const x of [-20.56,-19.44]){cyl(m.glow,x,1.17,-14.99,.055,1.5);}
-  for(let i=0;i<7;i++)b(m.brass,-20,.54+i*.08,-14.98,.83,.024,.035);
-  d.frame(['DOTTIE’S JUKEBOX','JAZZ · 45 RPM'],-20,1.65,-14.99,.95,.32);
   d.plant(-18.3,0,-12.5,1.2);
  }
  d.flush();
@@ -75,7 +63,5 @@ export function shopPolishColliders(){
  const box=(x,z,w,d,sightMaxY=1.2)=>({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:0,maxY:2,sightMaxY});
  return [
   ...[-25.4,-18.2].map(x=>box(x,35.8,.58,4.6,2.55)),
-  ...[-8,-4,0,7].flatMap(z=>[box(-36.75,z,1.1,1.8),box(-34.7,z,1.25,1.2,.7)]),
-  box(-20,-15.5,1.6,.75,2),
  ];
 }

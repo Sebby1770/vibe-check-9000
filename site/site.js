@@ -171,3 +171,14 @@ if (gallery.showModal) {
         showImage();
     });
 }
+
+// The contact sheet doubles as the gallery controls.
+const photograph = document.getElementById("developed");
+const negatives = document.querySelectorAll(".negatives button");
+for (const frame of negatives) frame.onclick = () => {
+    const photo = frame.querySelector("img");
+    photograph.src = photo.src;
+    photograph.alt = photo.alt;
+    photograph.nextElementSibling.firstElementChild.textContent = frame.getAttribute("aria-label");
+    for (const other of negatives) other.setAttribute("aria-pressed", String(other === frame));
+};

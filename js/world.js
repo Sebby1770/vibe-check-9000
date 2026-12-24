@@ -24,16 +24,18 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { makeHand, poseHands } from "./hands.js";
 import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
+import { cloudDeck } from "./render/clouds.js";
 import { createSky } from "./render/sky.js";
 import { createEnvironment } from "./render/environment.js";
 import { createSunShadow, markShadows } from "./render/shadows.js";
+import { createOptics } from "./render/optics.js";
 import { createGradePass } from "./render/grade.js";
 import { upgradeMaterials, addRoadMarkings, addStreetReflections } from "./render/materials.js";
 import { buildClub } from "./club.js";
 import { buildCity, updateCity } from "./city.js";
 import { animateHuman, setPersonDetail } from "./human.js";
 import { buildColliders, getFloorY, getZone, isOutside } from "./zones.js";
-import { interiorColliders } from "./interiors/index.js";
+import { ROOMS, interiorColliders } from "./interiors/index.js";
 import { makeCubeEnv, makeDuskSky, paintSky } from "./kit.js";
 import {daylightAt} from './daylight.js';
 import { phaseLook } from "./night.js";
@@ -83,6 +85,7 @@ export function createWorld(canvas, adConfig) {
     const ibl = createEnvironment(renderer, sky, dusk, quality.envSize);
     const moon=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),new THREE.MeshBasicMaterial({color:0xdde6ee,fog:false,transparent:true,depthWrite:false}));
     scene.add(moon);
+    const clouds = cloudDeck(scene,dusk,moon);
     let daylight=daylightAt(22*3600),skyTick=1;
 
 
@@ -93,8 +96,11 @@ export function createWorld(canvas, adConfig) {
     // Multisample the scene itself: canvas AA does not reach composer targets.
     const target = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType });
     target.samples = renderer.capabilities.isWebGL2 ? Math.min(quality.samples, renderer.capabilities.maxSamples) : 0;
+    target.depthTexture = new THREE.DepthTexture(target.width, target.height);
     const composer = new EffectComposer(renderer, target);
     composer.addPass(new RenderPass(scene, camera));
+    const optics = createOptics(camera,quality);
+    composer.addPass(optics);
     let gtao = null;
     if (quality.gtao) {
         gtao = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
@@ -117,9 +123,11 @@ export function createWorld(canvas, adConfig) {
     grade.uniforms.uAspect.value = window.innerWidth / window.innerHeight;
     composer.addPass(grade);
     composer.setPixelRatio(quality.pixelRatio);
+    bloom.setSize(window.innerWidth * quality.bloomScale, window.innerHeight * quality.bloomScale);
     let bloomKick = 0;
     let baseFov = 82;
 
+    const _rainFog = new THREE.Color(0x4c5a76);
     const hemi = new THREE.HemisphereLight(0xffc090, 0x4a3048, 1.15);
     scene.add(hemi);
 
@@ -128,7 +136,7 @@ export function createWorld(canvas, adConfig) {
     const district = buildDistrict(scene);
     const blockLoop = buildBlockLoop(scene);
     const residences = buildParkResidences(scene);
-    const openWorld = buildOpenWorld(scene);
+    const openWorld = buildOpenWorld(scene, quality);
     const stationFixtures = buildStationFixtures(scene);
     const doors = buildDoors(scene);
     const clubQueue = buildClubQueue(scene);
@@ -164,8 +172,23 @@ export function createWorld(canvas, adConfig) {
     const streetPeople = [...(city.peds || []), ...(district.peds || [])];
     const allPeople = [...clubPeople, ...streetPeople, ...(city.shopCrowd || []), ...(city.subwayCrowd || []),
         ...club.namedPeople.filter((n) => !clubRooms.has(getZone(n.x, n.z, n.y))).map((n) => n.obj)];
+    // The shop rows have solid backs. Test the complete front (including
+    // windows and doors) so pedestrians and furniture remain visible across
+    // the street without drawing them from the alley or neighbouring rooms.
+    const roomViews = ROOMS.map(({ zone, rect }) => {
+        const north = rect.minZ > 20;
+        const z = north ? rect.minZ : rect.maxZ;
+        return { zone, north, z, meshes: [], opening: new THREE.Box3(
+            new THREE.Vector3(rect.minX - 1, -.4, z - 1.5),
+            new THREE.Vector3(rect.maxX + 1, zone === "suite" ? 9 : 5, z + 1.5),
+        ) };
+    });
     const interiors = [];
-    scene.traverse(o => { if (o.userData.interiorDetail) interiors.push(o); });
+    scene.traverse(o => {
+        if (o.userData.interiorDetail) interiors.push(o);
+        const id = o.userData.shopInterior || o.userData.room;
+        if (id && !o.isLight) roomViews.find(view => view.zone === id)?.meshes.push(o);
+    });
     // Cull at the highest possible group. Keep shared lights in both rooms
     // so moving through an entrance never changes the shader light count.
     function outsideBranches(visible) {
@@ -182,13 +205,15 @@ export function createWorld(canvas, adConfig) {
     }
     const surface = outsideBranches(new Set([camera, city.under.root, stationFixtures, ...city.subwayCrowd,
         ...club.namedPeople.filter(n => n.y < -1).map(n => n.obj)]));
+    const stageProps = [club.floor, club.ball, club.secretCube, ...club.lasers.map(l => l.pivot)];
+    const clubDoors = doors.doors.filter(d => d.id === "club" || d.id === "club-back");
     const beyondStudio = outsideBranches(new Set([camera, tower.levels]));
     const beyondPlaza = outsideBranches(new Set([camera, belmont.root]));
     // From the garden, draw the skyline and streets without their ground-level
     // actors and interiors. Keep the whole tower branch for lazy rooms and fireworks.
     function streetDetailsBelowRoof() {
         const skyline = new Set([camera, tower.levels, pier.root, blockLoop, residences, dusk.sky, dusk.sun, dusk.glow,
-            sky.sky, sky.stars, moon, streetLights.pools, weather.rain, weather.ripples]);
+            sky.sky, sky.stars, clouds.sky, moon, streetLights.pools, weather.rain, weather.ripples]);
         const pedestrians = new Set([...openWorld.walkers, ...openWorld.groups]);
         for (const child of openWorld.root.children) if (!pedestrians.has(child)) skyline.add(child);
 
@@ -239,6 +264,23 @@ export function createWorld(canvas, adConfig) {
         }
 
         const inClub = clubRooms.has(zone);
+        if (!renderer.xr.isPresenting) {
+            camera.updateMatrixWorld();
+            viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+            frustum.setFromProjectionMatrix(viewProjection);
+            for (const view of roomViews) {
+                if (view.zone === zone || (["suite","hotel"].includes(zone) && ["suite","hotel"].includes(view.zone))) continue;
+                if (inClub || (view.north ? p.z > view.z + 1 : p.z < view.z - 1) || !frustum.intersectsBox(view.opening)
+                    || view.opening.distanceToPoint(p) > (quality.low ? 42 : 68)) hideForRender(view.meshes);
+            }
+            // The alley has an open fire escape. Keep the club intact from
+            // behind, and while either pair of main doors is swinging.
+            if (!inClub && p.z > 12.8 && clubDoors.every(d => d.open < .002)) {
+                hideForRender(stageProps);
+                hideForRender(clubPeople);
+                hideForRender(club.world.children, o => o.userData.interiorDetail);
+            }
+        }
         const atClubDoor = Math.abs(p.x) < 18 && p.z > 6 && p.z < 34 && p.y < 3;
         if (!inClub && !atClubDoor) hideForRender(clubPeople);
         if (inClub) hideForRender(streetPeople);
@@ -357,7 +399,7 @@ export function createWorld(canvas, adConfig) {
 
     return {
         renderer,
-        tower,pier,
+        tower,pier,grade,optics,
         composer,
         scene,
         camera,
@@ -568,7 +610,13 @@ export function createWorld(canvas, adConfig) {
             // whole city for an instant (dimly through the windows when you're indoors).
             // floorY is where your feet are (the road when you drive: the chase camera sits well above it).
             const wx = weather.update(dt, t, { position: p, outside, floorY: ctx.floorY ?? p.y - 1.7, seconds: ctx.seconds ?? 22 * 3600, seed: ctx.weatherSeed ?? 0, reduced });
-            if (outside) scene.fog.density *= 1 + wx.rain * 0.55;
+            clouds.update(p,dt,look,wx,reduced,outside);
+            if (outside) {
+                scene.fog.density *= 1 + wx.rain * 0.72;
+                scene.fog.color.lerp(_rainFog, wx.rain * (1 - look.daylight) * .64);
+                hemi.intensity += .29 * (1 - look.daylight);
+                dusk.sunLight.intensity *= 1 - .69 * wx.rain;
+            }
             sky.stars.material.opacity *= 1 - wx.rain;
             if (wx.flash) hemi.intensity += wx.flash * (outside ? 2.4 : zone === "subway" ? 0 : 0.5);
 
@@ -710,7 +758,8 @@ export function createWorld(canvas, adConfig) {
             streetLights.update(dt, t, { position: p, lampMul: look.lamp, outside, reduced });
             setNightLights(look.lamp);
             openWorld.update(dt, t, { seconds: ctx.seconds, position: p, lampMul: look.lamp, drawDistance: quality.drawDistance, reduced });
-            reflections.update(look.daylight, outside, wx.wet, reduced ? 0 : t, reduced ? 0 : wx.rain);
+            optics.update(zone, outside, wx, look.daylight, t, reduced);
+            reflections.update(look.daylight, outside, wx.wet * (optics.enabled && !quality.low ? .62 : 1), reduced ? 0 : t, reduced ? 0 : wx.rain);
             grade.uniforms.uTime.value = t;
             grade.setLook({ zone, outside, daylight: look.daylight, reduced, grain: quality.grain });
             if (gtao) gtao.enabled = !reduced;

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {boxBatch} from './batch.js';
 import {gallery} from './murals.js';
+import {venueArt} from './venue-art.js';
 
 const paint = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62});
 const enamel = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.27,metalness:.42});
@@ -142,6 +143,10 @@ export function workshop(root,id,x,y,z,range=32) {
     const d=frame ? .104 : 0;
     batch.geo(art.material,art.cells[id],x+sx*d,y,z+sz*d,w,h,1,ry);
   }
+  function inlay(id,x,y,z,w,h,ry=0,rx=0) {
+    const tile = venueArt();
+    batch.geo(tile.material,tile.cells[id],x,y,z,w,h,1,ry,rx);
+  }
   function pendant(x,y,z,length,shade=jade,s=1){
     cyl(brass,x,y+length/2,z,.018,length);
     cyl(brass,x,y+length-.05,z,.13,.1,.09);
@@ -167,6 +172,6 @@ export function workshop(root,id,x,y,z,range=32) {
       box(cover,x-Math.sin(a)*.14,t,z-Math.cos(a)*.14,.4,.093,.032,a);
     }
   }
-  return {box,cyl,oval,padded,bottle,hoop,shadow,pool,paper,parquet,carpet,print,pendant,sconce,stack,
+  return {box,cyl,oval,padded,bottle,hoop,shadow,pool,paper,parquet,carpet,print,inlay,pendant,sconce,stack,
     flush:()=>batch.flush(group)};
 }
