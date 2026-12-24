@@ -10,6 +10,9 @@ import { LIFE_PROPS } from './life-world.js';
 import { createExpansionUI } from "./expansion-ui.js";
 import { finishCounter, followSignal, takeSnack, finishDuet, addPhoto, removePhoto, SIGNAL_SET, STREET_PLACES } from "./expansion.js";
 import { STREET_PROPS } from "./street-life.js";
+import { ROYAL, royalDoors } from "./royal/entry.js";
+import { createRoyal } from "./royal/show.js";
+import { createViewfinder } from "./viewfinder.js";
 import { createPierUI } from "./pier/ui.js";
 import { targets as pierTargets, pierSeats } from "./pier/layout.js";
 import { towerSeats } from "./tower/building.js";
@@ -266,7 +269,12 @@ async function boot() {
             } else {
                 trackingStory = false;
                 destination = null;
-                if (title.selected === "comet") {
+                if (title.selected === "broadway") {
+                    controls.place(-242.55, 35.7, -249, 69);
+                    world.camera.lookAt(-249, 9.9, 69);
+                    destination = ROYAL;
+                    hud.toast(touch ? "Menu · Photo mode" : "X · Photo mode", "#ffe6ac");
+                } else if (title.selected === "comet") {
                     pierUI.arrive("gate");
                 } else if (title.selected === "tower") {
                     towerUI.arrive("lanes");
@@ -1635,7 +1643,7 @@ async function boot() {
     }
     const candidates=[
         SALON_DESK,
-        ...pierTargets, ...towerTargets,
+        ...pierTargets, ...towerTargets, ...royalDoors,
         ...EAST_COUNTERS.map(p=>({...p,type:"neighborhood",aimY:1.45,reach:2.8,prompt:`[E] ${p.name.toUpperCase()}`})),
         ...LIFE_PROPS,
         POSTER_KIOSK,
@@ -1816,6 +1824,11 @@ async function boot() {
         }
         if (dispatch.answer()) return;
         const target=interactionTarget();
+        if (target?.type === "royal") {
+            if (destination?.id === "royal" || destination?.id === "map-royal") destination = null;
+            royal.open();
+            return;
+        }
         if (target?.type === "comet") { pierUI.open(target.action); return; }
         if (target?.type === "lift") { openElevator(); return; }
         if (target?.type === "tower") { towerUI.open(target.floor); return; }
@@ -1932,14 +1945,23 @@ async function boot() {
         if (hud.phase === "explore") tryInteract();
     });
 
+    const royal = createRoyal({ world, hud, audio, resume: resumeStreet });
+    const viewfinder = createViewfinder({ world, hud, controls, resume: resumeStreet });
     title.ready();
-    let last = performance.now(), lastPaint = -Infinity;
+    let last = performance.now(), lastPaint = -Infinity, frozenMs = 0;
     world.renderer.setAnimationLoop((now) => {
         // The poster is opaque. Once the warm-up passes have run, leave the GPU
         // idle while the player is choosing a start. The live view still animates.
         if (!hud.run.entered && !title.live && hud.phase === "boot" && !world.renderer.xr.isPresenting && world.warmed) return;
+        if (viewfinder.active || royal.active) {
+            frozenMs += now - last;
+            last = now;
+            if (royal.active) royal.render();
+            else viewfinder.render();
+            return;
+        }
         world.renderer.info.reset();
-        const t = now * 0.001;
+        const t = (now - frozenMs) * 0.001;
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         const xr = world.renderer.xr.isPresenting;
@@ -1986,7 +2008,7 @@ async function boot() {
         world.setHandsVisible(hud.run.hands && !attract && !driving.active && !towerUI.bowling && !pierUI.riding);
         let move;
         if (attract) move = { dancing: false };
-        else if (driving.active) { if (hud.phase === "explore") driving.update(dt, { stick: controls.stickInput, night: 1 - world.daylight.daylight, wet: world.weather.state.wet }); move = { dancing: false }; }
+        else if (driving.active) { if (hud.phase === "explore") driving.update(dt, { stick: controls.stickInput, night: 1 - world.daylight.daylight, wet: world.weather.state.wet, rain: world.weather.state.rain }); move = { dancing: false }; }
         else if (pierUI.riding) move = { dancing: false };
         else move = controls.update(dt, audio.bpm, xr);
         pierUI.tick(dt,t);

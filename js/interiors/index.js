@@ -65,6 +65,7 @@ export function buildInteriors({ root, scene, mats }) {
   live = [];
   for (const room of ROOMS) {
     const start = crowds.length;
+    const firstMesh = root.children.length;
     const res = room.mod.build({ root, scene, mats, shop: room.rect, lamp, place, crowds }) || {};
     finishInterior(root,room.id,room.rect);
     polishShop(root,room.id,room.rect);
@@ -72,6 +73,9 @@ export function buildInteriors({ root, scene, mats }) {
     if (room.rect.floorY != null) grandRoom(root,room.id,lamp);
     else dressShop(root,room.id,room.rect);
     floorLight(root,room);
+    // Keep the existing hierarchy intact for interactions. A whole room's
+    // furniture can be skipped when the street-facing wall is out of view.
+    for (let i = firstMesh; i < root.children.length; i++) root.children[i].userData.shopInterior = room.zone;
     for (let i = start; i < crowds.length; i++) crowds[i].userData.room = room.zone;
     rooms[room.id] = res;
     if (res.update) live.push(res);

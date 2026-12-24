@@ -2,6 +2,8 @@
    marks cloth and blue records luminous fixtures seen in the polished floor.
    The reflection is reprojected for the eye without a second scene render. */
 import * as THREE from 'three';
+import { BOOTHS } from './diner-layout.js';
+import { HOTEL_CHANDELIERS } from './hotel-layout.js';
 import { NPCS } from '../people.js';
 
 const floors = {
@@ -66,11 +68,11 @@ function paintAtlas(id, colliders, x, z, y, w, d) {
   }
   if (id==='diner') {
     for(const b of [-11,-5,1,8]) for(const a of [-31,-24]) pendant(a,b);
-    for(const b of [-8,-4,0,7])pendant(-34.7,b);
+    for(const booth of BOOTHS)pendant(booth.x,booth.z);
     for(const a of [-31,-28.6,-27,-23,-21])radial(a,1.65,.65,.64,'#c00000',.31);
     for(const a of [-31.3,-28.1,-24.9,-21.7,-19.7])radial(a,3.71,1.54,.64,'#0000ad',.32);
   } else if (id==='hotel-lobby') {
-    for (const [a,b] of [[26,1],[24,-8],[25,9.43],[31.82,-6.25]]) {
+    for (const [a,b] of HOTEL_CHANDELIERS) {
       pendant(a,b,1.54);
       for(let i=0; i<10; i++)pendant(a+Math.sin(i*.628)*.95,b+Math.cos(i*.628)*.95,.29);
     }

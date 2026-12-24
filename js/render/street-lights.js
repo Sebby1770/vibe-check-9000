@@ -49,7 +49,7 @@ export function buildStreetLights(scene, { low = false } = {}) {
     lights: pool.lights,
     update(dt, t, { position, lampMul = 1, outside = true, reduced = false }) {
       const night = Math.max(0, Math.min(1, (lampMul - 0.3) / 0.9));
-      mat.opacity = outside ? night * 0.42 : night * 0.25;
+      mat.opacity = outside ? night * 0.115 : night * 0.08;
       pool.update(dt, position, (s, l) => s.intensity * night * (reduced ? 1 : 0.95 + Math.sin(t * 1.7 + l.position.x * 0.7) * 0.05));
     },
   };

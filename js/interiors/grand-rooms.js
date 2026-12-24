@@ -1,9 +1,12 @@
-/* Large venues. Keep all solid details inside the original counter / seat footprints.
+/* Large venues. Furniture footprints are registered by the corresponding room.
    The open side faces the street (positive Z), including both window bays. */
+import { HOTEL_CHANDELIERS } from './hotel-layout.js';
+import { astoriaHall } from './astoria-hall.js';
+import { diningRoom } from './dining-room.js';
 import {pieCase, concierge} from './booths.js';
-import {workshop, brass, chrome, jade, walnut, burgundy, cream, opal, black, glow, neon, mint} from './workshop.js';
+import {workshop, brass, chrome, jade, walnut, burgundy, cream, opal, black, neon} from './workshop.js';
 
-const right=Math.PI/2, left=-right;
+const right=Math.PI/2;
 function serviceRail(t,x,z,w,h) {
   const {box,cyl,shadow}=t;
   for(const side of [-1,1]){
@@ -38,19 +41,7 @@ function diner(t,lamp) {
     box(opal,x,2.487,3.72,1.28,.06,.44);
     pool(0xffb252,x,1.201,3.7,3.2,2.4);
   }
-  box(jade,-25.5,2.87,3.7,13.58,.74,1.27);
-  for(const y of [2.56,3.18]){
-    box(chrome,-25.5,y,3.7,13.72,.086,1.46);
-    box(y>3?mint:neon,-25.5,y+.062,3.7,13.74,.036,1.49);
-  }
-  for(const facing of [1,-1]){
-    const z=3.7+facing*.649;
-    print('dottie',-26.3,2.884,z,3.45,1.44,facing>0?0:Math.PI,chrome);
-    for(const x of [-30.1,-22.5]){
-      for(let i=-1;i<=1;i++) box(mint,x,2.86+i*.098,z,2.2-Math.abs(i)*.41,.023,.046);
-      for(const dx of [-1.32,1.32])box(opal,x+dx,2.86,z,.17,.17,.05,0,0,Math.PI/4);
-    }
-  }
+  diningRoom(t,lamp);
   // Double coffee urns with brass lids, glass level indicators and stopcocks.
   for(const x of [-24.4,-23.62]){
     cyl(black,x,1.54,6.42,.3,.123);cyl(chrome,x,1.939,6.42,.26,.71,.26,18);
@@ -81,13 +72,6 @@ function diner(t,lamp) {
     hoop(chrome,x,.57,1.65,.295); hoop(chrome,x,.34,1.65,.217);
     shadow(x,.081,1.65,1.37,1.11);
   }
-  for(const z of [-8,-4,0,7]){
-    coffee(t,-34.9,.65,z+.15);
-    shadow(-36.6,.084,z,3,3);shadow(-34.7,.083,z,2.6,2.47);
-    for(let i=-3;i<=3;i++)t.padded(0xb8473d,-37.08,.99,z+i*.215,.113,.86,.197);
-    t.pendant(-34.7,2.69,z,1.28,burgundy,1.24);
-    pool(0xffb15a,-34.7,.659,z,1.75,1.56);
-  }
   // Streamlined diner trim continues around both sides of the room.
   for(const [x,dir] of [[-38.26,1],[-17.03,-1]]){
     for(const y of [1.67,3.61,3.73])box(y===3.61?neon:chrome,x,y,-2,.053,.054,28);
@@ -97,9 +81,6 @@ function diner(t,lamp) {
     }
     for(const z of [-12.2,-6.2,1.2,8.6])pool(0xffb152,x+dir*.22,.083,z,4.6,5.4);
   }
-  box(jade,-27.62,2.02,-16.28,21.5,3.93,.115);
-  for(const y of [1.48,3.73])box(neon,-27.62,y,-16.18,21.44,.055,.062);
-  for(const [x,id] of [[-35,'soda'],[-30,'dottie'],[-25,'coffee']])print(id,x,2.59,-16.17,3.8,1.94,0,chrome);
   for(const x of [-30,-24]) {
     const bulb=lamp(x,-5,0xffd6a1,29);bulb.position.y=3.08;bulb.distance=13;
   }
@@ -123,6 +104,7 @@ function chandelier(t,x,y,z,r) {
 }
 
 function foyer(t) {
+  astoriaHall(t);
   const {box,cyl,oval,shadow,pool,paper,carpet,print}=t;
   const color=0x547a6d;
   for(const [x,z,w,d] of [[25,9.5,4.8,5.6],[22.6,-5.8,8.2,10],[31.7,-5.2,6,7]]){
@@ -173,7 +155,7 @@ function foyer(t) {
   for(const [x,z,w,d] of [[25.2,5.9,12,6.1],[31.8,-3.4,3.2,2.12],[31.8,-5.7,5.6,2.9],[22.6,-5.9,3,2.3],[20.3,-5.9,2.55,5.3],[23.2,-9.1,5.6,2.8]]){
     shadow(x,.107,z,w,d);
   }
-  for(const [x,z] of [[26,1],[24,-8],[25,9.43],[31.82,-6.25]]) {
+  for(const [x,z] of HOTEL_CHANDELIERS) {
     const near=z>7;
     chandelier(t,x,3.48,z,near?.71:.91);
     pool(0xffb250,x,.105,z,4.95,4.95);

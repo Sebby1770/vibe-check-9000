@@ -182,6 +182,24 @@ export function buildings() {
       }
     }
   }
+  // The three towers between Broadway and Seventh already have lots.
+  // Raise their crowns after generation to preserve the seeded street layout.
+  for (const b of out) {
+    if (b.x > -275 && b.x < -261 && b.z > 160 && b.z < 226) {
+      b.h = b.z < 182 ? 48 : b.z < 203 ? 77 : 39;
+      b.setback = true;
+      b.facade = b.h === 77 ? "limestone" : "dark";
+    }
+  }
+  // Three purpose-built houses on the vacant lots west of Seventh and
+  // the narrow lot beside the radio tower. Keep these out of the generator
+  // so existing shops and apartment numbers don't shift.
+  for (const [id,x,z,w,d,h,facade] of [
+    ["orpheum",-274,42,12.5,18,31,"limestone"],
+    ["lyric",-274,60.8,12.5,18,52,"brick"],
+    ["royal",-274,78.9,12.5,17,35,"dark"],
+    ["gazette",-227.2,83.1,14.4,8.2,57,"limestone"],
+  ]) out.push({id, x,z,w,d,h,facade,seed:out.length,district:"broadway",base:"stone",cornice:true,setback:h>40});
   return (BUILT = out);
 }
 

@@ -7,6 +7,7 @@ const GradeShader = {
     uniforms: {
         tDiffuse: { value: null },
         uTime: { value: 0 },
+        uFilm: { value: 0 },
         uLift: { value: new THREE.Vector3(0.012, 0.012, 0.022) },
         uGamma: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
         uGain: { value: new THREE.Vector3(1.03, 1.0, 0.95) },
@@ -23,7 +24,7 @@ const GradeShader = {
         void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`
         uniform sampler2D tDiffuse;
-        uniform float uTime, uSplit, uSaturation, uVignette, uGrain, uAspect;
+        uniform float uFilm, uTime, uSplit, uSaturation, uVignette, uGrain, uAspect;
         uniform vec3 uLift, uGamma, uGain, uShadowTint, uHighTint;
         varying vec2 vUv;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -35,6 +36,17 @@ const GradeShader = {
             vec3 tint = mix(uShadowTint, uHighTint, smoothstep(0.08, 0.78, l));
             c = mix(c, c * (tint * 2.0), uSplit * (1.0 - abs(l - 0.45)));
             c = mix(vec3(l), c, uSaturation);
+            if (uFilm > 2.5) {
+                float silver = dot(c, vec3(.32,.56,.12));
+                c = vec3(smoothstep(.02,.96,silver)) * vec3(.99,1.,1.02);
+            } else if (uFilm > 1.5) {
+                c = mix(c, c*c*(3. - 2.*c), .35);
+                c = mix(vec3(l), c, 1.28) * vec3(1.06,.97,.84) + vec3(.025,.012,.022);
+            } else if (uFilm > .5) {
+                c = mix(c, vec3(l), .21);
+                c += vec3(-.023,.055,.112) * (1.-l);
+                c *= vec3(.92,1.,1.07);
+            }
             vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0);
             c *= 1.0 - uVignette * smoothstep(0.35, 1.15, length(d));
             float g = hash(vUv * vec2(1931.0, 1213.0) + fract(uTime * 7.31)) - 0.5;

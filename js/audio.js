@@ -26,6 +26,7 @@ function makeRainBuffer(ctx) {
 export function createAudio() {
     let ctx = null;
     let master = null;
+    let cityOutput, filmOutput;
     let compressor = null;
     let delay = null;
     let delayGain = null;
@@ -200,7 +201,13 @@ export function createAudio() {
         muteGain.connect(panner);
         widthDelay.connect(panner);
         panner.connect(analyser);
-        analyser.connect(ctx.destination);
+        // Fade everything in the city, including traffic and footsteps, for a screening.
+        cityOutput = ctx.createGain();
+        cityOutput.connect(ctx.destination);
+        analyser.connect(cityOutput);
+        filmOutput = ctx.createGain();
+        filmOutput.gain.value = 0;
+        filmOutput.connect(ctx.destination);
 
         deckGain = ctx.createGain();
         deckGain.gain.value = 0;
@@ -432,7 +439,7 @@ export function createAudio() {
         trafficBus = ctx.createGain();
         trafficBus.gain.value = 0;
         trafficLp.connect(trafficBus);
-        trafficBus.connect(ctx.destination);
+        trafficBus.connect(cityOutput);
         for (let i = 0; i < 4; i++) {
             const pan = streetPanner(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), hiss = ctx.createGain();
             g.gain.value = 0;
@@ -484,7 +491,7 @@ export function createAudio() {
         trafficGraph();
         foleyBus = ctx.createGain();
         foleyBus.gain.value = muted ? 0 : 1;
-        foleyBus.connect(ctx.destination);
+        foleyBus.connect(cityOutput);
         const bed = ctx.createBufferSource(), bedLp = ctx.createBiquadFilter();
         bed.buffer = rainBuf;
         bed.loop = true;
@@ -628,6 +635,12 @@ export function createAudio() {
         get previewing() { return previewing; },
         get bpm() { return radio ? (radio === "club" ? state.bpm : state.jazzBpm) : musicMix(zone)[1] > 0 ? state.jazzBpm : state.bpm; },
         get context() { return ctx; },
+        setScreening(active) {
+            if (!ctx) return;
+            cityOutput.gain.setTargetAtTime(active ? 0 : 1, ctx.currentTime, 0.08);
+            filmOutput.gain.setTargetAtTime(active && !muted ? 0.86 : 0, ctx.currentTime, 0.036);
+            return filmOutput;
+        },
         get musicBus() { return musicBus; },
         get started() { return started; },
         get muted() { return muted; },

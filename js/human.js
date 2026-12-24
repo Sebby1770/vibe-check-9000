@@ -5,13 +5,13 @@ import * as THREE from "three";
 import { addPortrait } from "./portrait.js";
 
 // ---------------------------------------------------------------- palette slots
-const S = { skin: 0, top: 1, bottom: 2, hair: 3, shoes: 4, accent: 5, white: 6, iris: 7, shirt: 8, hat: 9, lips: 10, metal: 11, brow: 12, lining: 13, pupil: 14, glint: 15, rose: 16, inner: 17, wave: 18, lapel: 19 };
-const SLOTS = 20;
-const ROUGH = [0.62, 0.86, 0.84, 0.5, 0.24, 0.55, 0.14, 0.08, 0.72, 0.8, 0.38, 0.28, 0.75, 0.88, 0.05, .18, .7, .7, .5, .6];
+const S = { skin: 0, top: 1, bottom: 2, hair: 3, shoes: 4, accent: 5, white: 6, iris: 7, shirt: 8, hat: 9, lips: 10, metal: 11, brow: 12, lining: 13, pupil: 14, eye: 15, rose: 16, inner: 17, wave: 18, lapel: 19, piping: 20 };
+const SLOTS = 21;
+const ROUGH = [0.62, 0.86, 0.84, 0.5, 0.24, 0.55, 0.14, 0.08, 0.72, 0.8, 0.38, 0.28, 0.75, 0.88, 0.19, .34, .7, .7, .5, .6, .72];
 // Fabric slots get a soft sheen and a slow tone variation in the shader.
-const CLOTH = [S.top, S.bottom, S.shirt, S.hat, S.lining, S.accent, S.lapel];
+const CLOTH = [S.top, S.bottom, S.shirt, S.hat, S.lining, S.accent, S.lapel, S.piping];
 let DETAIL = "high";
-/** "low" keeps people on the cheaper standard material (the Low graphics tier). */
+/** Low uses a standard material and fewer segments on curved surfaces. */
 export function setPersonDetail(level) { DETAIL = level === "low" ? "low" : "high"; }
 
 // ---------------------------------------------------------------- outfits
@@ -26,7 +26,7 @@ const OUTFITS = {
     salesman: { top: 0x2c3a4a, bottom: 0x1a2430, accent: 0x8b1e1e, hat: "fedora", extra: "tie", shoes: 0x111111, cut: "suit" },
     hood: { top: 0x2a241c, bottom: 0x1a1814, accent: 0x4a3a28, hat: "fedora", extra: "none", shoes: 0x1a1a1a, cut: "trench" },
     cop: { top: 0x1a2744, bottom: 0x1a2744, accent: 0xc9a227, hat: "cop", extra: "badge", shoes: 0x111111, cut: "tunic" },
-    waitress: { top: 0xd8d0c4, bottom: 0x3a2a28, accent: 0xc45c6a, hat: "none", extra: "apron", shoes: 0x221111, dress: true },
+    waitress: { top: 0xaf2738, bottom: 0x942033, accent: 0xc45c6a, hat: "none", extra: "apron", shoes: 0x221111, dress: true },
     cabbie: { top: 0x3a2a1c, bottom: 0x2a241c, accent: 0xc9a227, hat: "cabbie", extra: "none", shoes: 0x111111, cut: "jacket" },
     newsboy: { top: 0x4a3a2a, bottom: 0x2a241c, accent: 0x8b1e1e, hat: "newsboy", extra: "papers", shoes: 0x1a1a1a, cut: "jacket" },
     lady: { top: 0x2a3040, bottom: 0x2a3040, accent: 0xc9a227, hat: "none", extra: "none", shoes: 0x111111, dress: true, coat: true },
@@ -56,7 +56,7 @@ const CUTS = {
     tee: { len: 0.08, open: false, lapels: false, sleeves: "short" },
 };
 
-const BONES = ["hips", "spine", "head", "eyeL", "eyeR", "lClav", "lUpper", "lFore", "lHand", "rClav", "rUpper", "rFore", "rHand", "lHip", "lThigh", "lShin", "rHip", "rThigh", "rShin", "jaw", "skirt", "lFoot", "rFoot"];
+const BONES = ["hips", "spine", "head", "eyeL", "eyeR", "lClav", "lUpper", "lFore", "lHand", "rClav", "rUpper", "rFore", "rHand", "lHip", "lThigh", "lShin", "rHip", "rThigh", "rShin", "jaw", "skirt", "lFoot", "rFoot", "browL", "browR"];
 
 function rig() {
     const b = {};
@@ -71,6 +71,8 @@ function rig() {
     bone("spine", "hips", 0, 0.12, 0);
     bone("head", "spine", 0, 0.6, 0);
     bone("jaw", "head", 0, 0, 0);
+    bone("browL", "head", 0, 0, 0);
+    bone("browR", "head", 0, 0, 0);
     bone("eyeL", "head", -0.036, 0.016, 0);
     bone("eyeR", "head", 0.036, 0.016, 0);
     bone("lClav", "spine", -0.2, 0.4, 0);
@@ -102,7 +104,10 @@ function lathe(profile, segments = 18, sx = 1, sz = 1) {
     // top-down, which used to turn them inside out (lit from the wrong side, skirts showing their lining).
     const climbs = profile[profile.length - 1][1] >= profile[0][1];
     const pts = (climbs ? profile : [...profile].reverse()).map(([r, y]) => new THREE.Vector2(Math.max(0, r), y));
-    const g = new THREE.LatheGeometry(pts, segments);
+    // The skirt needs four samples per pleat on every tier. Other rings
+    // can lose their intermediate points without changing the seam positions.
+    const count = DETAIL === "low" && segments < 40 ? Math.max(5, Math.round(segments * .74)) : segments;
+    const g = new THREE.LatheGeometry(pts, count);
     if (sx !== 1 || sz !== 1) g.scale(sx, 1, sz);
     return g;
 }
@@ -114,7 +119,10 @@ function radiusAt(profile, y) {
     }
     return profile[0][0];
 }
-function sphere(r, w = 14, h = 10) { return new THREE.SphereGeometry(r, w, h); }
+function sphere(r, w = 14, h = 10) {
+    if (DETAIL === "low") return new THREE.SphereGeometry(r, Math.max(5, Math.round(w * .75)), Math.max(3, Math.round(h * .74)));
+    return new THREE.SphereGeometry(r, w, h);
+}
 function capsule(r, len, seg = 8) { return new THREE.CapsuleGeometry(r, len, 3, seg); }
 function shaped(geo, fn) {
     const p = geo.attributes.position;
@@ -154,7 +162,7 @@ class Builder {
             _v.fromBufferAttribute(P, i);
             const ly = _v.y * sy + (o.y || 0);
             let w = 1;
-            if (o.weight) w = o.weight(ly);
+            if (o.weight) w = o.weight(ly, _v.x * sx);
             else if (o.blend && ly > -o.blend) w = 0.55 + 0.45 * Math.min(1, -ly / o.blend);
             _v.applyMatrix4(_m);
             this.pos.push(_v.x, _v.y, _v.z);
@@ -179,7 +187,7 @@ class Builder {
         cap(spine.clone().setY(spine.y - 0.08), spine.clone().setY(spine.y + 0.38), 0.15, ["spine"]);
         cap(hips.clone().setY(hips.y - 0.05), hips.clone().setY(hips.y + 0.02), 0.145, ["hips"]);
         cap(head.clone().setY(head.y - 0.08), head.clone().setY(head.y - 0.02), 0.045, ["spine"]);
-        cap(head.clone().setY(head.y + 0.005), head.clone().setY(head.y + 0.03), 0.1, ["head", "eyeL", "eyeR", "jaw"]);
+        cap(head.clone().setY(head.y + 0.005), head.clone().setY(head.y + 0.03), 0.1, ["head", "eyeL", "eyeR", "jaw", "browL", "browR"]);
         // Limb capsules stop short of each joint and stay inside the limb, so a segment never shades the
         // first ring of the next one (no dark bands under knees and elbows).
         const trim = (a, b, ka, kb) => { const d = b.clone().sub(a).normalize(); return [a.clone().addScaledVector(d, ka), b.clone().addScaledVector(d, -kb)]; };
@@ -245,9 +253,10 @@ function tailor(B, o, spec, cut, female) {
     const front = (x, y) => depth * Math.sqrt(Math.max(0, radiusAt(profile, y) ** 2 - x * x));
     const insert = (slot, rows, lift = .003, mirror = 1) => {
         // Split at the underlying rings so the cloth stays in front even where the chest curves sharply.
-        const g = new THREE.PlaneGeometry(1, 1, 6, rows.length - 1), p = g.attributes.position;
+        const count = DETAIL === "low" ? 4 : 6;
+        const g = new THREE.PlaneGeometry(1, 1, count, rows.length - 1), p = g.attributes.position;
         for (let i = 0; i < p.count; i++) {
-            const [y, l, r] = rows[rows.length - 1 - Math.floor(i / 7)], f = (i % 7) / 6;
+            const [y, l, r] = rows[rows.length - 1 - Math.floor(i / (count + 1))], f = (i % (count + 1)) / count;
             const x = mirror * THREE.MathUtils.lerp(l, r, mirror < 0 ? 1 - f : f);
             p.setXYZ(i, x, y, front(x, y) + lift + .0015 * Math.sin(f * Math.PI));
         }
@@ -263,7 +272,17 @@ function tailor(B, o, spec, cut, female) {
     B.add(lathe(profile, 24, 1, depth), "spine", S.top, cloth);
     B.add(lathe([[.057, .41], [.048, .47], [.038, .51], [.041, .545], [.047, .58]], 16, 1, 1.05), "spine", S.skin, { z: -.009 });
 
-    if (evening) {
+    const diner = spec.outfitName === "waitress";
+    if (diner) {
+        for (const side of [-1, 1]) {
+            insert(S.white, [[.352, .058, .069], [.375, .052, .08], [.404, .04, .093],
+                [.432, .01, .093], [.457, .021, .069], [.474, .03, .049]], .008, side);
+            insert(S.white, [[.31, .058, .079], [.375, .077, .099], [.404, .084, .105],
+                [.432, .08, .104], [.449, .066, .086]], .012, side);
+        }
+        insert(S.skin, [[.415, -.002, .002], [.454, -.04, .04], [.475, -.04, .04]], .008);
+        for (const y of [.369, .398]) button(0, y, S.white, .006);
+    } else if (evening) {
         // Sweetheart neckline and a single graduated strand of pearls.
         const neckline = [[.332, -.002, .002], [.375, -.068, .068], [.404, -.088, .088], [.432, -.091, .091],
             [.457, -.072, .072], [.474, -.052, .052], [.48, -.03, .03]];
@@ -297,7 +316,7 @@ function tailor(B, o, spec, cut, female) {
                     [.349, .052, .126], [.36, .055, .092], [.375, .056, .123], [.404, .06, .104],
                     [.432, .055, .081], [.457, .043, .062]], .009, side);
             }
-            insert(tee ? S.accent : S.shirt, [[.372, .04, .041], [.404, .025, .061], [.432, .008, .071],
+            if (tee) insert(S.accent, [[.368, .04, .041], [.404, .025, .061], [.432, .008, .071],
                 [.457, .028, .056], [.474, .038, .051]], .014, side);
         }
         if (o.extra === "bowtie") {
@@ -315,8 +334,27 @@ function tailor(B, o, spec, cut, female) {
         for (const y of [.06, .16, .26, .36]) button(0, y, S.metal);
     }
 
-    if (!evening) belt(.455, .024, cut?.open ? S.shirt : S.lapel);
-    if (cut?.belt || o.dress || cut?.sleeves) {
+    if (!evening && !diner) {
+        const polo = cut === CUTS.tee;
+        // Roll the collar up the neck. Stop the closed band at the folded points.
+        if (!polo) B.add(lathe([[.072, .45], [.059, .469], [.051, .491], [.045, .491]],
+            20, 1, 1.09), "spine", S.shirt, { z: -.008 });
+        if (cut?.lapels || cut === CUTS.vest || o.coat) {
+            const line = [[.369, .041, .042], [.404, .018, .068], [.43, .006, .077],
+                [.457, .023, .063], [.474, .035, .055]];
+            for (const side of [-1, 1]) {
+                insert(S.piping, line.slice(0, 4), .012, side);
+                insert(S.shirt, line.map(([y, l, r]) => [y + .004, l, Math.max(l, r - .003)]), .016, side);
+            }
+        }
+        if (cut?.lapels && cut.len >= .15 && !cut.belt) {
+            for (const side of [-1, 1]) {
+                insert(S.lining, [[-.03, .074, .162], [-.002, .07, .16]], .008, side);
+                insert(S.lapel, [[-.024, .074, .162], [.004, .07, .16]], .012, side);
+            }
+        }
+    }
+    if (!diner && (cut?.belt || o.dress || cut?.sleeves)) {
         const y = o.dress ? .052 : -.016;
         belt(y, .036, o.dress ? S.lapel : S.shoes);
         insert(S.metal, [[y + .002, -.026, .026], [y + .034, -.026, .026]], .011);
@@ -324,9 +362,17 @@ function tailor(B, o, spec, cut, female) {
     }
     if (o.extra === "badge") button(-.122, .313, S.metal, .024);
     if (o.extra === "apron") {
-        insert(S.white, [[-.074, -.13, .13], [.04, -.108, .108], [.098, -.096, .096], [.17, -.085, .085],
+        insert(S.white, [[diner ? -.036 : -.074, -.104, .104], [.04, -.108, .108], [.098, -.096, .096], [.17, -.085, .085],
             [.245, -.082, .082], [.307, -.075, .075], [.351, -.066, .066]], .012);
-        belt(.047, .036, S.accent);
+        if (diner) {
+            insert(S.top, [[.326, -.071, .071], [.334, -.07, .07]], .018);
+            // An order pencil tucked into the piped apron pocket.
+            insert(S.metal, [[.14, -.044, -.034], [.205, -.049, -.039]], .015);
+            insert(S.top, [[.149, -.058, .058], [.157, -.058, .058]], .02);
+            insert(S.white, [[.072, -.044, .044], [.095, -.058, .058], [.15, -.058, .058]], .019);
+            for (const x of [-.058, .058]) button(x, .34, S.metal, .006, .019);
+            belt(.025, .059, S.white);
+        } else belt(.047, .036, S.accent);
     }
     if (spec.scarf !== false && (o.hat === "fedora" || spec.outfitName === "lady" || spec.outfitName === "lounge")) {
         B.add(new THREE.TorusGeometry(.054, .016, 6, 16), "spine", S.accent, { y: .478, rx: Math.PI / 2 - .17 });
@@ -355,8 +401,16 @@ function skirt(B, o) {
     B.add(inside(shaped(lathe(profile.slice(0, 6), 40), pleat)), "skirt", S.lining, skirtCloth);
     B.add(fabric, "skirt", S.bottom, skirtCloth);
     B.add(shaped(lathe(profile.slice(1, 3), 40), pleat), "skirt", S.lapel, { ...skirtCloth, sx: 1.009, sz: 1.009 });
-    if (o.extra === "apron") B.add(new THREE.CylinderGeometry(.169, .24, .39, 12, 1, true, -.93, 1.86), "skirt", S.white,
-        { y: -.126, z: .019, sz: .9, ...skirtCloth });
+    if (o.extra === "apron") {
+        // Both the skirt and bib follow the same pleated silhouette through a step.
+        const panel = (rows, slot, offset) => {
+            const g = new THREE.LatheGeometry(rows.map(y => new THREE.Vector2(radiusAt(profile, y) + offset, y)), 16, -.84, 1.68);
+            B.add(shaped(g, pleat), "skirt", slot, { ...skirtCloth, sz: 1.05 });
+        };
+        panel([-.341, -.315, -.159, -.042, .066, .136, .156], S.white, .018);
+        panel([-.326, -.317], S.top, .023);
+        panel([-.308, -.303], S.top, .023);
+    }
 }
 
 // Each trouser leg opens into half of one waistband. Above the fork the two
@@ -434,8 +488,8 @@ function sleeves(B, o, cut, female) {
     const short = bare || cut?.sleeves === "short";
     const slot = cut?.sleeves === "shirt" ? S.shirt : S.top;
     const width = female ? .88 : 1;
-    const arm = [[0, .051], [.037, .046], [.057, .027], [.063, -.01], [.059, -.074], [.053, -.158], [.046, -.24], [.046, -.28], [.037, -.296], [0, -.307]];
-    const forearm = [[0, .024], [.035, .019], [.046, 0], [.047, -.042], [.042, -.124], [.036, -.207], [.034, -.243], [.031, -.258], [.021, -.266], [0, -.27]];
+    const arm = [[0, .051], [.037, .046], [.057, .027], [.063, -.01], [.059, -.074], [.053, -.158], [.043, -.24], [.0385, -.276], [.031, -.297], [0, -.313]];
+    const forearm = [[0, .024], [.028, .019], [.0385, 0], [.045, -.048], [.041, -.124], [.034, -.207], [.032, -.243], [.028, -.258], [.021, -.266], [0, -.27]];
     for (const s of ["l", "r"]) {
         const upper = s + "Upper", fore = s + "Fore", hand = s + "Hand", side = s === "l" ? -1 : 1;
         const sleeve = shaped(lathe(arm, 14, width, width * 1.14), v => {
@@ -448,27 +502,47 @@ function sleeves(B, o, cut, female) {
             B.add(shaped(lathe([[0, .058], [.042, .051], [.064, .027], [.069, -.025], [.063, cuff], [.044, cuff]], 14, width, width * 1.14),
                 v => { if (v.y > -.08) v.x -= side * (.08 + v.y) * (female ? .3 : .17); }),
                 upper, S.top, { blend: .082, blendTo: s + "Clav" });
-            B.add(shaped(lathe([[.064, cuff], [.066, cuff + .011]], 14, width, width * 1.14),
+            B.add(shaped(lathe([[.063, cuff - .004], [.068, cuff], [.069, cuff + .013]], 14, width, width * 1.14),
                 v => { if (v.y > -.08) v.x -= side * (.08 + v.y) * (female ? .3 : .17); }),
-                upper, bare ? S.lapel : S.accent, { blend: .082, blendTo: s + "Clav" });
+                upper, o.extra === "apron" ? S.white : bare ? S.lapel : S.accent, { blend: .082, blendTo: s + "Clav" });
         }
         B.add(lathe(forearm, 14, width, width * 1.14), fore, short ? S.skin : slot, { blend: .065, blendTo: upper });
         // Rolled elbow and wrist surfaces remain closed when sharply flexed.
-        B.add(sphere(.046 * width, 10, 7), fore, short ? S.skin : slot);
+        B.add(sphere(.0445 * width, 12, 8), fore, short ? S.skin : slot);
         B.add(sphere(.028 * width, 9, 6), hand, S.skin);
         if (!short) {
             B.add(lathe([[.038, -.224], [.039, -.25], [.032, -.253]], 14, width, width * 1.14), fore, S.shirt);
             B.add(sphere(.006, 6, 4), fore, S.metal, { x: side * .037 * width, y: -.239, z: .01 });
         }
-        // A relaxed hand, palm facing in. Staggered knuckles let the fingers curl around a prop.
+        if (s === "r" && o.extra === "pearls") {
+            // A sliding pair of narrow bangles.
+            for (const y of [-.235, -.221]) {
+                B.add(new THREE.TorusGeometry(.04, .003, 5, 15), fore, S.metal,
+                    { y, rx: Math.PI / 2 + (y + .226) * 8, sx: width, sy: width * 1.12 });
+            }
+        } else if (s === "l" && o.extra === "headphones") {
+            B.add(lathe([[.036, -.205], [.035, -.229]], 14, 1.05, 1.19), fore, S.shoes);
+            B.add(new THREE.CylinderGeometry(.019, .019, .008, 12), fore, S.metal,
+                { x: -.037, y: -.217, rz: Math.PI / 2 });
+            B.add(new THREE.CylinderGeometry(.015, .015, .002, 12), fore, S.white,
+                { x: -.042, y: -.217, rz: Math.PI / 2 });
+            B.add(new THREE.BoxGeometry(.002, .013, .002), fore, S.shoes, { x: -.0435, y: -.222, rx: .39 });
+        }
+        // Turn the palm inward and curl each fingertip more than the preceding
+        // knuckle. The thumb crosses the palm, leaving the index finger free.
         B.add(lathe([[0, .017], [.026, .014], [.032, -.025], [.035, -.06], [.029, -.077], [.014, -.088], [0, -.089]],
             10, width * .72, width * 1.19), hand, S.skin);
         for (let i = 0; i < 4; i++) {
-            const len = [.044, .056, .063, .057][i];
-            B.add(lathe([[0, .005], [.009, 0], [.01, -.018], [.0085, -len], [.005, -len - .006], [0, -len - .008]], 6),
-                hand, S.skin, { x: -side * .004, z: (i - 1.5) * .017 * width, y: -.063, rz: -side * .28, s: width });
+            const len = [.047, .058, .065, .061][i];
+            const finger = shaped(lathe([[0, .005], [.0097, 0], [.0101, -.018],
+                [.0087, -len * .66], [.008, -len], [.0057, -len - .005], [0, -len - .008]], 6), v => {
+                const curl = Math.max(0, -v.y / len);
+                v.x -= side * (.007 + .016 * curl * curl) * (1.2 - .15 * i);
+                v.z += (i - 1.5) * (.017 + .0025 * curl);
+            });
+            B.add(finger, hand, S.skin, { y: -.066, s: width });
         }
-        B.add(capsule(.011, .036, 6), hand, S.skin, { x: -side * .015, y: -.041, z: .035, rz: -side * .44, rx: -.39 });
+        B.add(capsule(.0115, .038, 6), hand, S.skin, { x: -side * .016, y: -.044, z: .035, rz: -side * .56, rx: -.34 });
     }
 }
 
@@ -509,7 +583,7 @@ function hatParts(hat) {
 const GEO_CACHE = new Map();
 
 function silhouetteKey(o, spec, female) {
-    return [spec.outfitName, female ? "f" : "m", spec.hairStyle, o.hat, o.extra, spec.scarf !== false && (o.hat === "fedora" || spec.outfitName === "lady" || spec.outfitName === "lounge"),
+    return [DETAIL, spec.outfitName, female ? "f" : "m", spec.hairStyle, o.hat, o.extra, spec.scarf !== false && (o.hat === "fedora" || spec.outfitName === "lady" || spec.outfitName === "lounge"),
         spec.mouth !== false, spec.glasses ? 1 : 0, spec.moustache ? 1 : 0].join("|");
 }
 
@@ -523,7 +597,7 @@ function buildGeometry(o, spec, female) {
     tailor(B, o, spec, cut, female);
     legs(B, o, female);
     sleeves(B, o, cut, female);
-    addPortrait(B, S, spec, o, female);
+    addPortrait(B, S, spec, o, female, DETAIL === "low");
     for (const [g, slot, opt] of hatParts(o.hat)) B.add(g, "head", slot, opt);
     const geometry = B.build();
     GEO_CACHE.set(key, geometry);
@@ -531,7 +605,10 @@ function buildGeometry(o, spec, female) {
 }
 
 // ---------------------------------------------------------------- palette material (one program for everyone)
-function paletteMaterial(colors, glow = 0) {
+// Designs in the unposed model's coordinates follow the fabric as the actor moves.
+const WEAVE = { salesman: 1, lounge: 1, clerk: 1, bartender: 1, vendor: 2, cabbie: 2,
+    pedestrian: 2, newsboy: 2, lady: 2, singer: 3, socialite: 4, host: 4, dj: 5, raver: 5 };
+function paletteMaterial(colors, glow, weave) {
     const palette = colors.map((c, i) => new THREE.Vector4(c.r, c.g, c.b, ROUGH[i]));
     const physical = DETAIL !== "low";
     const m = physical
@@ -539,10 +616,13 @@ function paletteMaterial(colors, glow = 0) {
         : new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.0 });
     m.userData.palette = palette;
     m.userData.glow = { value: glow };
+    m.userData.gaze = { value: new THREE.Vector2() };
     const cloth = CLOTH.map((k) => `si == ${k}`).join(" || ");
     m.onBeforeCompile = (shader) => {
         shader.uniforms.palette = { value: palette };
         shader.uniforms.glow = m.userData.glow;
+        shader.uniforms.gaze = m.userData.gaze;
+        shader.uniforms.weave = { value: weave };
         shader.vertexShader = shader.vertexShader
             .replace("#include <common>", "#include <common>\nattribute float slot;\nattribute float ao;\nvarying float vSlot;\nvarying float vAo;\nvarying vec3 vObj;")
             .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSlot = slot;\nvAo = ao;\nvObj = position;");
@@ -550,23 +630,48 @@ function paletteMaterial(colors, glow = 0) {
             .replace("#include <common>", `#include <common>
 uniform vec4 palette[${SLOTS}];
 uniform float glow;
+uniform vec2 gaze;
+uniform int weave;
 varying float vSlot;
 varying float vAo;
 varying vec3 vObj;
 float portraitSquare(float x) { return x * x; }
+// Fade stitches before their repeat distance falls below a pixel.
+float stitch(float u, float w, float aa) {
+    float d = abs(fract(u + .5) - .5);
+    return (1.0 - smoothstep(w - aa, w + aa + .001, d)) * (1.0 - smoothstep(.23, .6, aa));
+}
 float pnoise(vec3 p) {
+    ${physical ? `
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     float n = dot(i, vec3(1.0, 57.0, 113.0));
     vec4 a = fract(sin(vec4(n, n + 1.0, n + 57.0, n + 58.0)) * 43758.5453);
     vec4 b = fract(sin(vec4(n + 113.0, n + 114.0, n + 170.0, n + 171.0)) * 43758.5453);
     vec4 c = mix(a, b, f.z);
     vec2 d = mix(c.xy, c.zw, f.y);
-    return mix(d.x, d.y, f.x);
+    return mix(d.x, d.y, f.x);` : "return .5;"}
 }`)
             .replace("vec4 diffuseColor = vec4( diffuse, opacity );", `int si = int(vSlot + 0.5);
 vec4 pc = palette[si];
 vec3 base = pc.rgb;
-if (si == ${S.skin}) {
+float glint = 0.0;
+vec3 footprint = fwidth(vObj);
+if (si == ${S.eye}) {
+    // The bind coordinates contract with each lid, keeping the limbal ring
+    // clipped to the almond-shaped opening. Units here and for gaze are mm.
+    vec2 eye = 1000.0 * (vObj.xy - vec2(sign(vObj.x) * .033, 1.687));
+    vec2 p = eye - gaze;
+    float r = length(p);
+    float fade = 1.0 - smoothstep(2.5, 10.0, r);
+    float shadow = 1.0 - smoothstep(1.0, 7.0, eye.y) * .58;
+    base *= vec3(1.0, .93, .91) * (1.0 - .45 * smoothstep(7.0, 15.0, abs(eye.x)));
+    vec3 iris = palette[${S.iris}].rgb * (1.45 - .12 * p.y) + vec3(.012, .01, .007);
+    iris *= 1.0 - .82 * smoothstep(5.1, 6.15, r);
+    iris = mix(vec3(.003, .002, .004), iris, smoothstep(3.15, 3.74, r));
+    base = mix(base, iris, 1.0 - smoothstep(6.12, 6.64, r)) * shadow;
+    glint = (1.0 - smoothstep(.93, 1.57, length(p - vec2(-2.3, 2.2)))) * fade
+          + (1.0 - smoothstep(.32, .94, length(p - vec2(2.6, -1.9)))) * .47;
+} else if (si == ${S.skin}) {
     // Flushed cheeks, nose and ears; a faint shadow under the eyes; pores and freckle-scale variation.
     vec3 h = vObj - vec3(0.0, 1.67, 0.0); // the head joint in bind pose: hips 0.95 + spine 0.12 + head 0.6
     float cheeks = exp(-portraitSquare((abs(h.x) - 0.043) / 0.022) - portraitSquare((h.y + 0.02) / 0.026)) * step(0.043, h.z);
@@ -574,10 +679,42 @@ if (si == ${S.skin}) {
     float ears = exp(-portraitSquare((abs(h.x) - 0.085) / 0.012) - portraitSquare(h.y / 0.035));
     float under = exp(-portraitSquare((abs(h.x) - 0.031) / 0.014) - portraitSquare((h.y - 0.002) / 0.007)) * step(0.066, h.z);
     base = mix(base, base * vec3(1.14, 0.8, 0.78), clamp(cheeks * 0.42 + nose * 0.38 + ears * 0.35, 0.0, 0.6));
-    base *= 1.0 - under * 0.14;
+    float socket = exp(-portraitSquare((abs(h.x) - .035) / .022) - portraitSquare((h.y - .024) / .012)) * step(.047, h.z);
+    float chin = exp(-portraitSquare(h.y / .056 + 2.2)) * step(-.06, h.z);
+    base *= vec3(1.0) - under * .16 - socket * vec3(.29, .40, .36) - chin * .27;
     base *= 0.971 + 0.058 * pnoise(vObj * 180.0);
 } else if (${cloth}) {
-    base *= 0.92 + 0.16 * pnoise(vObj * 9.0 + float(si) * 3.1);
+    base *= 0.91 + 0.18 * pnoise(vObj * 9.0 + float(si) * 3.1);
+    float aa = max(footprint.x + .34 * footprint.z, footprint.y);
+    float warp = vObj.x + .34 * vObj.z;
+    if (si == ${S.top} || si == ${S.bottom}) {
+        if (weave == 1) {
+            float line = stitch(warp * 38.0, .044, 22.0 * aa);
+            base = mix(base, vec3(.72, .69, .65), .111 * line);
+        } else if (weave == 2) {
+            vec2 check = vec2(warp, vObj.y) * 12.0;
+            float band = stitch(check.x, .133, 8.0 * aa) + stitch(check.y, .133, 8.0 * aa);
+            float thread = stitch(check.x + .5, .019, 8.0 * aa) + stitch(check.y + .5, .019, 8.0 * aa);
+            base = mix(base * (1.0 - .21 * band), palette[${S.accent}].rgb, .165 * thread);
+        } else if (weave == 3 || weave == 4) {
+            // Curved rows of scallops on the stage gown, diamonds on evening wear.
+            float x = vObj.x * 14.0, y = vObj.y * 16.0;
+            if (weave == 3) {
+                float scallop = stitch(y - .27 * cos(6.283185 * x), .028, 16.0 * aa);
+                float hem = smoothstep(.86, .96, abs(vObj.y - .8) * 1.38);
+                base = mix(base, palette[${S.metal}].rgb, (.092 + .55 * hem) * scallop);
+            } else {
+                float diamond = stitch(x + y, .036, 14.0 * aa) + stitch(x - y, .036, 14.0 * aa);
+                base *= 1.0 + .52 * diamond;
+            }
+        }
+    } else if (si == ${S.accent} && (weave == 1 || weave == 2) && vObj.y < 1.53) {
+        float pin = stitch((vObj.y + vObj.x * .61) * 23.0, .04, 14.0 * aa);
+        base = mix(base, vec3(.95, .85, .64), .32 * pin);
+    } else if (weave == 5 && si == ${S.lapel}) {
+        float stripe = stitch(warp * 63.0, .055, 34.0 * aa);
+        base = mix(base, palette[${S.accent}].rgb, .37 * stripe);
+    }
 } else if (si == ${S.hair} || si == ${S.wave} || si == ${S.brow}) {
     vec3 strand = vec3(vObj.x * 28.0, (vObj.y - 0.24 * vObj.x + 0.49 * vObj.z) * 570.0, vObj.z * 28.0);
     base *= (0.72 + 0.59 * pnoise(strand)) * mix(.76, 1.17, smoothstep(1.63, 1.81, vObj.y));
@@ -588,7 +725,8 @@ vec4 diffuseColor = vec4( base * mix(1.0, vAo, 0.8), opacity );`)
             .replace("vec3 totalEmissiveRadiance = emissive;", `vec3 totalEmissiveRadiance = emissive + (si == ${S.accent} ? pc.rgb * glow : vec3(0.0));
 // Light scatters under skin: a little warmth survives in shadow.
 if (si == ${S.skin} || si == ${S.lips}) totalEmissiveRadiance += base * vec3(.15, .098, .082) * vAo;
-if (si == ${S.glint}) totalEmissiveRadiance += base;`);
+if (si == ${S.metal}) totalEmissiveRadiance += base * .09;
+if (si == ${S.eye}) totalEmissiveRadiance += base * .13 + vec3(1.5, 1.41, 1.25) * glint;`);
         if (physical) shader.fragmentShader = shader.fragmentShader.replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
 #ifdef USE_SHEEN
 material.sheenColor = (${cloth}) ? mix(base, vec3(1.0), 0.10) * 0.46 : vec3(0.0);
@@ -676,16 +814,17 @@ export function createHuman(spec = {}) {
     colors[S.brow] = shade(hairC, 0.8);
     colors[S.lining] = shade(o.top, 0.55);
     colors[S.pupil] = lin(0x050404);
-    colors[S.glint] = lin(0xfff9ed);
+    colors[S.eye] = lin(0xf6f1e9);
     colors[S.rose] = lin(skinC).multiply(new THREE.Color(.52, .28, .27));
     colors[S.inner] = lin(0x32161a);
     colors[S.wave] = shade(hairC, 1.22).addScalar(.006);
     colors[S.lapel] = shade(o.top, 1.45).addScalar(.008);
+    colors[S.piping] = lin(0xb4aaa0);
     const glow = outfitName === "raver" || outfitName === "dj" ? 0.6 : 0;
 
     const root = new THREE.Group();
     const b = rig();
-    const mesh = new THREE.SkinnedMesh(geometry, paletteMaterial(colors, glow));
+    const mesh = new THREE.SkinnedMesh(geometry, paletteMaterial(colors, glow, WEAVE[outfitName] || 0));
     mesh.add(b.hips);
     mesh.updateMatrixWorld(true);
     mesh.bind(new THREE.Skeleton(BONES.map((n) => b[n])));
@@ -745,6 +884,8 @@ export function createHuman(spec = {}) {
     root.userData.character = outfitName;
     root.userData.cadence = seed;
     root.userData.jaw = b.jaw;
+    root.userData.brows = [b.browL, b.browR];
+    root.userData.gaze = mesh.material.userData.gaze.value;
     root.userData.skirt = o.dress || CUTS[o.cut]?.len > .4 ? b.skirt : null;
     root.userData.feet = [b.lFoot, b.rFoot];
     root.userData.eyelids = [b.eyeL, b.eyeR];
@@ -837,10 +978,10 @@ function perform(data, j, t, beat, ph) {
         reach(j, -1, -.235 + .079 * scan, 1.061 + .033 * tap, .263 + .036 * Math.sin(beat / 4),
             -.5, -1, .13, -.12, -.46, 1);
         // The ear moves with the head. Track its location through the complete pose.
-        _p.set(.151, -.065, .03).applyQuaternion(j.head.quaternion).add(j.head.position)
+        _p.set(.163, -.065, .045).applyQuaternion(j.head.quaternion).add(j.head.position)
             .applyQuaternion(j.spine.quaternion).add(j.spine.position)
             .applyQuaternion(j.hips.quaternion).add(j.hips.position);
-        reach(j, 1, _p.x, _p.y, _p.z, .89, -.56, .65, -.18, 1, -.21);
+        reach(j, 1, _p.x, _p.y, _p.z, .99, -.79, .42, -.26, 1, -.22);
     } else {
         // Velma's body sways past the stand while the left hand stays on its yoke.
         const bar = t * Math.PI * .8 + ph, rock = Math.sin(bar), line = Math.cos(.5 * bar);
@@ -944,6 +1085,26 @@ function swing(j, data, beat, ph) {
     if (data.stick) data.stick.rotation.z = .43 + backbeat * .54;
 }
 
+// Short fixations separated by quick glances. Speakers look toward the
+// listener, while the DJ looks down at the desk between glances at the crowd.
+function expression(data, t, ph, mode, talking) {
+    const blink = (t + ph) % 4.7;
+    const openness = blink < .16 ? Math.max(.08, Math.abs(blink - .08) / .08) : 1;
+    for (const lid of data.eyelids) lid.scale.y = openness;
+    const syllable = Math.abs(Math.sin(13 * t + ph) * Math.cos(3 * t));
+    data.jaw.position.y = talking ? -.009 * syllable : 0;
+    const hold = t * (.53 + .25 * data.cadence) + ph;
+    const tick = Math.floor(hold);
+    const turn = THREE.MathUtils.smoothstep(hold - tick, 0, .087);
+    const glance = THREE.MathUtils.lerp(Math.sin(2.1 * tick + ph), Math.sin(2.1 * (tick + 1) + ph), turn);
+    const vertical = data.performer === "REXA" && mode === "dance" && !talking
+        ? -1.95 + Math.sin(.73 * t) : -.32 + .78 * Math.sin(1.4 * hold);
+    data.gaze.set((talking ? .65 : 2.15) * glance, vertical);
+    const lift = talking ? .0015 + .0018 * Math.sin(4.3 * t) : .00072 * glance;
+    data.brows[0].position.y = lift;
+    data.brows[1].position.y = lift + (talking ? .0015 * syllable : .00042 * Math.cos(hold));
+}
+
 export function animateHuman(obj, t, ctx = {}) {
     if (!obj) return;
     if (obj.userData.kind === "cat") {
@@ -958,10 +1119,7 @@ export function animateHuman(obj, t, ctx = {}) {
     const mode = ctx.mode || obj.userData.mode || "idle";
     const bpm = ctx.bpm || 128;
     const ph = obj.userData.phase || 0;
-    // A short asynchronous blink keeps idle faces alive without moving instrument grips.
-    const blink = (t + ph) % 4.7, openness = blink < .16 ? Math.max(.08, Math.abs(blink - .08) / .08) : 1;
-    for (const lid of obj.userData.eyelids || []) lid.scale.y = openness;
-    if (obj.userData.jaw) obj.userData.jaw.position.y = ctx.talking ? -.009 * Math.abs(Math.sin(13 * t + ph) * Math.cos(3 * t)) : 0;
+    expression(obj.userData, t, ph, mode, !!ctx.talking);
     const beat = t * (bpm / 60) * Math.PI * 2 + ph;
 
     j.hips.position.x = 0;
@@ -976,7 +1134,10 @@ export function animateHuman(obj, t, ctx = {}) {
         j.hips.position.x = -.017 * pass;
         j.hips.rotation.set(0, step * .061, -.026 * pass);
         j.spine.rotation.set(.035, -step * .145, pass * .04);
-        j.head.rotation.set(-.025 + .019 * Math.cos(2 * w), step * .064, -pass * .013);
+        const glance = Math.sin(t * .76 + ph);
+        j.head.rotation.set(-.025 + .019 * Math.cos(2 * w), step * .064 + .16 * glance ** 5, -pass * .013);
+        j.lHand.rotation.set(.055 * pass, -.18 + .16 * step, .06);
+        j.rHand.rotation.set(-.055 * pass, .18 + .16 * step, -.06);
         j.lThigh.rotation.set(-step * stride - .094 - .16 * Math.max(0, pass), -.04, -.018 + .027 * pass);
         j.rThigh.rotation.set(step * stride - .094 - .16 * Math.max(0, -pass), .04, .018 + .027 * pass);
         j.lShin.rotation.set(Math.max(0, pass) * .68 + .175, 0, 0);
@@ -1000,8 +1161,11 @@ export function animateHuman(obj, t, ctx = {}) {
         j.rShin.rotation.set(1.34, 0, 0);
         j.lUpper.rotation.set(-.49, .06, -.113);
         j.rUpper.rotation.set(-.53, -.06, .113);
+        const gesture = Math.max(0, Math.sin(t * .83 + ph)) ** 3 * (.14 + obj.userData.cadence * .54);
         j.lFore.rotation.set(-.83, 0, .27);
-        j.rFore.rotation.set(-.78, 0, -.27);
+        j.rFore.rotation.set(-.78 - gesture, 0, -.27 + gesture * .24);
+        j.rHand.rotation.set(.07 + gesture * .42, -.34, .14 * gesture);
+        j.lHand.rotation.y = .34;
     } else if (mode === "sax") {
         j.hips.rotation.set(0, 0, 0); j.spine.rotation.set(0, 0, 0); j.head.rotation.set(0, 0, 0);
         if (!obj.userData.saxPose) {
@@ -1079,8 +1243,9 @@ export function animateHuman(obj, t, ctx = {}) {
             j.rFore.rotation.set(-.49, 0, -.68);
         } else if (character === "bartender" || character === "waitress") {
             j.rUpper.rotation.set(-.17, -.47, .13);
-            j.rFore.rotation.set(-1.18 + breath * 5, 0, -.26);
-            j.rHand.rotation.set(.112, -.91, .2);
+            const offer = Math.sin(t * 1.24 + ph) * .14;
+            j.rFore.rotation.set(-1.17 + offer, 0, -.26 + offer * .48);
+            j.rHand.rotation.set(.112 - offer, -.91 + offer, .2);
         } else if (obj.userData.cadence > .68) {
             // A bent elbow and offset gaze break up the queues and bar crowds.
             j.lUpper.rotation.set(-.08, .53, -.168);
@@ -1093,6 +1258,7 @@ export function animateHuman(obj, t, ctx = {}) {
             j.rFore.rotation.x = -0.55 + Math.sin(t * 5.5) * 0.18;
             j.rUpper.rotation.x = -0.32;
             j.lFore.rotation.x = -0.3 + Math.sin(t * 3.7 + 1) * 0.1;
+            j.rHand.rotation.set(-.12 + .18 * Math.sin(4 * t), -.73, .15 * Math.cos(3 * t));
             j.spine.rotation.x = 0.06;
         }
     }

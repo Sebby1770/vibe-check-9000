@@ -2,11 +2,13 @@
    Keep the entrance, property desk, lost-property case and the east staircase accessible. */
 import * as THREE from 'three';
 import {roomDecor} from './decor.js';
-import {hotelFurnitureColliders} from './hotel-layout.js';
+import {HOTEL_LAMPS} from './hotel-layout.js';
+import { salonGuest } from './astoria-hall.js';
 import { floorMaterial } from './flooring.js';
 
-export function colliders(){return [{minX:21.4,maxX:28.9,minZ:4.6,maxZ:7.4,minY:0,maxY:2,sightMaxY:1.28},...hotelFurnitureColliders()];}
-export function build({root,lamp}){
+export { hotelLobbyColliders as colliders } from "./hotel-layout.js";
+
+export function build({root,lamp,place,crowds}){
  const group=new THREE.Group();group.name='Astoria arrival hall';root.add(group);
  const d=roomDecor(group,{fabric:0x527b70,wall:0xded3b8}),{m,b,cyl}=d;
  const floor=floorMaterial('hotel-lobby');
@@ -44,21 +46,21 @@ export function build({root,lamp}){
  // Reading cabinet, plants and gallery panels occupy the edges of the room.
  b(m.wood,20,.8,-13.8,3.4,1.55,.9);d.lamp(19,1.6,-13.8);
  for(let i=0;i<9;i++)b(i%2?m.fabric:m.ivory,19.7+i*.16,1.77,-13.8,.11,.32+(i%3)*.04,.25);
- for(const [x,z] of [[18.1,10.7],[34.4,10.7],[18,-11],[34,-13.8]])d.plant(x,0,z,1.2);
- // Decorative elevator bank: room access remains via the clearly marked east stairs.
+ for(const [x,z] of [[18.1,10.7],[33.4,11.68],[18,-11],[34,-13.8]])d.plant(x,0,z,1.2);
+ // The lifts are still out of service. Guide the player to the east stair.
  for(const x of [26.4,30.8]){
-  b(m.wood,x,1.8,-16.04,3.65,3.55,.18);b(m.brass,x,1.6,-15.91,3.05,3.05,.08);
-  for(const dx of [-.73,.73])b(m.dark,x+dx,1.61,-15.85,1.38,2.86,.035);
-  for(const dx of [-1.35,-.1,.1,1.35])b(m.brass,x+dx,1.6,-15.82,.045,2.8,.04);
-  d.frame(['ASTORIA','LIFT · OUT OF SERVICE'],x,3.32,-15.88,2.7,.38);
+  b(m.wood,x,1.93,-16.04,3.67,3.69,.19);
+  b(m.dark,x,3.649,-15.708,2.91,.431,.14);
+  d.frame(['ASTORIA','LIFT · OUT OF SERVICE'],x,3.649,-15.61,2.7,.306);
  }
- d.frame(['RESIDENCES · 2F','USE THE EAST STAIR →'],38.23,2.65,2.8,2,.65,-Math.PI/2);
- const ring=new THREE.TorusGeometry(1.15,.035,8,32),bulb=new THREE.SphereGeometry(.13,10,8);
- for(const [x,z] of [[26,1],[24,-8]]){
-  cyl(m.brass,x,3.89,z,.04,.48);
-  for(const y of [3.48,3.66]){const mesh=new THREE.Mesh(ring,m.brass);mesh.rotation.x=Math.PI/2;mesh.position.set(x,y,z);group.add(mesh);}
-  for(let i=0;i<10;i++){const a=i*Math.PI/5;const mesh=new THREE.Mesh(bulb,m.glow);mesh.position.set(x+Math.cos(a)*1.15,3.45,z+Math.sin(a)*1.15);group.add(mesh);}
+ b(m.wood,36.96,3.088,9.801,2.534,.87,.15);
+ d.frame(['RESIDENCES · 2F','EAST STAIR ↑'],36.96,3.088,9.898,2.36,.683);
+ for(const {x,z} of HOTEL_LAMPS){
+  d.table(x,0,z,.94,.94);d.lamp(x,.659,z);
  }
+ salonGuest(place,crowds);
+ const sconce=lamp(28.6,-14,0xffc667,16);sconce.position.y=3.07;sconce.distance=10;
+ const luggage=lamp(32.42,4.54,0xffce92,15);luggage.position.y=3.1;luggage.distance=11;
  const warm=lamp(26,-5,0xffdfb0,40);warm.position.y=3.5;warm.distance=21;
  d.flush();return {root:group};
 }

@@ -107,7 +107,7 @@ img { height: auto; }
 .poster::before {
     content: "";
     z-index: 0;
-    background: linear-gradient(0deg, #090f1588, transparent 22%), linear-gradient(90deg, #040c1377, transparent 67%);
+    background: linear-gradient(0deg, #090f1588, transparent 22%), linear-gradient(90deg, #040c13ba, #040c1380 32%, transparent 61%);
 }
 .poster-copy { position: relative; width: clamp(420px, min(39vw, 63svh), 700px); }
 .dateline { letter-spacing: .15em; font-size: clamp(.95rem, 1.25vw, 1.3rem); }
@@ -441,3 +441,28 @@ kbd { display: inline-grid; place-items: center; min-width: 30px; padding: 4px 7
 }
 @keyframes music { to { transform: scaleY(.3); } }
 @keyframes develop { from { opacity: .45; } }
+
+/* Prints from the 47th Street Camera Club */
+.proofs { display:grid; grid-template-columns:1fr 2fr; gap:6%; align-items:center; }
+.proofs h2 { font-size:clamp(5rem,8vw,9rem); line-height:.98; }
+.proofs h2 span { color:var(--gold); }
+.proofs .intro { margin:1.4rem 0 .8rem; }
+.proofs .ticket { margin-top:1.4rem; font-size:clamp(1.2rem,1.8vw,2rem); }
+.proofs kbd { font:600 1rem/1 var(--label); color:var(--gold); }
+.proof-sheet { min-width:0; }
+.proof-sheet figure { margin:0; padding:7px 7px 0; color:var(--ink); background:var(--cream); }
+.proof-sheet figcaption { padding:.65rem .5rem; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+.proof-sheet small { font:600 .9rem/1 var(--label); text-transform:uppercase; letter-spacing:.09em; }
+.negatives { margin-top:1.15rem; display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+.negatives button { position:relative; opacity:.6; border:2px solid transparent; }
+.negatives button:is([aria-pressed=true],:hover,:focus-visible) { opacity:1; border-color:var(--gold); }
+.negatives span { position:absolute; bottom:0; left:0; font:600 14px/1 var(--label); color:var(--gold); background:#090f15d9; padding:.2rem .35rem; }
+@media(max-width:960px) {
+    .proofs { grid-template-columns:100%; gap:2rem; }
+    .proofs h2 {font-size:clamp(2.65rem,9vw,5rem);}
+    .proofs h2 br {display:none;}
+    .proof-sheet small {font-size:.75rem;}
+    .proofs .ticket { min-height:55px; }
+    .negatives img { object-fit:cover; min-height:42px; }
+}
+@media(max-width:440px){.proof-sheet small { display:none; }}

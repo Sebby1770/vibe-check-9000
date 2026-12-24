@@ -86,8 +86,8 @@ export function buildStreetFittings(root, { glass, chrome, black }) {
         heads.push(x, 4.35, end);
     }
     // Keep the red carpet and the middle of the crossing clear.
-    for (const x of [-48, -32, -16, 5.9, 16, 32, 48]) post(x, 17.85);
-    for (const x of [-40, -25, -8, 8, 23, 40]) post(x, 27.9);
+    for (const x of [-48, -32, -16, 5.9, 18.6, 33.2, 48]) post(x, 17.85);
+    for (const x of [-40, -25, -8, 11.9, 23, 40]) post(x, 27.9);
     const halos = new THREE.BufferGeometry();
     halos.setAttribute("position", new THREE.Float32BufferAttribute(heads, 3));
     const c = document.createElement("canvas");
@@ -150,7 +150,7 @@ export function buildStreetFittings(root, { glass, chrome, black }) {
         update(lamp, rain) {
             const night = Math.min(1, lamp);
             warm.color.setRGB(2.6, 1.35, .52).multiplyScalar(.15 + night);
-            haze.material.opacity = (.24 + .22 * rain) * night;
+            haze.material.opacity = (.17 + .14 * rain) * night;
         },
     };
 }

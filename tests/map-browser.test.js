@@ -50,8 +50,8 @@ try{
  assert.deepEqual([ev('__vibeInspect.map().mode'),ev('__vibeInspect.map().from')],['travel','47th']);
  assert.equal(ev("document.querySelector('.map-station.here .map-ride').disabled"),true);
  cli('screenshot',out+'/travel.png');
- ev("document.querySelector('.map-ride[data-station=times]').click();true");
- cli('wait','700');assert.equal(ev("!document.getElementById('rideCard').classList.contains('hidden')"),true);
+ // The card appears synchronously. Inspect it before CLI startup can outlast the ride.
+ assert.equal(ev("document.querySelector('.map-ride[data-station=times]').click();!document.getElementById('rideCard').classList.contains('hidden')"),true);
  assert.match(ev("document.getElementById('rideName').textContent"),/Times Sq/);
  cli('wait','--fn',"document.body.dataset.phase==='explore'&&document.getElementById('rideCard').classList.contains('hidden')");
  let p=pos();assert.ok(Math.hypot(p[0]+242.9,p[2]-33)<0.6&&Math.abs(p[1]-1.7)<0.2,`arrived at Times Square (${p})`);

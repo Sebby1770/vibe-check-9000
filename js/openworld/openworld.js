@@ -8,6 +8,7 @@ import { OW_ROADS, SITES, FENCE, WATER_X, WORLD_BOUNDS, SIDEWALK, EL_SUPPORTS, B
 import { meridianInterior } from "../interiors/architecture.js";
 import { registerLamp } from "../render/street-lights.js";
 
+import { buildBroadway } from "./broadway.js";
 import { buildFacades } from "./facades.js";
 import { windowDisplays } from "./windows.js";
 import { dressBuilding, broadcastTower, plazaFront } from "./streetscape.js";
@@ -74,7 +75,7 @@ function signMaterial(i) {
     return signMats.get(i);
 }
 
-export function buildOpenWorld(scene) {
+export function buildOpenWorld(scene, quality = {}) {
     const root = new THREE.Group();
     root.name = "Open city";
     scene.add(root);
@@ -223,13 +224,14 @@ export function buildOpenWorld(scene) {
             box(fac, b.x, top + (b.h - top) / 2, b.z, b.w * 0.7, b.h - top, b.d * 0.7);
             box(M.stone, b.x, top + 0.3, b.z, b.w + 0.5, 0.6, b.d + 0.5);
         }
-        entrance(b, baseH);
+        const theatre = !b.id.startsWith('ow-');
+        if (!theatre) entrance(b, baseH);
         if (b.cornice) box(M.stone, b.x, b.h + 0.35, b.z, (b.setback ? b.w * 0.7 : b.w) + 0.8, 0.7, (b.setback ? b.d * 0.7 : b.d) + 0.8);
         box(M.roof, b.x, b.h + (b.cornice ? 0.72 : 0.05), b.z, (b.setback ? b.w * 0.7 : b.w) - 0.2, 0.1, (b.setback ? b.d * 0.7 : b.d) - 0.2);
         // Keep detailing, tanks and signs in the same visibility group as their walls.
         const chunk = chunks.get(chunkKey(b.x, b.z));
         chunk.details ??= boxBatch();
-        dressBuilding(chunk.details, b, displays, top, baseH);
+        if (!theatre) dressBuilding(chunk.details, b, displays, top, baseH);
         if (b.tower) {
             const tx = b.x + (b.seed % 7) - 3, tz = b.z + ((b.seed >> 3) % 5) - 2;
             (chunk.tanks ??= []).push([tx, b.h + .77, tz, 1 + .07 * (b.seed % 4)]);
@@ -262,12 +264,9 @@ export function buildOpenWorld(scene) {
     const clock = broadcastTower(tower.details, towerX, towerZ);
     attachSign(clock.minute, towerX, towerZ);
     attachSign(clock.hour, towerX, towerZ);
-    for (const [y, i] of [[13.5, 0], [6.5, 7]]) {
-        const s = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.2), signMaterial(i));
-        s.position.set(towerX, y, towerZ - 1.56);
-        s.rotation.y = Math.PI;
-        attachSign(s, towerX, towerZ);
-    }
+    const theatres = new THREE.Group();
+    root.add(theatres);
+    let tickSigns;
 
     // Belmont Park: lawns, paths, a lake, trees, a bandshell; the Plaza hotel on 50th Street.
     const park = SITES.park;
@@ -508,6 +507,11 @@ export function buildOpenWorld(scene) {
             clock.minute.rotation.z = seconds * Math.PI / 1800;
             clock.hour.rotation.z = seconds * Math.PI / 21600;
             const k = Math.min(1.2, lampMul);
+            theatres.visible = Math.abs(position.x - ts.x) < Math.min(177, drawDistance) && Math.abs(position.z - ts.z) < 190;
+            if (theatres.visible) {
+                tickSigns ??= buildBroadway(theatres,quality.low,list);
+                tickSigns(t,reduced,k);
+            }
             for (const m of allFacades) m.emissiveIntensity = 0.05 + k * 0.75;
             const far2 = drawDistance * drawDistance;
             for (const g of chunkGroups) {

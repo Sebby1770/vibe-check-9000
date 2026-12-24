@@ -6,6 +6,7 @@ import { buildVehicle, animateVehicle } from "./models.js";
 import { addNightLights } from "./night-lights.js";
 import { slide, brakeGrip } from "./grip.js";
 import { createSkids } from "./skids.js";
+import { createDashboard } from "./dashboard.js";
 
 const _fwd = new THREE.Vector3(), _cam = new THREE.Vector3(), _look = new THREE.Vector3();
 
@@ -42,6 +43,7 @@ export function createDriving({ scene, camera, colliders, city, audio, hud, aven
     // you drive it.
 
     let car = null, lastCar = null, speed = 0, steer = 0, firstPerson = false, hornCool = 0, skid = 0, crashCool = 0, held = false, lastImpact = 0;
+    let dashboard;
     const skids = createSkids(scene);
     const keys = {};
     const camPos = new THREE.Vector3();
@@ -121,6 +123,7 @@ export function createDriving({ scene, camera, colliders, city, audio, hud, aven
         /** Steps out on whichever kerb side is clear. Returns {x, z, lookX, lookZ}. */
         exit() {
             if (!car) return null;
+            dashboard?.root.removeFromParent();
             held = false;
             skid = 0;
             audio.setSkid?.(0);
@@ -140,7 +143,7 @@ export function createDriving({ scene, camera, colliders, city, audio, hud, aven
             document.body.classList.remove("driving");
             return { ...spot, lookX: c.position.x, lookZ: c.position.z };
         },
-        update(dt, { stick = { x: 0, y: 0 }, night = 0, wet = 0 } = {}) {
+        update(dt, { stick = { x: 0, y: 0 }, night = 0, wet = 0, rain = 0 } = {}) {
             if (!car) return;
             hornCool -= dt;
             crashCool -= dt;
@@ -176,11 +179,15 @@ export function createDriving({ scene, camera, colliders, city, audio, hud, aven
             // Cameras.
             _fwd.set(Math.cos(car.rotation.y), 0, -Math.sin(car.rotation.y));
             if (firstPerson) {
+                dashboard ??= createDashboard();
+                if (dashboard.root.parent !== car) dashboard.attach(car);
+                dashboard.update(dt, speed, steer, rain, audio.trackName);
                 _cam.copy(spec.driverSeat).applyAxisAngle(THREE.Object3D.DEFAULT_UP, car.rotation.y).add(car.position);
                 camera.position.copy(_cam);
                 _look.copy(_cam).addScaledVector(_fwd, 10);
-                _look.y -= 0.5;
+                _look.y -= 0.83;
             } else {
+                dashboard?.root.removeFromParent();
                 const back = 6.2 + Math.abs(speed) * 0.12;
                 _cam.copy(car.position).addScaledVector(_fwd, -back);
                 _cam.y = 2.5 + Math.abs(speed) * 0.03;

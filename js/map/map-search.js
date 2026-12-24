@@ -8,6 +8,7 @@ const names = {
   belmontplaza: "Belmont Photo Salon camera club exhibition gallery hotel Starlight Gardens WBLM 900 recording studio bowling Lucky Lanes rooftop telescope elevator",
   club: "Velvet Tuesday nightclub lounge", meridian: "Meridian Radio",
   barber: "barber", florist: "florist flowers", rivoli: "cinema theatre movies",
+  royal: "Royal Broadway The Last Express picture palace screening Times Square movie",
   comet: "Comet Pier Palace Arcade pinball Orbit Roll-a-Ball amusement park Ferris wheel Sky Queen Riptide roller coaster",
   pier47: "waterfront north river", hotel: "Hotel Astoria", liquor: "liquor",
 };
