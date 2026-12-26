@@ -1,3 +1,4 @@
+import { clubBoxes,clubTargets } from "../harbor/club-layout.js";
 import { ARCADE, arcadeBoxes, arcadeLights, cabinetX, laneX } from "./arcade-layout.js";
 
 export const deck = { x: 446, z: -41, w: 96, d: 98 };
@@ -8,12 +9,14 @@ export const stops = [
     { id: "orbit", name: "Orbit", x: 412, z: -44.7, lookX: 412, lookY: 1.25, lookZ: -48 },
     { id: "roll", name: "Roll-a-Ball", x: 430, z: -45.4, lookX: 430, lookY: 1.12, lookZ: -48.5 },
     { id: "prizes", name: "Prize counter", x: 421, z: -50, lookX: 421, lookY: 1.45, lookZ: -53 },
+    { id: "club", name: "Boat Club", x: 503, z: 23, lookX: 506.3, lookY: 1.49, lookZ: 23 },
     { id: "exit", name: "Pier 47", x: 389, z: 22.8, lookX: 365, lookY: 1.7, lookZ: 22.8 },
 ];
 function target(action, x, z, aimY, reach, prompt) {
     return { id: "comet-" + action, type: "comet", action, x, z, y: 0, aimY, reach, prompt: "[E] " + prompt };
 }
 export const targets = [
+    ...clubTargets.map(t=>({...t,action:"club"})),
     target("wheel", 456, -68.2, 1.6, 4.7, "RIDE SKY QUEEN"),
     target("coaster", 492.85, -34, 1.57, 5.3, "RIDE RIPTIDE"),
     target("prizes", 421, -53, 1.35, 4.5, "REDEEM TICKETS"),
@@ -50,6 +53,7 @@ export function pierBoxes() {
         box(398, 493, -91, -89.47),
         box(427, 485, -90, -68, 1.92),
         ...arcadeBoxes,
+        ...clubBoxes,
         ...[445, 467].map((x) => box(x - 2.02, x + 2.02, -6.6, -2.2, 1.92)),
         ...lamps.map(([x, z]) => box(x - 0.28, x + 0.28, z - 0.28, z + 0.28)),
         ...benches.map(([x, z]) => box(x - 0.61, x + 0.61, z - 2, z + 2, 1.8)),
@@ -59,6 +63,7 @@ export function pierBoxes() {
 export function pierLights() {
     return [
         ...arcadeLights,
+        [502,3.5,23,0xffcc80,22,9], [493,3.4,23,0xffa436,15,7], [518,3,28.5,0xffaa47,12,7],
         [456, 4.1, -67.5, 0xffcd8a, 30, 11],
         [450.6, 2.95, -68.3, 0x7dfff0, 10, 6],
         [461.4, 2.95, -68.3, 0xff8d69, 12, 6],

@@ -11,6 +11,8 @@ import { createExpansionUI } from "./expansion-ui.js";
 import { finishCounter, followSignal, takeSnack, finishDuet, addPhoto, removePhoto, SIGNAL_SET, STREET_PLACES } from "./expansion.js";
 import { STREET_PROPS } from "./street-life.js";
 import { ROYAL, royalDoors } from "./royal/entry.js";
+import { createCaptain } from "./harbor/captain.js";
+import { clubSeats } from "./harbor/club-layout.js";
 import { createRoyal } from "./royal/show.js";
 import { createViewfinder } from "./viewfinder.js";
 import { createPierUI } from "./pier/ui.js";
@@ -269,7 +271,10 @@ async function boot() {
             } else {
                 trackingStory = false;
                 destination = null;
-                if (title.selected === "broadway") {
+                if (title.selected === "harbor") {
+                    controls.place(516.4,28.5,510,28.5);
+                    captain.board(true);
+                } else if (title.selected === "broadway") {
                     controls.place(-242.55, 35.7, -249, 69);
                     world.camera.lookAt(-249, 9.9, 69);
                     destination = ROYAL;
@@ -1651,7 +1656,7 @@ async function boot() {
         ...STREET_PROPS,
         ...NPCS.map(n=>({...n,type:"npc",ref:n,aimY:n.kind==="cat"?.4:1.5,reach:3.1,prompt:`[E] TALK TO ${n.name}`})),
         ...PROPS.map(p=>({...p,type:"prop",aimY:1.05,reach:p.r||2.4})),
-        ...[...SIT_SPOTS,...world.district.seats,...SALON_SEATS,...pierSeats,...towerSeats].map(s=>({...s,type:"seat",ref:s,aimY:.62,reach:2.15})),
+        ...[...SIT_SPOTS,...world.district.seats,...SALON_SEATS,...pierSeats,...clubSeats,...towerSeats].map(s=>({...s,type:"seat",ref:s,aimY:.62,reach:2.15})),
         {id:"cube",type:"cube",x:world.cube.position.x,z:world.cube.position.z,y:0,aimY:.5,reach:1.8,prompt:"[E] TOUCH THE CUBE"},
     ];
     function interactionTarget() {
@@ -1824,6 +1829,11 @@ async function boot() {
         }
         if (dispatch.answer()) return;
         const target=interactionTarget();
+        if (target?.type === "harbor") {
+            if(mapState().routeLock){hud.toast(mapState().routeLock);return;}
+            captain.board();
+            return;
+        }
         if (target?.type === "royal") {
             if (destination?.id === "royal" || destination?.id === "map-royal") destination = null;
             royal.open();
@@ -1895,6 +1905,7 @@ async function boot() {
             waitUntil(hour){clock.waitUntil(hour);},
             look(x,y,z){world.camera.lookAt(x,y,z);},
             get world(){return world;},
+            boat(){return captain.snapshot();},
             traffic(){return world.city.traffic.map((c)=>({x:c.position.x,z:c.position.z,dir:c.userData.moving}));},
             steps(){return stepsHeard;},
             weather(){const s=world.weather.state;return {rain:s.rain,wet:s.wet,storm:s.storm,label:s.label,flash:s.flash,umbrellas:s.umbrellasOpen,thunder:thunderHeard,rainVisible:world.weather.rain.visible,drops:world.weather.rain.geometry.drawRange.count/2,rings:world.weather.ripples.count};},
@@ -1947,6 +1958,15 @@ async function boot() {
 
     const royal = createRoyal({ world, hud, audio, resume: resumeStreet });
     const viewfinder = createViewfinder({ world, hud, controls, resume: resumeStreet });
+    const captain=createCaptain({
+        world,hud,controls,audio,viewfinder,resume:resumeStreet,touch:isTouch(),
+        read:()=>commerce.harbor,
+        save(state,tickets){
+            commerce.harbor=state;
+            commerce.pier.tickets=Math.min(9999999,commerce.pier.tickets+tickets);
+            persistCommerce();
+        },
+    });
     title.ready();
     let last = performance.now(), lastPaint = -Infinity, frozenMs = 0;
     world.renderer.setAnimationLoop((now) => {
@@ -2005,13 +2025,14 @@ async function boot() {
         // Before ENTER the camera belongs to the title shot, not the player.
         const attract = !hud.run.entered && !xr;
         if (attract) attractShot(world.camera, t, hud.reducedFx);
-        world.setHandsVisible(hud.run.hands && !attract && !driving.active && !towerUI.bowling && !pierUI.riding);
+        world.setHandsVisible(hud.run.hands && !attract && !driving.active && !towerUI.bowling && !pierUI.riding && !captain.active);
         let move;
         if (attract) move = { dancing: false };
         else if (driving.active) { if (hud.phase === "explore") driving.update(dt, { stick: controls.stickInput, night: 1 - world.daylight.daylight, wet: world.weather.state.wet, rain: world.weather.state.rain }); move = { dancing: false }; }
-        else if (pierUI.riding) move = { dancing: false };
+        else if (pierUI.riding || captain.active) move = { dancing: false };
         else move = controls.update(dt, audio.bpm, xr);
         pierUI.tick(dt,t);
+        captain.tick(dt,t);
         const p = world.camera.position;
         if (controls.floorY < 15 && !ride && !driving.active && hud.phase === "explore" && !controls.airborne && !controls.sitting) {
             const struck = hitByCar(p, world.city.traffic) || world.avenues.hit(p);
@@ -2052,9 +2073,9 @@ async function boot() {
             note({ flags: { peakFloor: true } });
         }
 
-        const zone = attract ? lastZone : getZone(p.x, p.z, fy);
+        const zone = attract ? lastZone : captain.active ? "pier" : getZone(p.x, p.z, fy);
         const broadcast = towerUI.update(dt,zone);
-        pierUI.sound(zone,driving.active);
+        pierUI.sound(zone,driving.active || captain.active);
         audio.setZone(zone,broadcast.playing || towerUI.editing || zone==="comet" || zone==="palace");
         hud.setZone(zone, zoneLabel(zone));
         hud.setNight({ clock: clock.clock, phase, copy: PHASE_COPY[phase], daylight: daylightAt(clock.seconds).label, weather: world.weather.state.label });
@@ -2071,12 +2092,12 @@ async function boot() {
         world.camera.getWorldDirection(_dir);
         audio.setListener(p.x, p.y, p.z, _dir.x, _dir.y, _dir.z);
         world.update(dt, t, {
-            pierTheme:commerce.pier.theme, broadcast, bass, mid, bpm: audio.bpm, reduced: hud.reducedFx, energy,
+            atSea: captain.active, pierTheme:commerce.pier.theme, broadcast, bass, mid, bpm: audio.bpm, reduced: hud.reducedFx, energy,
             talkId: hud.talkNpc && (hud.talkNpc.faceId || hud.talkNpc.id),
             clock: clock.clock,
-            seconds: attract ? TITLE_SECONDS : clock.seconds,
+            seconds: attract ? TITLE_SECONDS : captain.seconds ?? clock.seconds,
             weatherSeed: dayHash(today),
-            floorY: driving.active ? 0 : fy,
+            floorY: captain.active ? -1.4 : driving.active ? 0 : fy,
             phase,
             dancing: move.dancing && onFloor, moving: move.moving, title: attract,
             // Avenue cars stop for you on foot, or for the car you're driving.
@@ -2196,10 +2217,11 @@ async function boot() {
         if (attract && !xr) world.warmUp();
         // Menus still update (time, interactions, saves), but the 3D scene
         // behind them only needs an occasional refresh. Never throttle XR.
-        if (!xr && !towerUI.bowling && !pierUI.riding && hud.phase !== "explore" && !attract && !pendingPhoto && now - lastPaint < 250) return;
+        if (!xr && !towerUI.bowling && !pierUI.riding && !captain.active && hud.phase !== "explore" && !attract && !pendingPhoto && now - lastPaint < 250) return;
         lastPaint = now;
         towerUI.draw(dt);
         pierUI.lens();
+        captain.lens();
         if (xr) world.renderer.render(world.scene, world.camera);
         else world.composer.render();
         document.getElementById("cameraCapture").hidden = !commerce.expansion.camera || hud.phase!=="explore";

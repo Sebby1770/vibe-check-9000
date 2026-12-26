@@ -3,6 +3,7 @@
    the North River (+x) and the Garment District under the El (downtown, -z). Pure data and geometry maths — no three, no DOM — shared by the
    renderer (openworld.js), movement (zones.js) and the tests. Deterministic: the same city every time. */
 
+import { isClub } from "../harbor/club-layout.js";
 import { isFair,isPalace,pierBoxes } from "../pier/layout.js";
 import { floorBounds } from "../tower/layout.js";
 import { PLAZA, plazaColliders } from "./belmont-layout.js";
@@ -218,6 +219,7 @@ export function streetFace(b) {
 /** New-district zone for getZone (null inside the old loop, so its zones are unchanged). */
 export function openWorldZone(x, z) {
   if (inOld(x, z)) return null;
+  if (isClub(x,z)) return "boatclub";
   if (isPalace(x,z)) return "palace";
   if (isFair(x,z)) return "comet";
   const m = SITES.meridian;
@@ -233,7 +235,7 @@ export function openWorldZone(x, z) {
 
 /** Indoors in the open city (lighting, rain). */
 export function openWorldIndoor(x, z) {
-  return isPalace(x,z) || inRect(x, z, SITES.meridian, -0.3) || inRect(x, z, SITES.plaza, -0.1);
+  return isClub(x,z) || isPalace(x,z) || inRect(x, z, SITES.meridian, -0.3) || inRect(x, z, SITES.plaza, -0.1);
 }
 
 /** Every collider the open city adds (same box shape as zones.js buildColliders). */

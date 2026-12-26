@@ -204,6 +204,7 @@ export function zoneLabel(zone) {
         case "roof": return "STARLIGHT GARDENS";
         case "waterfront": return "THE WATERFRONT";
         case "comet": return "COMET PIER";
+        case "boatclub": return "NORTH RIVER BOAT CLUB";
         case "palace": return "PALACE ARCADE";
         case "pier": return "PIER 47";
         case "meridian": return "MERIDIAN RADIO";

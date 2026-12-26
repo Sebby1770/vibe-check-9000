@@ -17,7 +17,7 @@ assert.ok(!first.isCurrent() && second.isCurrent(), "an old tab cannot checkpoin
 saveProgress({ visits: 3 }, memory);
 assert.ok(!second.isCurrent(), "checkpoint detects externally restored backups");
 
-assert.deepEqual(STARTS.map(s => s.id), ["story", "dispatch", "taxi", "broadway", "comet", "tower", "salon", "street"]);
+assert.deepEqual(STARTS.map(s => s.id), ["story", "dispatch", "taxi", "broadway", "harbor", "comet", "tower", "salon", "street"]);
 assert.equal(startDetails("missing").id, "story");
 assert.match(startDetails("story", { started: true }).line, /Continue.*REXA/);
 assert.match(startDetails("story", { started: true, ending: "stay" }).line, /complete/i);

@@ -69,6 +69,7 @@ export function cityMap() {
   const rect = (r, name, kind = "venue") => ({ minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, name, kind });
   const box = (x, z, w, d, name, kind = "venue") => ({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, name, kind });
   const venues = [
+    box(502.5,23,15,18,"BOAT CLUB"),
     box(-274, ROYAL.z, 12.5, 17, "ROYAL THEATRE"),
     rect(CLUB, "VELVET TUESDAY"), rect(DINER, "DOTTIE'S"), rect(HOTEL, "THE ASTORIA"),
     ...SHOPS.map((s) => rect(s, s.label, "shop")),
@@ -98,6 +99,7 @@ export function cityMap() {
   ];
   const places = [
     ROYAL,
+    { id:"harbor", name:"North River Boat Club", x:493, z:23, y:0, kind:"local" },
     ...OPEN_PLACES.map((p) => ({ ...p, kind: "landmark" })),
     ...DISTRICT_PLACES.map((p) => ({ ...p, kind: "local" })),
     { id: "club", name: "Velvet Tuesday — the club", x: 0, z: 10, y: 0, kind: "landmark" },

@@ -1,5 +1,6 @@
 import { buildParkResidences } from './park-residences.js';
 import { ENTRY } from "./openworld/belmont-layout.js";
+import { createRiver } from "./harbor/water.js";
 import { buildPier } from "./pier/park.js";
 import { buildTower, towerFurniture } from "./tower/building.js";
 import { buildBelmont } from "./openworld/belmont.js";
@@ -147,6 +148,8 @@ export function createWorld(canvas, adConfig) {
     if (quality.low) for (const m of city.facadeKit?.meshes || []) m.visible = false;
     const belmont = buildBelmont(scene,quality);
     const pier = buildPier(scene,quality);
+    const renderRiver = createRiver(openWorld.river,quality);
+    let riverView = null;
     const tower = buildTower(scene,belmont,quality);
     const colliders = buildColliders([...interiorColliders(), ...towerFurniture()]);
     const streetLife = buildStreetLife(scene);
@@ -249,7 +252,7 @@ export function createWorld(canvas, adConfig) {
             const {x,y,z,range} = o.userData.interiorDetail;
             return (p.x-x)**2 + (p.y-y)**2 + (p.z-z)**2 > range**2;
         });
-        if (zone === "roof" || zone === "comet" || zone === "palace") {
+        if (zone === "roof" || zone === "comet" || zone === "palace" || zone === "boatclub" || riverView) {
             belowRoof ??= streetDetailsBelowRoof();
             hideForRender(belowRoof);
             return;
@@ -294,7 +297,10 @@ export function createWorld(canvas, adConfig) {
     const renderComposer = composer.render.bind(composer);
     composer.render = (delta) => {
         cullForRender();
-        try { renderComposer(delta); }
+        try {
+            renderRiver(renderer,scene,camera,riverView,[weather.rain,weather.ripples,...camera.children]);
+            renderComposer(delta);
+        }
         finally { for (const o of hiddenNow) o.visible = true; hiddenNow.length = 0; }
     };
 
@@ -485,7 +491,7 @@ export function createWorld(canvas, adConfig) {
             const reduced = !!ctx.reduced;
             const energy = ctx.energy || 0;
             const p = camera.position;
-            const zone = getZone(p.x, p.z, p.y - 1.7);
+            const zone = ctx.atSea ? "pier" : getZone(p.x, p.z, p.y - 1.7);
             const outside = isOutside(p.x, p.z, p.y);
 
             streetLife.update(t, reduced, p);
@@ -556,7 +562,7 @@ export function createWorld(canvas, adConfig) {
                 hemi.intensity = 1.65;
                 dusk.sunLight.intensity = 0.15 * look.sunInt;
                 renderer.toneMappingExposure = 1.0;
-            } else if (zone === "lanes" || zone === "studio" || zone === "palace") {
+            } else if (zone === "lanes" || zone === "studio" || zone === "palace" || zone === "boatclub") {
                 scene.fog.color.setHex(zone === "lanes" ? 0x431c30 : 0x232034);
                 scene.fog.density = .009;
                 hemi.color.setHex(zone === "lanes" ? 0xffefd8 : 0xffdeb9);
@@ -620,8 +626,19 @@ export function createWorld(canvas, adConfig) {
             sky.stars.material.opacity *= 1 - wx.rain;
             if (wx.flash) hemi.intensity += wx.flash * (outside ? 2.4 : zone === "subway" ? 0 : 0.5);
 
+            const harborView = p.x > 369 && p.z > -248 && p.z < 190 && !["palace","boatclub","meridian"].includes(zone);
+            riverView = harborView ? { daylight:look.daylight,t,reduced } : null;
+            const far = harborView ? 560 : 420;
+            if(camera.far!==far){
+                camera.far=far;
+                camera.updateProjectionMatrix();
+                clouds.sky.scale.setScalar(harborView?1.64:1);
+                dusk.sky.scale.setScalar(harborView?1.66:1);
+                sky.sky.scale.setScalar(harborView?490:300);
+                sky.stars.scale.setScalar(harborView?1.52:1);
+            }
             if(zone==="comet"||zone==="pier"){
-                scene.fog.density *= .42;
+                scene.fog.density = harborView ? .0018 + wx.rain*.00048 : scene.fog.density*.42;
                 hemi.intensity = Math.max(hemi.intensity,1.04);
             }
             if (zone === "roof") {
@@ -750,7 +767,7 @@ export function createWorld(canvas, adConfig) {
                 ledTick = 0;
             }
 
-            pier.update(p,dt,{t,reduced,crowdOn,daylight:daylight.daylight,theme:ctx.pierTheme??0});
+            pier.update(p,dt,{t,seconds:ctx.seconds,reduced,crowdOn,daylight:daylight.daylight,theme:ctx.pierTheme??0});
             tower.update(zone,p,{dt,t,seconds:ctx.seconds,reduced,crowdOn,daylight:daylight.daylight, ...ctx.broadcast});
             belmont.update(dt, t, p, zone === "plaza" && !outside, reduced, crowdOn, ctx.seconds ?? 22 * 3600);
             updateCity(city, dt, t, { outside, reduced, lampMul: look.lamp, rain: wx.rain, zone, position:p, camera });

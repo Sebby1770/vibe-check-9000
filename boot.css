@@ -231,15 +231,16 @@ body.pre-night .icon-btn:hover, .boot-scene:hover, .start-row button:hover {
     .boot .cta:disabled::after { animation: none; }
 }
 
-body[data-start="broadway"] .boot-poster, body[data-start="taxi"] .boot-poster, body[data-start="street"] .boot-poster {
+body[data-start="harbor"] .boot-poster, body[data-start="broadway"] .boot-poster, body[data-start="taxi"] .boot-poster, body[data-start="street"] .boot-poster {
     background-image: linear-gradient(90deg,#08141eda 0%,#06132378 40%,transparent 77%), var(--backdrop);
     background-position:center, 61% center;
 }
+body[data-start="harbor"] { --backdrop:url("site/img/northriver.webp"); }
 body[data-start="broadway"] { --backdrop:url("site/img/broadway.webp"); }
 body[data-start="taxi"] { --backdrop:url("site/img/dashboard.webp"); }
 body[data-start="street"] { --backdrop:url("site/img/cab47.webp"); }
 @media(max-width:760px) {
-    body:is([data-start="broadway"],[data-start="taxi"],[data-start="street"]) .boot-poster {
+    body:is([data-start="harbor"],[data-start="broadway"],[data-start="taxi"],[data-start="street"]) .boot-poster {
         background-image: linear-gradient(#070f1f22,#07101a80), var(--backdrop);
         background-position: center, 61% top;
         background-size: cover, auto 65%;

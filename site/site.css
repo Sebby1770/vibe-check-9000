@@ -466,3 +466,30 @@ kbd { display: inline-grid; place-items: center; min-width: 30px; padding: 4px 7
     .negatives img { object-fit:cover; min-height:42px; }
 }
 @media(max-width:440px){.proof-sheet small { display:none; }}
+
+/* The club's wall chart and three souvenir prints. */
+.regatta {
+    background-color: #09262b;
+    background-image: radial-gradient(ellipse at 23% 30%, #15585c80, transparent 60%),
+        linear-gradient(#aeeddd09 1px, transparent 1px), linear-gradient(90deg,#aeeddd09 1px,transparent 1px);
+    background-size: auto, 55px 55px, 55px 55px;
+    border-bottom: 4px double #bca5727a;
+}
+.regatta .wrap { display: grid; grid-template-columns: 56% 38%; gap: 6%; align-items: center; }
+.regatta h2 { font-size: clamp(3rem, 6.25vw, 6.8rem); }
+.regatta h2 em { display: block; color: var(--gold); text-transform: none; font: italic 700 1.12em/1.02 Newsreader, Georgia, serif; }
+.regatta .intro { margin: 1.2rem 0 .8rem; }
+.regatta .ticket { margin-top: 1.7rem; font-size: clamp(1.1rem, 1.75vw, 1.9rem); }
+.river-prints {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    padding: 8px; background: var(--cream); transform: rotate(-1.7deg);
+    outline: 1px solid #d3ad6b; outline-offset: 7px; box-shadow: 0 20px 40px #010b13a6;
+}
+.river-prints img { width: 100%; object-fit: cover; aspect-ratio: 16/9; }
+.river-prints img:first-child { grid-column: span 2; }
+@media(max-width: 920px) {
+    .regatta .wrap { grid-template-columns: 100%; gap: 2.5rem; }
+    .river-prints { margin-inline: 8px; padding: 4px; gap: 4px; }
+    .regatta h2 { font-size: clamp(2.65rem, 9vw, 5rem); }
+    .regatta h2 em { display: inline-block; }
+}
