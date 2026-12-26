@@ -4,6 +4,16 @@ All notable changes to VIBE CHECK 9000™ are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [48.0.0] - 2026-12-26
+
+### North River Nights
+
+- Added North River as the ninth starting point. The Comet Pier guide and city map now include the North River Boat Club, with a ticket counter, regatta trophies, a chart table, two seats and a boarding jetty.
+- Put players at the wheel of the Bluebird, a mahogany speedboat with working gauges, a V8 engine sound, a horn and a wake that follows each turn. Added keyboard and touch controls, three camera views and a nautical chart.
+- Built out the far shore and added moving reflections of the skyline, bridge and pier rides. The scenic tour steers automatically and adds a fourth camera that pans across the waterfront. Players can preview four times of day and use photo mode from the boat.
+- Added six gold stars and three time trials with 41 gates in total. Stars and races earn Comet Pier tickets and unlock two hull colors. Saves and backups retain stars, best times and paint choices.
+- Added tests for navigation, course times, rewards, saved progress and boarding in the browser.
+
 ## [47.0.0] - 2026-12-24
 
 ### Midtown Afterglow

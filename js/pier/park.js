@@ -5,6 +5,7 @@ import { buildArcade } from "./arcade.js";
 import { buildMidway } from "./boardwalk.js";
 import { addShipDetails } from "./freighter.js";
 import { addBridge } from "./bridge.js";
+import { buildClub } from "../harbor/club.js";
 import { harbor } from "./harbor.js";
 import { themes } from "./tickets.js";
 
@@ -13,13 +14,14 @@ export function buildPier(scene, quality) {
     root.name = "Comet Pier";
     root.visible = false;
     scene.add(root);
-    let midway, arcade, water, bridge, active;
+    let midway, club, arcade, water, bridge, active;
     const rides = {};
     function open() {
         if (midway) return;
         midway = buildMidway(root, quality);
         arcade = buildArcade(root, quality);
         water = harbor(root);
+        club = buildClub(root,quality);
         addShipDetails(root);
         bridge = addBridge(root);
         rides.wheel = buildWheel(root, quality);
@@ -45,6 +47,7 @@ export function buildPier(scene, quality) {
             midway(ctx);
             arcade?.(ctx, p);
             water(ctx);
+            club(ctx,p);
             bridge?.(ctx);
             for (const ride of Object.values(rides)) if (ride !== active) ride.update(dt, ctx);
         },

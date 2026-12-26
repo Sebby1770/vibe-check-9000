@@ -86,10 +86,11 @@ export function createViewfinder({ world, hud, controls, resume }) {
         stock(0);
         change();
     }
-    function open() {
+    function open(onReturn) {
         if (initial || controls.frozen || renderer.xr.isPresenting) return;
         initial = {
             pause: hud.phase === "pause",
+            onReturn: typeof onReturn === "function" ? onReturn : null,
             rotation: camera.quaternion.clone(),
             fov: camera.fov,
             exposure: renderer.toneMappingExposure,
@@ -104,7 +105,7 @@ export function createViewfinder({ world, hud, controls, resume }) {
     }
     function close() {
         if (!initial) return;
-        const pause = initial.pause;
+        const { pause, onReturn } = initial;
         camera.quaternion.copy(initial.rotation);
         camera.fov = initial.fov;
         camera.updateProjectionMatrix();
@@ -119,7 +120,8 @@ export function createViewfinder({ world, hud, controls, resume }) {
         panel.classList.remove("vf-clean");
         find(".vf-hide").textContent = "Hide controls";
         find(".vf-hide").setAttribute("aria-pressed", "false");
-        if (pause) hud.setPhase("pause");
+        if (onReturn) onReturn();
+        else if (pause) hud.setPhase("pause");
         else resume();
     }
     function print() {
@@ -221,6 +223,7 @@ export function createViewfinder({ world, hud, controls, resume }) {
     });
     window.addEventListener("resize", change);
     return {
+        open,
         get active() {
             return !!initial;
         },

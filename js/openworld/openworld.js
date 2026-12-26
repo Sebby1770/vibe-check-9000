@@ -500,6 +500,7 @@ export function buildOpenWorld(scene, quality = {}) {
     let trainT = 0;
     return {
         root,
+        river,
         walkers,
         groups,
         train,

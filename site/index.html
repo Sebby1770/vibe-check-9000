@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Vibe Check 9000 — A night in Midtown, 1954</title>
-    <meta name="description" content="A free first-person game in your browser. Explore 1954 Manhattan, drive a Checker cab, and catch the last train back to 2026.">
+    <meta name="description" content="A free first-person game in your browser. Explore 1954 Manhattan, drive a Checker cab, race on the North River, and catch the last train back to 2026.">
     <meta name="theme-color" content="#090f15">
     <meta property="og:title" content="Vibe Check 9000">
     <meta property="og:description" content="The last train home leaves at 12:04. A first-person night in Midtown Manhattan, free in your browser.">
@@ -88,18 +88,34 @@
                 </div>
             </div>
         </section>
-        <a class="bulletin" href="play/?start=broadway">
+        <a class="bulletin" href="play/?start=harbor">
             <div class="wrap">
                 <svg class="bulletin-star" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M5 14h9l4-6h12l4 6h9v25H5zM7 11h6M5 21h10m18 0h10"/>
-                    <circle cx="24" cy="26" r="10"/><circle cx="24" cy="26" r="6"/>
-                    <path d="M36 18h4M22 23l-1 2"/>
+                    <circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="4"/>
+                    <path stroke-linecap="round" d="M24 2v18m0 8v18M2 24h18m8 0h18M8 8l13 13m6 6 13 13M8 40l13-13m6-6 13-13"/>
                 </svg>
                 <span class="kicker">New in {{VERSION}}</span>
-                <strong>Midtown Afterglow</strong>
-                <span class="call">Walk Times Square <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></span>
+                <strong>North River Nights</strong>
+                <span class="call">Pilot the Bluebird <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></span>
             </div>
         </a>
+
+        <section class="regatta" aria-labelledby="river-title">
+            <div class="wrap section">
+                <div class="river-prints">
+                    <img src="img/northriver.webp" alt="Bluebird racing past the illuminated Riptide coaster at night." width="1720" height="960" loading="lazy">
+                    <img src="img/helm.webp" alt="Sunset on the North River from the wheel of the Bluebird." width="800" height="447" loading="lazy">
+                    <img src="img/boatclub.webp" alt="The brass clock, trophy case and compass rose inside the clubhouse." width="800" height="450" loading="lazy">
+                </div>
+                <div>
+                    <p class="kicker section-label">Pier 47 <span aria-hidden="true">◆</span> 1954 season</p>
+                    <h2 id="river-title">North River <em>Boat Club</em></h2>
+                    <p class="intro">Slip under the bridge at dusk in the Bluebird, a mahogany speedboat with a view of the whole skyline.</p>
+                    <p>Chase six gold stars, try three timed courses or let the skipper take the wheel. Spend your winnings back on Comet Pier.</p>
+                    <a class="ticket" href="play/?start=harbor"><svg aria-hidden="true"><use href="#start"/></svg>Pilot the Bluebird <span aria-hidden="true">Admit 1</span></a>
+                </div>
+            </div>
+        </section>
 
         <section class="proofs wrap section" aria-labelledby="proof-title">
             <div>
@@ -298,6 +314,18 @@
                     </dl>
                 </details>
                 <details>
+                    <summary>Boating on the North River</summary>
+                    <p>Choose North River on the title screen or visit the Boat Club on Comet Pier. Use the arrows on a touch screen. Drag to look around.</p>
+                    <dl>
+                        <div><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Accelerate, brake or reverse.</dd></div>
+                        <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Steer left or right.</dd></div>
+                        <div><dt><kbd>Q</kbd><kbd>T</kbd></dt><dd>Change the camera or preview a different time of day.</dd></div>
+                        <div><dt><kbd>X</kbd><kbd>H</kbd></dt><dd>Open photo mode or sound the horn.</dd></div>
+                        <div><dt><kbd>R</kbd></dt><dd>Restart the current cruise or race.</dd></div>
+                        <div><dt><kbd>Esc</kbd></dt><dd>Open the Boat Club menu to race, take a scenic tour, change paint or dock.</dd></div>
+                    </dl>
+                </details>
+                <details>
                     <summary>Driving &amp; taxi fares</summary>
                     <dl>
                         <div><dt><kbd>F</kbd></dt><dd>Get in or out of a parked car.</dd></div>
@@ -331,7 +359,13 @@
             </div>
             <div class="folds">
                 <details open>
-                    <summary><span>{{VERSION}}</span> Midtown Afterglow</summary>
+                    <summary><span>{{VERSION}}</span> North River Nights</summary>
+                    <p>Take the Bluebird out for a spin past Comet Pier. Watch the lights of the bridge break across the water and look back at the roller coaster from the river.</p>
+                    <p>Collect six stars, race the clock or let the skipper take you on a scenic tour. Your best times, stamps, hull colour and pier tickets carry over to the next night.</p>
+                    <a class="link" href="play/?start=harbor">Board the Bluebird <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+                </details>
+                <details>
+                    <summary><span>v47.0.0</span> Midtown Afterglow</summary>
                     <p>Watch the news ticker race above three Broadway theaters. Follow the glow across wet asphalt, past chrome-trimmed cabs, all the way to the jukebox at Dottie’s.</p>
                     <p>Start in Times Square and follow the marker to the Royal Theatre. Press E or tap Use at the golden doors. Switch seats, watch the film up close or just enjoy the score.</p>
                     <p>Press X for photo mode. Freeze a scene, choose a lens and film stock, and take home a photograph. Find the same controls in the pause menu on mobile.</p>

@@ -14,6 +14,7 @@ const stopInfo = {
     orbit: "Pinball",
     roll: "Nine balls",
     prizes: "Trade for new lights",
+    club: "Take the wheel of the Bluebird",
     exit: "Walk back to Midtown",
 };
 const clamp = (n, limit) => Math.max(-limit, Math.min(limit, n));

@@ -18,7 +18,21 @@ The parks have four usable benches. The club plays original jazz-house, while a 
 
 No install. Click **ENTER THE NIGHT**.
 
-## New in v47 · Midtown Afterglow
+## New in v48 · North River Nights
+
+![The Bluebird on the North River](site/img/northriver.webp)
+
+Choose **North River** on the title screen to take the wheel of the Bluebird. On foot, head to Pier 47 or press **K** and choose **Boat Club**. Look for the regatta trophies and the chart table inside. Press **E** or tap **Use** at the counter or out on the jetty to board.
+
+- **Free cruise** starts just off the pier. Follow the arrow to the nearest gold star. Collect all six to unlock Midnight paint. Each star earns Comet Pier tickets.
+- **Scenic tour** lets the boat steer while you look around. Its Cinema view pans across the waterfront. Try the view from the helm as the bridge comes into sight. Choose **Take wheel** to explore from there.
+- **Time trials** start when you touch the throttle. Pass through the numbered gates in order. Go for gold in Channel Dash (21 seconds), Pier Slalom (38 seconds) and Bridge Cup (58 seconds). Finish any race to unlock Sunburst paint and earn tickets.
+
+Use **W / S** to accelerate, brake and reverse, **A / D** to steer and **H** to sound the horn. On a phone, hold the arrow buttons. Press **R** to restart or **Esc** to open **Boat Club**. You can change the hull color there or choose **Dock & walk** to go ashore. Your stars, best times, paint and tickets carry over between nights.
+
+Press **Q** to switch between Chase, Helm and High, then drag to look around. Use **T** to preview sunset, night, dawn or noon without advancing the story clock. Press **X** to photograph the skyline reflected in the water.
+
+## v47 · Midtown Afterglow
 
 ![A bus passes the marquees in Times Square](site/img/broadway.webp)
 
@@ -77,7 +91,7 @@ The four illustrated playbills and travel cards share one original SpriteCook im
 
 ## New in v42 · Midnight Dispatch
 
-Choose your night at the title screen. Follow **The 12:04**, answer **Midnight Dispatch**, start a **Checker cab** shift or step straight onto 47th Street in **Free roam**. Times Square, Comet Pier, Starlight Pass and the Photo Salon bring the total to eight starts, all sharing your saved progress. Open the pause menu to return to the main story.
+Choose your night at the title screen. Follow **The 12:04**, answer **Midnight Dispatch**, start a **Checker cab** shift or step straight onto 47th Street in **Free roam**. Times Square, North River, Comet Pier, Starlight Pass and the Photo Salon bring the total to nine starts, all sharing your saved progress. Open the pause menu to return to the main story.
 
 **The first call** begins at the Rivoli. Press **P** to take a case, walk up to the ringing phone and press **E**. Match each letter to its number on the dial. Dial **0** for a free hint. Each case has three calls and two endings. Travel quickly and dial cleanly for a better payout. Put a call on hold to explore, then pick it up from Dispatch. A reload also puts the call on hold.
 
@@ -279,6 +293,7 @@ npm run test:interiors
 npm run test:exhibition
 npm run test:tower
 npm run test:pier
+npm run test:harbor
 npm run test:afterglow
 npm run test:vehicles
 npm run test:midtown
