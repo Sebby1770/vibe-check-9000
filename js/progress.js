@@ -146,6 +146,7 @@ export function touchVisit(progress, today) {
             exhibition: progress.night?.commerce?.exhibition,
             pier: progress.night?.commerce?.pier,
             harbor: progress.night?.commerce?.harbor,
+            marigold: progress.night?.commerce?.marigold,
             starlight: progress.night?.commerce?.starlight,
             neighborhood: progress.night?.commerce?.neighborhood,
             games: { dispatch: progress.night?.commerce?.games?.dispatch },

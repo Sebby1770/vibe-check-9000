@@ -7,6 +7,7 @@ export const STARTS = [
     { id: "dispatch", icon: "phone", name: "Midnight Dispatch", line: "Trace a mystery across the payphones." },
     { id: "taxi", icon: "car", name: "Checker cab", line: "Take the wheel and pick up your first fare." },
     { id: "broadway", icon: "star", name: "Times Square", line: "Catch a film at the Royal or try photo mode." },
+    { id: "marigold", icon: "gem", name: "S.S. Marigold", line: "Step aboard a midnight gala and solve three jewel mysteries." },
     { id: "harbor", icon: "helm", name: "North River", line: "Pilot the Bluebird, race the clock or take the scenic tour." },
     { id: "comet", icon: "star", name: "Comet Pier", line: "Ride the Riptide and win prizes at Palace Arcade." },
     { id: "tower", icon: "star", name: "Starlight Pass", line: "Bowl, cut a record and light up the skyline." },
@@ -35,7 +36,7 @@ export function mountTitle(story, activeCall) {
         document.body.dataset.start = item.id;
         $("startName").textContent = item.name;
         $("startBlurb").textContent = item.line;
-        $("startNumber").textContent = "0" + (index + 1) + " / 0" + STARTS.length;
+        $("startNumber").textContent = String(index + 1).padStart(2,"0") + " / " + String(STARTS.length).padStart(2,"0");
         $("startIcon").setAttribute("href", "#i-" + item.icon);
     }
     select(0);

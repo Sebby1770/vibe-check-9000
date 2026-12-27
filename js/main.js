@@ -11,6 +11,7 @@ import { createExpansionUI } from "./expansion-ui.js";
 import { finishCounter, followSignal, takeSnack, finishDuet, addPhoto, removePhoto, SIGNAL_SET, STREET_PLACES } from "./expansion.js";
 import { STREET_PROPS } from "./street-life.js";
 import { ROYAL, royalDoors } from "./royal/entry.js";
+import { createShip } from "./marigold/ship.js";
 import { createCaptain } from "./harbor/captain.js";
 import { clubSeats } from "./harbor/club-layout.js";
 import { createRoyal } from "./royal/show.js";
@@ -271,7 +272,10 @@ async function boot() {
             } else {
                 trackingStory = false;
                 destination = null;
-                if (title.selected === "harbor") {
+                if (title.selected === "marigold") {
+                    controls.place(450,31.25,450,38);
+                    world.camera.lookAt(450,2.4,38);
+                } else if (title.selected === "harbor") {
                     controls.place(516.4,28.5,510,28.5);
                     captain.board(true);
                 } else if (title.selected === "broadway") {
@@ -297,10 +301,11 @@ async function boot() {
                 }
             }
             document.getElementById("mobile-controls").classList.toggle("hidden", !isTouch());
-            if (!isTouch() && hud.phase === "explore") controls.lock();
+            if (title.selected !== "marigold" && !isTouch() && hud.phase === "explore") controls.lock();
             await audio.unlock();
             audio.setMuted(hud.run.muted);
             audio.start();
+            if (title.selected === "marigold") ship.open();
         },
         onOverlay: (open) => {
             if (open) controls?.unlock();
@@ -1829,6 +1834,12 @@ async function boot() {
         }
         if (dispatch.answer()) return;
         const target=interactionTarget();
+        if (target?.type === "marigold") {
+            if(mapState().routeLock){hud.toast(mapState().routeLock);return;}
+            if (destination?.id === "marigold" || destination?.id === "map-marigold") destination = null;
+            ship.open();
+            return;
+        }
         if (target?.type === "harbor") {
             if(mapState().routeLock){hud.toast(mapState().routeLock);return;}
             captain.board();
@@ -1906,6 +1917,7 @@ async function boot() {
             look(x,y,z){world.camera.lookAt(x,y,z);},
             get world(){return world;},
             boat(){return captain.snapshot();},
+            ship(){return ship.snapshot();},
             traffic(){return world.city.traffic.map((c)=>({x:c.position.x,z:c.position.z,dir:c.userData.moving}));},
             steps(){return stepsHeard;},
             weather(){const s=world.weather.state;return {rain:s.rain,wet:s.wet,storm:s.storm,label:s.label,flash:s.flash,umbrellas:s.umbrellasOpen,thunder:thunderHeard,rainVisible:world.weather.rain.visible,drops:world.weather.rain.geometry.drawRange.count/2,rings:world.weather.ripples.count};},
@@ -1958,6 +1970,15 @@ async function boot() {
 
     const royal = createRoyal({ world, hud, audio, resume: resumeStreet });
     const viewfinder = createViewfinder({ world, hud, controls, resume: resumeStreet });
+    const ship = createShip({
+        world, hud, audio, controls, resume: resumeStreet, touch: isTouch(),
+        read: () => commerce.marigold,
+        save(state, reward) {
+            commerce.marigold = state;
+            if (reward) commerce.life = credit(commerce.life, reward, "Marigold · Case closed");
+            persistCommerce();
+        },
+    });
     const captain=createCaptain({
         world,hud,controls,audio,viewfinder,resume:resumeStreet,touch:isTouch(),
         read:()=>commerce.harbor,
@@ -1973,10 +1994,12 @@ async function boot() {
         // The poster is opaque. Once the warm-up passes have run, leave the GPU
         // idle while the player is choosing a start. The live view still animates.
         if (!hud.run.entered && !title.live && hud.phase === "boot" && !world.renderer.xr.isPresenting && world.warmed) return;
-        if (viewfinder.active || royal.active) {
+        if (viewfinder.active || royal.active || ship.active) {
+            const shipDt = Math.min(0.05, (now - last) / 1000);
             frozenMs += now - last;
             last = now;
-            if (royal.active) royal.render();
+            if (ship.active) ship.render(shipDt);
+            else if (royal.active) royal.render();
             else viewfinder.render();
             return;
         }

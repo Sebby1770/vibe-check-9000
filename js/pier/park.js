@@ -5,6 +5,7 @@ import { buildArcade } from "./arcade.js";
 import { buildMidway } from "./boardwalk.js";
 import { addShipDetails } from "./freighter.js";
 import { addBridge } from "./bridge.js";
+import { buildGangway } from "../marigold/gangway.js";
 import { buildClub } from "../harbor/club.js";
 import { harbor } from "./harbor.js";
 import { themes } from "./tickets.js";
@@ -23,6 +24,7 @@ export function buildPier(scene, quality) {
         water = harbor(root);
         club = buildClub(root,quality);
         addShipDetails(root);
+        buildGangway(root);
         bridge = addBridge(root);
         rides.wheel = buildWheel(root, quality);
         rides.coaster = buildCoaster(root, quality);

@@ -493,3 +493,29 @@ kbd { display: inline-grid; place-items: center; min-width: 30px; padding: 4px 7
     .regatta h2 { font-size: clamp(2.65rem, 9vw, 5rem); }
     .regatta h2 em { display: inline-block; }
 }
+
+/* The invitation to the Marigold's midnight gala. */
+.gala {
+    background: radial-gradient(ellipse at 72% 40%, #902f24a3, transparent 70%), linear-gradient(130deg, #200e17, #3c1019);
+    border-block: 4px double #c69459a1;
+}
+.gala .wrap { display: grid; grid-template-columns: 37% 58%; gap: 5%; align-items: center; }
+.gala h2 { font-size: clamp(3rem, 5.45vw, 5.85rem); }
+.gala h2 em { font: italic 640 1.23em/.94 Newsreader, Georgia, serif; color: var(--gold); text-transform: none; }
+.gala .intro { margin: 1.7rem 0 .8rem; }
+.gala .ticket { margin-top: 1.6rem; font-size: clamp(1.1rem, 1.75vw, 1.9rem); }
+.gala-decks { border: 1px solid #d7a861; outline: 3px double #ba8957; outline-offset: 6px; box-shadow: 0 14px 40px #0b060887; }
+.gala-decks>div { display: flex; background: #1b1016; }
+.gala-decks button { display: grid; grid-template-columns: 35% auto; gap: 5%; align-items: center; width: calc(100% / 3); padding: 1.3%; font: 600 clamp(1rem,1.55vw,1.5rem) var(--label); text-transform: uppercase; }
+.gala-decks button[aria-pressed=true] { color: #310e19; background: var(--gold); }
+.gala-decks button:hover { color: #310e19; background: var(--cream); }
+.gala-decks button img { aspect-ratio: 1.4; object-fit: cover; }
+@media(max-width: 920px) {
+    .gala .wrap { grid-template-columns: 100%; gap: 2rem; }
+    .gala h2 { font-size: clamp(2.4rem, 9vw, 5rem); }
+    .gala h2 br { display: none; }
+    .gala h2 em::before { content:" "; }
+    .gala-decks { grid-row: 1; margin-inline: 5px; }
+    .gala-decks button { display: block; min-height: 46px; font-size: clamp(.88rem, 3.3vw, 1.3rem); }
+    .gala-decks button img { display: none; }
+}

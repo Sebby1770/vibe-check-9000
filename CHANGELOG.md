@@ -4,6 +4,16 @@ All notable changes to VIBE CHECK 9000™ are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [49.0.0] - 2026-12-27
+
+### The Marigold Caper
+
+- Added the S.S. Marigold as the tenth starting point, with a gangway at Pier 47, a city map marker and an entry in the pier guide.
+- Opened three walkable interiors with keyboard and touch controls. Explore the Grand Salon under its crystal chandelier, visit Suite 47 and study the charts on the Bridge.
+- Added three jewel mysteries with nine clues each, a detective’s notebook and a $100 in-game reward per case. Evidence and completed cases persist across nights.
+- Added an original score that changes by deck, playable piano keys and radio static that fades as you tune in.
+- Added onboard photography, new game artwork for the website and browser tests for the Marigold.
+
 ## [48.0.0] - 2026-12-26
 
 ### North River Nights
