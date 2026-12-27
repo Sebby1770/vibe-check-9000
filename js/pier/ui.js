@@ -14,6 +14,7 @@ const stopInfo = {
     orbit: "Pinball",
     roll: "Nine balls",
     prizes: "Trade for new lights",
+    marigold: "Investigate the midnight gala",
     club: "Take the wheel of the Bluebird",
     exit: "Walk back to Midtown",
 };

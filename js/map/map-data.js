@@ -99,6 +99,7 @@ export function cityMap() {
   ];
   const places = [
     ROYAL,
+    { id:"marigold", name:"S.S. Marigold", x:450, z:31.25, y:0, kind:"local" },
     { id:"harbor", name:"North River Boat Club", x:493, z:23, y:0, kind:"local" },
     ...OPEN_PLACES.map((p) => ({ ...p, kind: "landmark" })),
     ...DISTRICT_PLACES.map((p) => ({ ...p, kind: "local" })),

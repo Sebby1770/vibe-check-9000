@@ -88,17 +88,36 @@
                 </div>
             </div>
         </section>
-        <a class="bulletin" href="play/?start=harbor">
+        <a class="bulletin" href="play/?start=marigold">
             <div class="wrap">
                 <svg class="bulletin-star" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="4"/>
-                    <path stroke-linecap="round" d="M24 2v18m0 8v18M2 24h18m8 0h18M8 8l13 13m6 6 13 13M8 40l13-13m6-6 13-13"/>
+                    <path stroke-linejoin="round" d="M3 18 13 6h22l10 12-21 25ZM3 18h42M24 43l-8-25 8-12 8 12-8 25M13 6l3 12m19-12-3 12"/>
                 </svg>
                 <span class="kicker">New in {{VERSION}}</span>
-                <strong>North River Nights</strong>
-                <span class="call">Pilot the Bluebird <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></span>
+                <strong>The Marigold Caper</strong>
+                <span class="call">Board the ship <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></span>
             </div>
         </a>
+
+        <section class="gala" aria-labelledby="gala-title">
+            <div class="wrap section">
+                <div>
+                    <p class="kicker section-label">S.S. Marigold <span aria-hidden="true">◆</span> 11:42 PM</p>
+                    <h2 id="gala-title">The Marigold<br><em>Caper</em></h2>
+                    <p class="intro">A blackout at the gala. A diamond gone from its case. Three guests with a story to tell.</p>
+                    <p>Follow the music to a hidden compartment. Trace a suitcase across three ports. Tune the ship’s wireless and name the person who moved the jewel.</p>
+                    <a class="ticket" href="play/?start=marigold"><svg aria-hidden="true"><use href="#start"/></svg>Board the ship <span aria-hidden="true">Admit 1</span></a>
+                </div>
+                <div class="gala-decks">
+                    <img id="aboard" loading="lazy" src="img/marigold.webp" width="1440" height="810" alt="A gold chandelier and velvet stage above the polished parquet in the Grand Salon.">
+                    <div role="group" aria-label="View the decks">
+                        <button aria-pressed="true" aria-controls="aboard"><img loading="lazy" src="img/marigold.webp" alt="" width="1440" height="810">Grand Salon</button>
+                        <button aria-pressed="false" aria-controls="aboard" data-alt="A travel trunk and a glowing Art Deco vanity in the first-class suite."><img loading="lazy" src="img/cabin47.webp" alt="" width="1440" height="810">Suite 47</button>
+                        <button aria-pressed="false" aria-controls="aboard" data-alt="The captain’s wheel and navigation instruments overlooking the moonlit skyline."><img loading="lazy" src="img/wheelhouse.webp" alt="" width="1440" height="810">Bridge</button>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <section class="regatta" aria-labelledby="river-title">
             <div class="wrap section">
@@ -314,6 +333,17 @@
                     </dl>
                 </details>
                 <details>
+                    <summary>S.S. Marigold investigations</summary>
+                    <p>Choose S.S. Marigold at the title screen or visit the gangway on Pier 47. Walk with WASD or the touch stick. Drag to look around.</p>
+                    <dl>
+                        <div><dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dt><dd>Go to the Grand Salon, Suite 47 or the Bridge.</dd></div>
+                        <div><dt><kbd>E</kbd></dt><dd>Inspect the highlighted star. You can also click or tap any star.</dd></div>
+                        <div><dt><kbd>N</kbd></dt><dd>Open your notebook and review evidence.</dd></div>
+                        <div><dt><kbd>X</kbd></dt><dd>Enter photo mode. Press Q to change lenses and Space to save a picture.</dd></div>
+                        <div><dt><kbd>Esc</kbd></dt><dd>Close a clue or return to the pier.</dd></div>
+                    </dl>
+                </details>
+                <details>
                     <summary>Boating on the North River</summary>
                     <p>Choose North River on the title screen or visit the Boat Club on Comet Pier. Use the arrows on a touch screen. Drag to look around.</p>
                     <dl>
@@ -359,7 +389,13 @@
             </div>
             <div class="folds">
                 <details open>
-                    <summary><span>{{VERSION}}</span> North River Nights</summary>
+                    <summary><span>{{VERSION}}</span> The Marigold Caper</summary>
+                    <p>Step aboard the S.S. Marigold at Pier 47 for three jewel mysteries. Inspect the display case beneath the chandelier, search a first-class cabin and open the captain’s safe.</p>
+                    <p>Compare witness statements in your notebook. Each case you solve adds $100 to your in-game wallet. Your evidence carries over between nights.</p>
+                    <a class="link" href="play/?start=marigold">Enter the Grand Salon <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+                </details>
+                <details>
+                    <summary><span>v48.0.0</span> North River Nights</summary>
                     <p>Take the Bluebird out for a spin past Comet Pier. Watch the lights of the bridge break across the water and look back at the roller coaster from the river.</p>
                     <p>Collect six stars, race the clock or let the skipper take you on a scenic tour. Your best times, stamps, hull colour and pier tickets carry over to the next night.</p>
                     <a class="link" href="play/?start=harbor">Board the Bluebird <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>

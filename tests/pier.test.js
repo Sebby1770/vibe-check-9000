@@ -104,6 +104,7 @@ const expectedZones = {
     roll: "palace",
     prizes: "palace",
     club: "boatclub",
+    marigold: "pier",
     exit: "pier",
 };
 assert.deepEqual(stops.map((s) => s.id).sort(), Object.keys(expectedZones).sort());
@@ -143,7 +144,7 @@ assert.equal(blockedSegment(eye(440, -51), eye(436, -51), boxes), true);
 // the player walks right up against its collider, including with level aim.
 for (const target of targets) {
     const { x, z, action } = target;
-    const start = action === "club" ? eye(x - 3.5, z) : action === "coaster" ? eye(x - 4, z) : eye(x, z + 3.6);
+    const start = action === "marigold" ? eye(x, z - 3.6) : action === "club" ? eye(x - 3.5, z) : action === "coaster" ? eye(x - 4, z) : eye(x, z + 3.6);
     const end = eye(x, z);
     const edge = resolveMovement({ ...end }, start, colliders);
     assert.notDeepEqual(edge, end, "solid " + action);

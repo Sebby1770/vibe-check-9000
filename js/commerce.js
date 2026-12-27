@@ -1,3 +1,4 @@
+import { normalizeCase } from "./marigold/cases.js";
 import { normalizeHarbor } from "./harbor/navigation.js";
 import { normalizePier } from "./pier/tickets.js";
 import { normalizePass } from "./tower/pass.js";
@@ -335,6 +336,7 @@ export function normalizeCommerce(data = {}) {
     exhibition: normalizeExhibition(data.exhibition),
     pier: normalizePier(data.pier),
     harbor: normalizeHarbor(data.harbor),
+    marigold: normalizeCase(data.marigold),
     starlight: normalizePass(data.starlight),
     life: normalizeLife(data.life),
     neighborhood: normalizeNeighborhood(data.neighborhood),

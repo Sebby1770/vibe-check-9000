@@ -182,3 +182,12 @@ for (const frame of negatives) frame.onclick = () => {
     photograph.nextElementSibling.firstElementChild.textContent = frame.getAttribute("aria-label");
     for (const other of negatives) other.setAttribute("aria-pressed", String(other === frame));
 };
+
+const aboard = document.getElementById("aboard");
+const salonAlt = aboard.alt;
+const decks = document.querySelectorAll(".gala-decks button");
+for (const deck of decks) deck.onclick = () => {
+    aboard.src = deck.querySelector("img").src;
+    aboard.alt = deck.dataset.alt || salonAlt;
+    for (const other of decks) other.setAttribute("aria-pressed", String(other === deck));
+};

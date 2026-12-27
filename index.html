@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="viewfinder.css">
     <link rel="stylesheet" href="royal.css">
     <link rel="stylesheet" href="harbor.css">
+    <link rel="stylesheet" href="marigold.css">
     <script>
         // v10 registered a service worker that cached the old site; v12 dropped it but never unregistered it.
         // Retire it and its caches so returning visitors always get the live game.
@@ -66,6 +67,7 @@
         <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="16" rx="3"/><path d="M5 11h14M12 6v5M5 6h14M8 14.5h.5M15.5 14.5h.5M8 18l-3 4m11-4 3 4"/></symbol>
         <symbol id="i-phone" viewBox="0 0 24 24"><path d="M2 8c0-7 20-7 20 0v2h-5V8H7v2H2zM8 11l-4 6v4h16v-4l-4-6"/><circle cx="12" cy="16" r="2.5"/></symbol>
         <symbol id="i-car" viewBox="0 0 24 24"><path d="M3 10l2-6h14l2 6 1 2v6H2v-6zM3 10h18M5 14h2m10 0h2M5 18v3m14-3v3"/></symbol>
+        <symbol id="i-gem" viewBox="0 0 24 24"><path d="M2 9l5-6h10l5 6-10 12ZM2 9h20M12 21 8 9l4-6 4 6-4 12"/></symbol>
         <symbol id="i-helm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v9m0 4v9M1 12h9m4 0h9M4 4l6.5 6.5m3 3L20 20M4 20l6.5-6.5m3-3L20 4"/></symbol>
         <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1l2.8 7L22 12l-7.2 3L12 23l-3-8-7-3 7-4Z"/><circle cx="12" cy="12" r="2"/></symbol>
         <symbol id="i-camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/><path d="M18 10h1"/></symbol>
@@ -161,7 +163,7 @@
                     </svg>
                 </h1>
                 <div class="start-picker" role="group" aria-label="Choose where to start">
-                    <div class="start-caption">Choose your night <i></i><span id="startNumber">01 / 08</span></div>
+                    <div class="start-caption">Choose your night <i></i><span id="startNumber">01 / 10</span></div>
                     <div class="start-row">
                         <button id="prevStart" aria-label="Previous start"><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>
                         <div aria-live="polite" aria-atomic="true">
@@ -185,7 +187,7 @@
             <footer class="boot-foot">
                 <p class="boot-chip" id="bootDare"></p>
                 <p class="boot-sponsor" id="bootSponsor"></p>
-                <p class="boot-build" id="bootBuild" data-build="dev">v48.0.0 · local</p>
+                <p class="boot-build" id="bootBuild" data-build="dev">v49.0.0 · local</p>
             </footer>
         </section>
 

@@ -9,6 +9,7 @@ export const stops = [
     { id: "orbit", name: "Orbit", x: 412, z: -44.7, lookX: 412, lookY: 1.25, lookZ: -48 },
     { id: "roll", name: "Roll-a-Ball", x: 430, z: -45.4, lookX: 430, lookY: 1.12, lookZ: -48.5 },
     { id: "prizes", name: "Prize counter", x: 421, z: -50, lookX: 421, lookY: 1.45, lookZ: -53 },
+    { id: "marigold", name: "S.S. Marigold", x: 450, z: 31.25, lookX: 450, lookY: 2.05, lookZ: 36 },
     { id: "club", name: "Boat Club", x: 503, z: 23, lookX: 506.3, lookY: 1.49, lookZ: 23 },
     { id: "exit", name: "Pier 47", x: 389, z: 22.8, lookX: 365, lookY: 1.7, lookZ: 22.8 },
 ];
@@ -16,6 +17,7 @@ function target(action, x, z, aimY, reach, prompt) {
     return { id: "comet-" + action, type: "comet", action, x, z, y: 0, aimY, reach, prompt: "[E] " + prompt };
 }
 export const targets = [
+    { id:"marigold", type:"marigold", action:"marigold", x:450, z:36, aimY:1.74, y:0, reach:5.2, prompt:"[E] BOARD THE S.S. MARIGOLD" },
     ...clubTargets.map(t=>({...t,action:"club"})),
     target("wheel", 456, -68.2, 1.6, 4.7, "RIDE SKY QUEEN"),
     target("coaster", 492.85, -34, 1.57, 5.3, "RIDE RIPTIDE"),
@@ -48,6 +50,7 @@ function box(minX, maxX, minZ, maxZ, maxY = 3) {
 }
 export function pierBoxes() {
     return [
+        box(447,453,35.4,38,1.9),
         box(397, 398.53, -91, 8),
         box(492.6, 494, -91, 8, 1.92),
         box(398, 493, -91, -89.47),
@@ -63,6 +66,7 @@ export function pierBoxes() {
 export function pierLights() {
     return [
         ...arcadeLights,
+        [450, 2.4, 35.85, 0xffbd63, 16, 7],
         [502,3.5,23,0xffcc80,22,9], [493,3.4,23,0xffa436,15,7], [518,3,28.5,0xffaa47,12,7],
         [456, 4.1, -67.5, 0xffcd8a, 30, 11],
         [450.6, 2.95, -68.3, 0x7dfff0, 10, 6],

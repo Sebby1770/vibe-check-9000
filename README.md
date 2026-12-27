@@ -18,7 +18,19 @@ The parks have four usable benches. The club plays original jazz-house, while a 
 
 No install. Click **ENTER THE NIGHT**.
 
-## New in v48 · North River Nights
+## New in v49 · The Marigold Caper
+
+![The chandelier and velvet bandstand in the Grand Salon aboard the S.S. Marigold](site/img/marigold.webp)
+
+The lights go out at the midnight gala. When they come back, the Sunburst diamond is gone.
+
+Choose **S.S. Marigold** on the title screen. From Midtown, press **K**, choose **S.S. Marigold** and press **E** or tap **Use** at the Pier 47 gangway.
+
+- **Walk** with **WASD** or the touch stick. Drag or use the arrow keys to look around. Choose a deck or press **1** for the Grand Salon, **2** for Suite 47 or **3** for the Bridge.
+- **Inspect a clue** by selecting a star or aiming at it and pressing **E**. Open the **Notebook** with **N** to review the evidence or follow the next lead. Earn **$100** in the game for each of the three cases you solve. Your clues and solved cases carry over between nights.
+- Open **photo mode** with **X** or tap the camera. Press **Q** or tap the focal length to switch between four lenses. Press **Space** or choose **Save photo** for a JPEG. **Esc** backs out of a close-up or returns you to Pier 47 from the deck.
+
+## v48 · North River Nights
 
 ![The Bluebird on the North River](site/img/northriver.webp)
 
@@ -91,7 +103,7 @@ The four illustrated playbills and travel cards share one original SpriteCook im
 
 ## New in v42 · Midnight Dispatch
 
-Choose your night at the title screen. Follow **The 12:04**, answer **Midnight Dispatch**, start a **Checker cab** shift or step straight onto 47th Street in **Free roam**. Times Square, North River, Comet Pier, Starlight Pass and the Photo Salon bring the total to nine starts, all sharing your saved progress. Open the pause menu to return to the main story.
+Choose your night at the title screen. Follow **The 12:04**, answer **Midnight Dispatch**, start a **Checker cab** shift or step straight onto 47th Street in **Free roam**. Times Square, North River, S.S. Marigold, Comet Pier, Starlight Pass and the Photo Salon bring the total to ten starts, all sharing your saved progress. Open the pause menu to return to the main story.
 
 **The first call** begins at the Rivoli. Press **P** to take a case, walk up to the ringing phone and press **E**. Match each letter to its number on the dial. Dial **0** for a free hint. Each case has three calls and two endings. Travel quickly and dial cleanly for a better payout. Put a call on hold to explore, then pick it up from Dispatch. A reload also puts the call on hold.
 
@@ -294,6 +306,7 @@ npm run test:exhibition
 npm run test:tower
 npm run test:pier
 npm run test:harbor
+npm run test:marigold
 npm run test:afterglow
 npm run test:vehicles
 npm run test:midtown
