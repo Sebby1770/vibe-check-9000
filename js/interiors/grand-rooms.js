@@ -187,6 +187,37 @@ function salon(t) {
     shadow(x,4.494,z,4.6,2.67);chandelier(t,x,7.07,z,1.01);pool(0xffb260,x,4.497,z,4.5,4.5);
   }
   for(const z of [-10,-4,2]) t.pendant(26,6.98,z,.672,burgundy,1.06);
+  // Velvet-lined coffers over the second-floor reading rooms. The upper
+  // hall and the staircase are kept clear through the east column line.
+  for(const x of [21.2,31.1]){
+    const z=x<25?7.5:8.1;
+    for(const [r,y,ma] of [[2.29,7.558,jade],[2.2,7.534,brass],[2.14,7.511,0x142b32],
+                           [1.52,7.487,brass],[1.465,7.463,burgundy],[1.39,7.442,jade]]){
+      t.cyl(ma,x,y,z,r,.038,r,40);
+    }
+    for(let k=0;k<32;k++){
+      const a=k*Math.PI/16;
+      box(k%2?brass:opal,x+1.82*Math.sin(a),7.47,z+1.82*Math.cos(a),.037,.027,k%2?.43:.61,a);
+    }
+  }
+  for(const z of [3.35,5.59,10.68]){
+    box(jade,25.74,7.556,z,17.69,.245,.204);
+    box(brass,25.74,7.423,z,17.72,.04,.16);
+    box(opal,25.74,7.393,z,17.71,.03,.041);
+  }
+  for(const x of [17.18,24.07,28.16,34.28]){
+    box(jade,x,7.555,7.21,.145,.268,10.11);
+    box(brass,x,7.433,7.21,.209,.054,10.18);
+  }
+  for(const z of [-7,-1,2.55]){
+    box(jade,29.4,7.36,z,4.6,.449,.284);
+    for(const side of [-1,1]){
+      box(brass,29.4,7.159,z+side*.143,4.61,.051,.049);
+      box(brass,29.4+side*1.883,6.981,z,.967,.11,.267,0,0,side*.449);
+    }
+    t.cyl(brass,29.4,7.152,z,.21,.197,.269);
+    t.oval(opal,29.4,7.011,z,.211,.135,.211);
+  }
   t.stack(21.55,5.06,10.32);
 }
 

@@ -159,10 +159,16 @@ export function lifeColliders() {
   for(const r of HOME_BOUNDS){const h=HOMES.find(h=>h.id===r.id),z=h.doorZ;floor=h.floorY??4.4;
     wall(r.minX-.08,r.minX+.08,r.minZ,r.maxZ);wall(r.minX,r.maxX,r.minZ-.08,r.minZ+.08);wall(r.minX,r.maxX,r.maxZ-.08,r.maxZ+.08);
     wall(r.maxX-.08,r.maxX+.08,r.minZ,z-.85);wall(r.maxX-.08,r.maxX+.08,z+.85,r.maxZ);wall(r.maxX-.08,r.maxX+.08,z-.85,z+.85,r.id);
-    // Bed and desk footprints leave a broad central path.
+    // Bed, nightstand and desk footprints leave a broad central path.
     wall(r.minX+.5,r.minX+2.7,r.minZ+.65,r.minZ+3.25);
     boxes.at(-1).sightMaxY=floor+1;
+    wall(r.minX+2.7,r.minX+3.37,r.minZ+.84,r.minZ+1.51);
+    boxes.at(-1).sightMaxY=floor+1.12;
+    wall(r.maxX-2.16,r.maxX-.34,r.minZ+.32,r.minZ+1.1);
+    boxes.at(-1).sightMaxY=floor+.95;
     if(floor===0){
+      // Mercer and Parkview have full-height shelves above the hearth.
+      wall(r.maxX-3.94,r.maxX-.32,r.maxZ-.665,r.maxZ-.08);
       const cx=(r.minX+r.maxX)/2,cz=(r.minZ+r.maxZ)/2;
       for(const [x,z,w,d,top] of [[cx,r.maxZ-1.1,3,1,1.25],[cx,r.maxZ-2.8,1.6,.8,.65],[r.minX+.5,cz,1.1,2.6,1.2]]){
         wall(x-w/2,x+w/2,z-d/2,z+d/2);boxes.at(-1).sightMaxY=top;

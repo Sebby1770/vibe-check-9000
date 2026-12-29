@@ -94,7 +94,7 @@ export const NPCS = [
         outfit: "raver",
         skin: 0x8d5524,
         hair: 0x0d0d0d,
-        hairStyle: "short",
+        hairStyle: "crew",
         anim: "dance",
         greeting: "You made it past the door. That's already a personality.",
         nodes: {
@@ -193,7 +193,7 @@ export const NPCS = [
         outfit: "host",
         skin: 0xe0ac69,
         hair: 0x2a1020,
-        hairStyle: "updo",
+        hairStyle: "bob",
         anim: "idle",
         greeting: "Welcome to the building that refuses daylight.",
         nodes: {
@@ -305,7 +305,7 @@ export const NPCS = [
         outfit: "socialite",
         skin: 0xf1c27d,
         hair: 0x4a1020,
-        hairStyle: "updo",
+        hairStyle: "waves",
         anim: "idle",
         greeting: "If you're going to stare, at least bring a lighter.",
         nodes: {
@@ -586,7 +586,7 @@ export const NPCS = [
         outfit: "lady",
         skin: 0xf1c27d,
         hair: 0x2a2018,
-        hairStyle: "updo",
+        hairStyle: "victory",
         anim: "idle",
         greeting: "If you're a cab, blink twice.",
         nodes: {
@@ -830,7 +830,7 @@ export const NPCS = [
         outfit: "pharmacist",
         skin: 0xf1c27d,
         hair: 0x2a2018,
-        hairStyle: "updo",
+        hairStyle: "bob",
         anim: "idle",
         greeting: "Tonic, advice, and other controlled substances.",
         nodes: {
@@ -864,7 +864,7 @@ export const NPCS = [
         outfit: "florist",
         skin: 0xe0ac69,
         hair: 0x6b2a18,
-        hairStyle: "updo",
+        hairStyle: "waves",
         anim: "idle",
         greeting: "The roses are in on it.",
         nodes: {
@@ -932,7 +932,7 @@ export const NPCS = [
         outfit: "clerk",
         skin: 0x8d5524,
         hair: 0x2a2010,
-        hairStyle: "updo",
+        hairStyle: "victory",
         anim: "idle",
         greeting: "Gin, rye, and plausible deniability.",
         nodes: {
@@ -1034,7 +1034,7 @@ export const NPCS = [
         outfit: "waitress",
         skin: 0xe0ac69,
         hair: 0x3b2219,
-        hairStyle: "updo",
+        hairStyle: "bob",
         anim: "idle",
         greeting: "Turn-down service for people who never sleep.",
         nodes: {

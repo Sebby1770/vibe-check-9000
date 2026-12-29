@@ -31,7 +31,7 @@ export function buildEastInterior(parent,b) {
   sign(['OPEN LATE','COME ON IN'],b.x,2.85,z0-.13,2.1,.4);
   const counter=EAST_COUNTERS.find(c=>c.id===b.id);
   box(wood,b.x,.58,counter.z,3.3,1.16,.8);box(accent,b.x,1.2,counter.z,3.5,.12,1);
-  sign([b.id==='books'?'EDITH · BOOKSELLER':b.id==='bakery'?'ROSA · BAKER & COURIER DESK':'LENNY · PRIZES & PARCELS','[E] BROWSE THE COUNTER'],b.x,.8,counter.z-.42,2.9,.6);
+  sign([b.id==='books'?'EDITH · BOOKSELLER':b.id==='bakery'?'ROSA · BAKER & COURIER DESK':'LENNY · PRIZES & PARCELS','[E] BROWSE THE COUNTER'],b.x,.692,counter.z-.468,1.874,.468);
   const clerk=createHuman({outfit:b.id==='arcade'?'clerk':'lady',hairStyle:b.id==='arcade'?'short':'updo',skin:0xc68642,scarf:false});clerk.position.set(b.x,0,counter.z+1.1);clerk.rotation.y=Math.PI;g.add(clerk);
   for(const side of [-1,1]){
     const x=b.x+side*(b.w/2-.65);

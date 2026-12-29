@@ -1,6 +1,7 @@
 /* Eastern shop fixtures and stock. Room size comes from district-layout, so these
    align with the passage, main counter and existing shelf collision volumes. */
 import {workshop, brass, chrome, jade, walnut, burgundy, cream, opal, black, glow, neon, mint} from './workshop.js';
+import { shopExhibits } from './shop-exhibits.js';
 
 const right=Math.PI/2, back=Math.PI;
 function bookshop(t,x,z,rear) {
@@ -175,5 +176,6 @@ export function eastRoom(root,b,counter){
   if(books)bookshop(t,x,counter.z,rear);
   else if(bread)bakery(t,x,counter.z,rear);
   else arcade(t,x,counter.z,rear);
+  shopExhibits(t, root, id, x, counter.z, z);
   t.flush();
 }

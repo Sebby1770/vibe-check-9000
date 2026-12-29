@@ -66,7 +66,8 @@ export function paint(g, hex) {
     return g.setAttribute("color", new THREE.BufferAttribute(data, 3));
 }
 
-export function coachwork(s, kind, { shell, chrome, trim, glass, enamel, decal }) {
+export function coachwork(s, kind, panels) {
+    const { shell, chrome, trim, glass, enamel, decal } = panels;
     const { front, rear, wheels, wheelR, roof, belt } = s;
     const [back, backTop, frontTop, nose] = s.cab;
     const cab = kind === "checker",
@@ -97,7 +98,7 @@ export function coachwork(s, kind, { shell, chrome, trim, glass, enamel, decal }
     const taper = (x) => Math.pow(Math.max(0, abs(x) - front + 0.7) / 0.7, 2);
     const width = (x) => W + 0.007 * cos((PI * x) / front) - 0.113 * taper(x);
     const fender = (x) => 0.037 * Math.exp(-((abs(x) - wheels[0]) ** 2) * 1.52);
-    const crown = (x) => belt + fender(x) + (x < 0 ? s.fins || 0 : 0) * taper(x) - 0.069 * taper(x);
+    const crown = (x) => belt + fender(x) + (x < 0 ? s.fins || (cab ? 0.086 : 0.111) : 0) * taper(x) - 0.069 * taper(x);
     const upper = (x, y, side) => [x, y, side * (W + 0.012)];
     const ends = {};
     for (const side of [-1, 1]) {
@@ -188,7 +189,7 @@ export function coachwork(s, kind, { shell, chrome, trim, glass, enamel, decal }
             chrome.push(bar([x - 0.037, 0.79, side * (W - 0.007)], [x - 0.037, 0.79, side * (W + 0.029)], 0.019));
         }
         for (const x of [mid, nose - 0.04]) {
-            trim.push(paint(bar([x, 0.355, side * (W - 0.001)], [x, 0.945, side * (W + 0.005)], 0.009, 0.015), 0x221b17));
+            trim.push(paint(bar([x, 0.355, side * (W + 0.01)], [x, 0.945, side * (W + 0.014)], 0.009, 0.015), 0x221b17));
         }
 
         // Curved side windows slant in towards the rain gutters. The thin vent posts
@@ -258,6 +259,19 @@ export function coachwork(s, kind, { shell, chrome, trim, glass, enamel, decal }
         glass.push(loft(range(4, profile), !isFront));
         chrome.push(piping(profile(0.025), 0.015), piping(profile(0.985), 0.016));
     }
+    // Thin blue smoke at the seal, brighter at the curved brow. Vertex
+    // colour lets the live environment probe stay visible over the tint.
+    for (const pane of glass) {
+        const p = pane.attributes.position;
+        const colors = [];
+        const clear = new THREE.Color(0x98c8dd), edge = new THREE.Color(0x123044);
+        for (let i = 0; i < p.count; i++) {
+            const t = (p.getY(i) - belt) / (roof - belt);
+            const v = Math.min(1, 0.08 + 1.28 * t ** 3 + 0.38 * (1 - t) ** 7);
+            colors.push(...clear.clone().lerp(edge, v).toArray());
+        }
+        pane.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    }
     // Crown and sloped edges of the roof.
     const roofSurface = range(10, (t) => {
         const edge = abs(t * 2 - 1),
@@ -304,8 +318,15 @@ export function coachwork(s, kind, { shell, chrome, trim, glass, enamel, decal }
     }
 
     // Seats, valance, boot lid ornament and the long raised hood spear.
-    const leather = cab ? 0x633725 : 0x692423;
+    const leather = cab ? 0x60422c : cop ? 0x27404b : formal ? 0xb89763 : 0x692423;
     for (const x of [mid, back + 0.172]) {
+        // Piped bench tops and ivory pleats visible through the rear screen.
+        trim.push(paint(bar([x - 0.066, belt + 0.114, -H + 0.215],
+            [x - 0.066, belt + 0.114, H - 0.215], 0.016), 0xe4ba85));
+        for (let i = -5; i <= 5; i++) {
+            const z = i * 0.094;
+            trim.push(paint(bar([x - 0.096, belt - 0.063, z], [x - 0.092, belt + 0.081, z], 0.008), 0x291721));
+        }
         trim.push(paint(oval(x, belt + 0.012, 0, 0.093, 0.165, H - 0.064, 12), leather));
         trim.push(paint(new THREE.BoxGeometry(0.118, 0.13, 2 * H - 0.24).translate(x, belt + 0.038, 0), leather));
         chrome.push(bar([x - 0.065, belt + 0.093, -H + 0.17], [x - 0.065, belt + 0.093, H - 0.17], 0.012));
@@ -329,11 +350,12 @@ export function coachwork(s, kind, { shell, chrome, trim, glass, enamel, decal }
     chrome.push(oval(rear - 0.055, 0.772, 0, 0.025, 0.056, 0.094, 9));
     chrome.push(bar([rear - 0.072, 0.77, 0], [rear - 0.072, 0.68, 0.133], 0.019));
     chrome.push(bar([rear - 0.072, 0.77, 0], [rear - 0.072, 0.68, -0.133], 0.019));
+    return { width, crown };
 }
 
 // The commercial fleet uses a more upright profile. Keep the arches in front-to-back order
 // around the sill so that the triangulator never connects the top corners across the wheels.
-export function commercial(s, kind, { shell, trim, chrome, enamel, decal }) {
+export function commercial(s, kind, { shell, trim, chrome, enamel, decal, face }) {
     const bus = kind === "bus",
         { front, rear, roof, wheelR } = s,
         w = s.wid / 2;
@@ -379,7 +401,7 @@ export function commercial(s, kind, { shell, trim, chrome, enamel, decal }) {
         if (bus) {
             enamel.push(new THREE.BoxGeometry(s.len - 0.23, 1.174, 0.012).translate(0, 2.196, side * (w + 0.008)));
             for (let i = 0; i < 9; i++) {
-                const x = -4.65 + i * 1.075;
+                const x = -4.68 + i * 1.17;
                 const door = i === 8 || i === 3;
                 const height = door ? 1.98 : 0.884,
                     y = door ? 1.613 : 2.193;
@@ -389,7 +411,19 @@ export function commercial(s, kind, { shell, trim, chrome, enamel, decal }) {
                     frame([x - 0.48, y + (sign * height) / 2, z], [x + 0.48, y + (sign * height) / 2, z]);
                 }
                 frame([x - 0.48, 2.375, z], [x + 0.48, 2.375, z]);
-                if (door) frame([x, 0.625, z], [x, 2.61, z]);
+                // A slim gap for the chromed pillars keeps the painted carriage
+                // behind the window casings. Vary which bays have passengers.
+                const out = z + side * 0.009;
+                decal("pane" + (door ? 3 : (i + (side < 0 ? 2 : 0)) % 4),
+                    [x - 0.467, x + 0.467].map((a) => [[a, 1.76, out], [a, 2.595, out]]), side < 0);
+                if (door) {
+                    frame([x, 0.625, out], [x, 2.61, out]);
+                    for (const h of [0.702, 0.78, 1.692, 1.75]) frame([x - 0.48, h, out], [x + 0.48, h, out]);
+                    for (const d of [-0.24, 0.24]) {
+                        enamel.push(new THREE.BoxGeometry(0.397, 0.704, 0.012).translate(x + d, 1.245, out));
+                        chrome.push(bar([x + d, 1.08, out], [x + d, 1.42, out], 0.019));
+                    }
+                }
                 else trim.push(paint(new THREE.BoxGeometry(0.893, 0.073, 0.017).translate(x, 2.52, z + side * 0.005), 0xdabc83));
             }
             const tx = -0.31;
@@ -401,6 +435,7 @@ export function commercial(s, kind, { shell, trim, chrome, enamel, decal }) {
                 ]),
                 side < 0,
             );
+            decal("transit", [0.254, 3.581].map((x) => [[x, 1.125, z], [x, 1.415, z]]), side < 0);
             for (const dy of [1.575, 1.67, 2.762]) frame([rear + 0.07, dy, z], [front - 0.07, dy, z]);
             for (const x of [-4.7, -0.1, 2.7])
                 for (let i = 0; i < 4; i++) frame([x - 0.45, 0.412 + i * 0.087, z], [x + 0.45, 0.412 + i * 0.087, z]);
@@ -412,18 +447,12 @@ export function commercial(s, kind, { shell, trim, chrome, enamel, decal }) {
                 [0.89, 1.308],
             ];
             const points = four.map(([x, y]) => [x, y, z]);
-            trim.push(
-                paint(
-                    loft(
-                        [
-                            [points[0], points[1]],
-                            [points[3], points[2]],
-                        ],
-                        side < 0,
-                    ),
-                    0x152632,
-                ),
-            );
+            decal("screen", [[points[0], points[1]], [points[3], points[2]]], side < 0);
+            enamel.push(bar([rear + 0.09, 0.942, z], [front - 0.195, 0.942, z], 0.086, 0.009));
+            for (let n = 0; n < 5; n++) {
+                const x = 1.225 + 0.122 * n;
+                trim.push(paint(bar([x, 1.03, z], [x - 0.035, 1.102, z], 0.041, 0.008), 0x17282f));
+            }
             chrome.push(piping([...points, points[0]], 0.02));
             frame([0.575, 1.302, z], [0.34, 1.922, z]);
             frame([-0.04, 0.349, z], [-0.04, 1.98, z]);
@@ -439,10 +468,45 @@ export function commercial(s, kind, { shell, trim, chrome, enamel, decal }) {
                 side < 0,
             );
         }
-        trim.push(
-            paint(new THREE.BoxGeometry(0.03, 0.521, w - 0.18).translate(rear - 0.079, roof - 0.49, side * (w * 0.49)), 0x202422),
-        );
+        // Recessed loading doors, amber clearance lights and long-arm mirrors.
+        const paneY = roof - 0.49, paneZ = side * w * 0.49;
+        const tail = rear - 0.074;
+        chrome.push(new THREE.BoxGeometry(0.02, 0.555, w - 0.152).translate(tail, paneY, paneZ));
+        face("screen", tail - 0.013, paneY, paneZ, w - 0.185, 0.518, -1);
+        if (!bus) for (const h of [0.652, 1.288]) {
+            chrome.push(bar([tail, h, side * (w - 0.089)], [tail, h, side * (w - 0.247)], 0.048));
+        }
+        const x = bus ? front - 0.175 : 0.747;
+        const h = bus ? 2.204 : 1.486;
+        const arm = side * (w + 0.182);
+        chrome.push(bar([x, h - 0.172, z], [x, h, arm], 0.024));
+        chrome.push(oval(x, h, arm, 0.044, 0.122, 0.083, 10));
+        trim.push(paint(oval(x - 0.021, h, arm, 0.034, 0.103, 0.068, 10), 0x5b8890));
+        for (const axle of s.wheels) {
+            const lip = arch(axle).map(([x, y]) => [x, y + 0.012, z]);
+            chrome.push(piping(lip, 0.018, 4));
+        }
+        for (const px of [rear + 0.204, (bus ? front : 0.386) - 0.169]) {
+            trim.push(paint(oval(px, roof - 0.197, z, 0.081, 0.042, 0.028, 9), 0xff972c));
+        }
+        const rail = bus ? 0.782 : 0.515;
+        chrome.push(bar([rear + 0.32, roof + 0.001, side * rail], [bus ? front - 0.445 : 0.18, roof + 0.001, side * rail], 0.029));
+    }
+    if (bus) {
+        face("bus", rear - 0.083, 2.062, 0, 1.898, 0.258, -1);
+        for (let i = 0; i < 8; i++) {
+            const h = 0.902 + 0.098 * i;
+            trim.push(paint(bar([rear - 0.074, h, -0.692], [rear - 0.074, h, 0.692], 0.055, 0.012), 0x132432));
+            frame([rear - 0.091, h + 0.025, -0.695], [rear - 0.091, h + 0.025, 0.695]);
+        }
+        for (const x of [-3.743, -1.063, 1.617, 3.848]) {
+            enamel.push(new THREE.BoxGeometry(0.831, 0.081, 1.166).translate(x, roof + 0.026, 0));
+            for (let i = -2; i <= 2; i++) frame([x + i * 0.132, roof + 0.071, -0.423], [x + i * 0.132, roof + 0.071, 0.423]);
+        }
+    } else {
         frame([rear - 0.087, 0.454, 0], [rear - 0.087, roof - 0.14, 0]);
+        face("cargo", rear - 0.109, 1.204, 0, 1.33, 0.135, -1);
+        chrome.push(bar([rear - 0.089, 0.95, -0.18], [rear - 0.089, 0.95, 0.18], 0.046));
     }
     const topX = bus ? front - 0.025 : 0.548,
         lowX = bus ? front + 0.034 : 1.137;
@@ -452,9 +516,18 @@ export function commercial(s, kind, { shell, trim, chrome, enamel, decal }) {
         [lowX, lowY, i * (w - 0.157)],
         [topX, topY, i * (w - 0.157)],
     ]);
-    trim.push(paint(loft(window, true), 0x11212e));
+    decal("screen", window, true);
+    for (const side of [-1, 1]) {
+        const u = side * (w - 0.26), v = side * 0.214;
+        chrome.push(bar([lowX + 0.013, lowY + 0.012, u],
+            [THREE.MathUtils.lerp(lowX, topX, 0.14) + 0.021, THREE.MathUtils.lerp(lowY, topY, 0.14), v], 0.017));
+    }
     for (const [a, b] of window) frame(a, b);
     for (const i of [0, 1]) frame(window[0][i], window[1][i]);
     frame([topX, topY, 0], [lowX, lowY, 0]);
-    if (bus) trim.push(paint(new THREE.BoxGeometry(0.14, 0.283, 1.89).translate(front - 0.057, 2.782, 0), 0x171a1e));
+    if (bus) {
+        trim.push(paint(new THREE.BoxGeometry(0.14, 0.283, 1.89).translate(front - 0.057, 2.782, 0), 0x171a1e));
+        enamel.push(new THREE.BoxGeometry(0.036, 0.376, 2.317).translate(front + 0.012, 1.405, 0));
+        face("express", front + 0.051, 1.405, 0, 0.362, 0.362, 1);
+    }
 }

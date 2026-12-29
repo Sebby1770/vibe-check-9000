@@ -1,3 +1,4 @@
+import {apartmentVista} from './interiors/panorama.js';
 import {furnishHome} from './interiors/apartments.js';
 import * as THREE from 'three';
 import {roomDecor} from './interiors/decor.js';
@@ -13,22 +14,8 @@ export function buildLifeWorld(scene,colliders){
  const box=(g,m,x,y,z,w,h,d)=>addBox(g,unitBox,m,x,y,z,w,h,d);
  const sign=(g,lines,x,y,z,w,h,rotation=0,paper='#e7d8b8',ink='#294c42')=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:printedCard(lines,{paper,ink,width:768,height:384}),side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rotation;const holder=new THREE.Group();holder.add(m);g.add(holder);return m;};
  const windowPainters=[];let lastDaylight=-1;
- function skylineWindow(g,x,y,z) {
-  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=384;
-  const ctx=canvas.getContext('2d');
-  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-  const blend=(night,day,t)=>new THREE.Color(night).lerp(new THREE.Color(day),t).getStyle();
-  const repaint=day=>{const sky=ctx.createLinearGradient(0,0,0,384);
-  sky.addColorStop(0,blend('#17253c','#769fba',day));sky.addColorStop(1,blend('#627086','#dce4d1',day));ctx.fillStyle=sky;ctx.fillRect(0,0,768,384);
-  ctx.fillStyle=blend('#d8e6eb','#fff0bf',day);ctx.beginPath();ctx.arc(610,80,29,0,Math.PI*2);ctx.fill();
-  for(let i=0;i<13;i++){const bx=i*64-20,top=110+(i*73)%133;
-   ctx.fillStyle=i%2?'#344758':'#2a3d4c';ctx.fillRect(bx,top,60,384-top);
-   for(let wx=bx+9;wx<bx+52;wx+=16)for(let wy=top+15;wy<370;wy+=26){ctx.fillStyle=blend((wx+wy+i)%5<2?'#cfb884':'#344751','#819ba5',day);ctx.fillRect(wx,wy,7,10);}
-   if(i%3===0){ctx.fillStyle='#293d49';ctx.fillRect(bx+17,top-18,26,18);ctx.fillRect(bx+29,top-50,3,32);}
-  }
-  ctx.strokeStyle='#a6b1b0';ctx.globalAlpha=.18;ctx.lineWidth=2;for(let i=0;i<28;i++){ctx.beginPath();ctx.moveTo(i*35,0);ctx.lineTo(i*35-110,384);ctx.stroke();}ctx.globalAlpha=1;
-  tex.needsUpdate=true;};repaint(0);windowPainters.push(repaint);
-  const pane=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.3),new THREE.MeshBasicMaterial({map:tex}));pane.position.set(x,y,z);g.add(pane);
+ function skylineWindow(g,x,y,z,home) {
+  g.add(apartmentVista(x,y,z,home,windowPainters));
   // Three-light sash: frame, two mullions and a transom rail, all proud of the painted view.
   for(const dx of [-1.46,-.47,.47,1.46])box(g,white,x+dx,y,z+.07,.06,1.45,.08);
   for(const dy of [-.71,.3,.71])box(g,white,x,y+dy,z+.07,2.98,.05,.08);
@@ -61,7 +48,7 @@ export function buildLifeWorld(scene,colliders){
   for(const x of [deskX-.73,deskX+.73])box(room,brass,x,4.88,deskZ,.06,.7,.06);
   box(room,cream,deskX,5.35,deskZ,.45,.03,.3);
   // Framed skyline window painted in the room's palette.
-  skylineWindow(room,cx,6.5,r.minZ+.1);
+  skylineWindow(room,cx,6.5,r.minZ+.1,home);
   box(room,brass,cx,5.69,r.minZ+.16,2.95,.06,.06);
   // Reading chair and a low side table.
   box(room,color,r.minX+1.05,4.88,r.maxZ-1.1,1.3,.65,1.25);box(room,color,r.minX+.55,5.32,r.maxZ-1.1,.3,.95,1.25);
@@ -80,8 +67,9 @@ export function buildLifeWorld(scene,colliders){
    box(room,brass,r.minX+.5,5.56,cz+.65,.65,.04,.6);
   }
   const items=new Map();const item=(id)=>{const g=new THREE.Group();room.add(g);items.set(id,g);return g;};
-  let g=item('plant');box(g,wood,r.maxX-.65,4.72,r.maxZ-.65,.48,.5,.48);box(g,leaf,r.maxX-.65,5.35,r.maxZ-.65,.055,1,.055);
-  for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.27,0),leaf);m.scale.set(1.2,.42,.65);m.position.set(r.maxX-.65+Math.sin(i*2)*.22,5.15+i*.15,r.maxZ-.65+Math.cos(i*2)*.15);g.add(m);}
+  const plantZ=r.maxZ-(home.floorY===0?1.23:.65);
+  let g=item('plant');box(g,wood,r.maxX-.65,4.72,plantZ,.48,.5,.48);box(g,leaf,r.maxX-.65,5.35,plantZ,.055,1,.055);
+  for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.27,0),leaf);m.scale.set(1.2,.42,.65);m.position.set(r.maxX-.65+Math.sin(i*2)*.22,5.15+i*.15,plantZ+Math.cos(i*2)*.15);g.add(m);}
   g=item('lamp');box(g,brass,r.minX+2.35,5.3,r.maxZ-1.05,.045,.6,.045);const shade=new THREE.Mesh(new THREE.ConeGeometry(.3,.38,12,1,true),new THREE.MeshBasicMaterial({color:'#ffe0a2',side:THREE.DoubleSide}));shade.position.set(r.minX+2.35,5.7,r.maxZ-1.05);g.add(shade);
   g=item('turntable');box(g,dark,deskX,5.39,deskZ,1,.15,.6);const disc=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.02,18),brass);disc.position.set(deskX-.12,5.48,deskZ);g.add(disc);box(g,cream,deskX+.32,5.51,deskZ,.03,.04,.4);
   g=item('bar');const cartX=r.maxX-1,cartZ=home.doorZ-1.5;box(g,brass,cartX,5.1,cartZ,1.15,.08,.48);box(g,wood,cartX,4.7,cartZ,1.15,.08,.48);

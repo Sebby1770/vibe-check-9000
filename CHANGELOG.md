@@ -4,6 +4,17 @@ All notable changes to VIBE CHECK 9000™ are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [50.0.0] - 2026-12-29
+
+### Midtown in Detail
+
+- Added local lighting and projected window patterns across walkable interiors, including the subway, club, tower and waterfront. Added pools beneath the lamps in the Royal Theatre and all three ship rooms.
+- Refitted all nine shop displays and the diner. Added dressed beds, bespoke textiles and moving skyline perspectives to all five homes, plus library walls in the park flats.
+- Added new ceiling work at the Astoria, light fixtures in the Belmont wings, mobiles at Lucky Lanes, acoustic baffles at WBLM, arcade bunting, a model sloop at the Boat Club and four generator banks at Meridian Radio.
+- Refined faces, hairstyles, uniforms, knitwear, shoes and speaking gestures. Redesigned all six vehicle types with new panels, trim, glass, wheels and lighting.
+- Separated the two WebGL depth attachments to prevent blank frames on graphics tiers without multisampling. Fixed the bus route sign sharing artwork with a licence plate. Kept the WBLM transport controls in view on short laptop displays.
+- Preserved existing saves, purchases, controls and story progress.
+
 ## [49.0.0] - 2026-12-27
 
 ### The Marigold Caper

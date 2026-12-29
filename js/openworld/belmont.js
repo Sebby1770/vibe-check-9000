@@ -118,6 +118,20 @@ function architecture(b, sky) {
     geo(sign, pane, 0, 8.64, 16.48, 6.5, 1.22, 1, PI);
     geo(letterpress("50TH STREET", "E X I T     •     S U B W A Y"), pane, 0, 4, -16.48, 4.25, 0.8);
     for (const s of WINGS) {
+        // Celestial pendants hang from the arches on the two wings.
+        // Their little sunbursts point back to the central armillary.
+        const loop = new THREE.TorusGeometry(.569,.027,5,28);
+        const prism = new THREE.OctahedronGeometry(1);
+        for (const z of [-8,0,8]) {
+            const x=s*10.16;
+            cyl(brass,x,6.27,z,.026,.026,2.13,8);
+            for(const a of [0,HALF]) geo(brass,loop,x,5.016,z,1,1.24,1,a);
+            geo(opal,prism,x,5.016,z,.223,.417,.223);
+            for(let i=0;i<8;i++) {
+                const a=i*TAU/8;
+                box(gold,x+.682*Math.sin(a),5.016+.84*Math.cos(a),z,.048,.221,.042,0,0,-a);
+            }
+        }
         const cx = s * 22.3;
         box(jade, 18.44 * s, 1.61, -16.66, 32.7, 3.22, 0.25);
         box(jade, 34.65 * s, 4.94, 0, 0.32, 9.85, 33.5);

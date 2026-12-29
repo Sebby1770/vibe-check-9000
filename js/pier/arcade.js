@@ -249,6 +249,15 @@ function roomShell(b, art, low) {
                 for (const h of [1.571, 4.109]) box(ice, s * 16.23, h, z, 0.06, 0.048, width - 0.27);
             }
         }
+        // Two suspended festival garlands lead the eye from the front
+        // promenade into the arcade without covering cabinet backglasses.
+        const pennant=new THREE.ConeGeometry(.46,.81,3,1,false,HALF);
+        for(let j=-7;j<=7;j++){
+            const x=s*9+j*.903, y=6.01+.013*j*j;
+            box(gold,x,y,2.14,.934,.045,.055,0,0,.029*j);
+            b.geo([ice,wine,amber,teal][(j+7)%4],pennant,x,y-.424,2.14,1,1,.047,0,0,Math.PI);
+            oval(b,opal,x+.398,y-.095,2.171,.061,.084,.061);
+        }
         for (const z of [-10.2, 6.9]) {
             const x = s * 9;
             cyl(gold, x, 6.24, z, 0.038, 0.038, 1.15, 8);

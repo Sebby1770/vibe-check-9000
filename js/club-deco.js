@@ -199,6 +199,21 @@ export function decorateClub(world, scene, env, { hangLeds = [] } = {}) {
       for (let x = Math.ceil(x0 / 3.2) * 3.2; x <= x1; x += 3.2) b.cyl(m.gilt, x, CEIL - 0.19, z, 0.16, 0.12, 0.08, 16);
     }
   }
+  // Twin gilded fans crown the service bars on each side of the club.
+  // Their scalloped silhouette stays overhead and clear of the bar staff.
+  for (const s of [-1,1]) for (const z of [-4.15,2.77]) {
+    const x=s*12.07;
+    for(let i=-9;i<=9;i++) {
+      const a=i*.151;
+      b.box(i%3?m.gilt:m.glowWarm,x-s*.483*Math.cos(a),3.936-.28*Math.cos(a),z+Math.sin(a)*1.433,
+        .07,.085,1.087,Math.PI/2+s*a,0,0);
+    }
+    for(const dz of [-1.68,1.68]) {
+      b.cyl(m.gilt,x,3.871,z+dz,.047,.054,.811,8);
+      b.cyl(m.glowWarm,x,3.437,z+dz,.101,.18,.385,12);
+      b.cyl(m.gilt,x,3.243,z+dz,.19,.19,.041,12);
+    }
+  }
   grandStair(b, m);
   balcony(b, m);
 

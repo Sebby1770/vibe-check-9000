@@ -1,3 +1,4 @@
+import { banks } from "../interiors/power-house.js";
 /* The open city beyond the old block loop: roads, building lots, landmarks, zones and colliders for
    Broadway & Times Square (crosstown, -x), Belmont Park & the Plaza (uptown, +z), the Pier 47 waterfront on
    the North River (+x) and the Garment District under the El (downtown, -z). Pure data and geometry maths — no three, no DOM — shared by the
@@ -255,6 +256,9 @@ export function openWorldColliders() {
   wall(x0, x0 + 0.4, z0, m.door.z0, -1, m.h);
   wall(x0, x0 + 0.4, m.door.z1, z1, -1, m.h);
   wall(x0, x0 + 0.4, m.door.z0, m.door.z1, m.door.h, m.h);
+  for (const {x,z,w,d} of banks) {
+    wall(m.x+x-w/2,m.x+x+w/2,m.z+z-d/2,m.z+z+d/2,0,5.36);
+  }
   wall(m.x + 6, m.x + 14, z0 + 6, z0 + 9, -1, 1.1, { sightMaxY: 1.1 }); // workbench
   wall(m.x + 2, m.x + 8, z1 - 9, z1 - 6, -1, 1.1, { sightMaxY: 1.1 });
   wall(m.x + 14.8, m.x + 17.2, m.z - 1.2, m.z + 1.2, -1, 7); // Seam coil

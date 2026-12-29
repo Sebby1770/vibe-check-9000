@@ -205,6 +205,14 @@ function controlGlass(t, art) {
             t.print(z < -9 ? "swing" : "night", s * 11.73, 3.15, z, 2.6, 3.41, -s * half);
         }
     }
+    // An acoustic shell of bentwood slats above the live room. Bronze
+    // separators trace the changing depth of the baffles toward the mic.
+    for(let i=-13;i<=13;i++){
+        const x=i*.529, drop=.72-.43*Math.cos(i*.208);
+        box(i%2?walnut:mahogany,x,6.386-drop/2,-1.48,.349,drop,4.36);
+        box(i%3?brass:opal,x,6.377-drop,-1.48,.333,.041,4.365);
+        box(brass,x,6.381-drop/2,.718,.096,drop,.044);
+    }
     // A suspended lighting bridge. The stage remains visible above the desk.
     box(black, 0, 5.46, -8.52, 14.1, 0.145, 0.21);
     for (const x of [-6, -3, 0, 3, 6]) {

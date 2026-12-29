@@ -10,6 +10,12 @@ const cli = (...args) => execFileSync(cmd, ["--session", session, ...args], {
   env: { AGENT_BROWSER_DEFAULT_TIMEOUT: "100000", AGENT_BROWSER_ARGS: "--mute-audio", ...process.env },
 });
 const ev = (code) => JSON.parse(cli("eval", code).trim());
+// A discrete down/up pair avoids repeated toggles when the browser runner
+// retries a combined press while a scene is being drawn.
+const tap = key => {
+    cli("keydown", key);
+    cli("keyup", key);
+};
 const wait = (condition) => cli("wait", "--fn", condition, "--timeout", "90000");
 const snapshot = "__vibeInspect.snapshot()";
 const pass = snapshot + ".commerce.starlight";
@@ -28,7 +34,7 @@ function enter() {
 function use(target, panel, pose) {
   if (pose) ev(`__vibeInspect.place(${pose.join(",")}); true`);
   wait(`${snapshot}.target === "${target}"`);
-  cli("press", "e");
+  tap("e");
   view(panel);
 }
 function ride(zone, stamps) {
@@ -113,11 +119,11 @@ try {
   assert.equal(ev("document.getElementById('liftStamps').textContent"), "3 / 3");
   ev("__vibeInspect.place(50, 183.2, 50, 185, 18); true");
   wait(snapshot + ".target === 'tower-lanes0'");
-  cli("press", "e");
+  tap("e");
   wait(snapshot + ".sitting");
-  cli("press", "e");
+  tap("e");
   wait("!" + snapshot + ".sitting");
-  cli("press", "b");
+  tap("b");
   view("pass");
   click(".tower-close");
   explore("lanes");

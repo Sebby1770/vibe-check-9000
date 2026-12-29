@@ -14,6 +14,12 @@ const cli = (...args) =>
         env: { AGENT_BROWSER_DEFAULT_TIMEOUT: "90000", ...process.env },
     });
 const ev = (expr) => JSON.parse(cli("eval", expr));
+// A discrete down/up pair avoids repeated toggles when the browser runner
+// retries a combined press while a scene is being drawn.
+const tap = key => {
+    cli("keydown", key);
+    cli("keyup", key);
+};
 const wait = (expr) => cli("wait", "--fn", expr, "--timeout", "90000");
 const view = "document.getElementById('viewfinder')";
 const world = "__vibeInspect.world";
@@ -59,11 +65,11 @@ try {
     assert.equal(result.errors, 0);
     assert.ok(Math.min(...result.light) > 12, "Dark frame in Times Square " + result.light.join(","));
     console.log("ok  Times Square launch, animated signs and 25 frames of MSAA and bloom");
-    cli("press", "x");
+    tap("x");
     wait(view + ".open");
     const elapsed = ev("__vibeInspect.snapshot().elapsed");
     const saved = ev(world + ".camera.quaternion.toArray()");
-    cli("press", "ArrowRight");
+    tap("ArrowRight");
     assert.notDeepEqual(ev(world + ".camera.quaternion.toArray()"), saved);
     cli("click", '[data-stock="3"]');
     cli("click", ".vf-shape");
@@ -74,13 +80,13 @@ try {
     assert.ok(ev(world + ".optics.uniforms.aperture.value") > 0);
     assert.equal(ev(world + ".grade.uniforms.uFilm.value"), 3);
     assert.equal(ev("__vibeInspect.snapshot().elapsed"), elapsed);
-    cli("press", "Escape");
+    tap("Escape");
     cli("wait", "350");
     assert.equal(ev("document.body.dataset.phase"), "explore", "Escape from photo mode resumes play");
     assert.equal(ev(world + ".grade.uniforms.uFilm.value"), 0);
     assert.equal(ev(world + ".optics.uniforms.aperture.value"), 0);
     assert.deepEqual(ev(world + ".camera.quaternion.toArray()"), saved);
-    cli("press", "Escape");
+    tap("Escape");
     wait("document.body.dataset.phase==='pause'");
     cli("click", "#viewfinderBtn");
     wait(view + ".open");
@@ -111,7 +117,7 @@ try {
     const pos = ev(world + ".camera.position.toArray()");
     const watch = (id) => cli("click", '#royal [data-action="' + id + '"]');
     const projector = "document.querySelector('#royal progress')";
-    cli("press", "e");
+    tap("e");
     wait("!!document.querySelector('#royal[open]:not(.royal-wait)') && " + projector + ".value > .25");
     watch("play");
     const where = ev(projector + ".value");
@@ -126,11 +132,11 @@ try {
     watch("zoom");
     watch("restart");
     wait(projector + ".value > .15");
-    cli("press", "Escape");
+    tap("Escape");
     cli("wait", "350");
     assert.equal(ev("document.body.dataset.phase"), "explore", "Escape at the Royal");
     assert.deepEqual(ev(world + ".camera.position.toArray()"), pos);
-    cli("press", "e");
+    tap("e");
     wait("!!document.querySelector('#royal[open]:not(.royal-wait)')");
     watch("exit");
     cli("wait", "350");

@@ -325,6 +325,51 @@ function furnishings(b, f, print) {
     const { box, cyl, geo } = b,
         { dark, wood, edge, navy, teal, ocean, cream, red, wine, gold, silver, mint, amber, white } = f;
     const sphere = new THREE.SphereGeometry(1, 10, 8);
+    // Stained oak window frames, two rows of maritime signal flags and
+    // paired life rings, clear of the ticket desk and the boarding passage.
+    const hoop = new THREE.TorusGeometry(.546,.109,8,32);
+    const wrap = new THREE.TorusGeometry(.546,.114,8,6,pi/7);
+    const flag = new THREE.PlaneGeometry(1,1);
+    for(const s of sides){
+        for(const z of [-6.88,-4.56,-2.25,0,2.25,4.56,6.88]) {
+            box(wood,s*8.771,2.17,z,.255,2.39,.132);
+            box(gold,s*8.625,2.16,z,.051,2.31,.059);
+        }
+        for(const z of [-4.56,4.56]){
+            geo(red,hoop,s*8.42,2.095,z,1,1,1,quarter);
+            for(let k=0;k<4;k++)geo(cream,wrap,s*8.42,2.095,z,1,1,1,quarter,0,k*quarter-.22);
+            box(gold,s*8.55,2.74,z,.13,.25,.076);
+        }
+        box(gold,s*8.61,3.211,0,.113,.061,14.5);
+        for(let i=-6;i<=6;i++){
+            const zz=i*1.051;
+            const a=s<0?quarter:-quarter;
+            const base=i%2?navy:cream, top=i%3?red:gold;
+            const y=3.19+.173*Math.abs(i/6);
+            box(gold,s*8.31,y+.376,zz,.045,.242,.049);
+            geo(base,flag,s*8.31,y,zz,.651,.541,1,a);
+            if(i%3) {
+                geo(top,flag,s*8.287,y,zz,.179,.53,1,a);
+                geo(top,flag,s*8.284,y,zz,.644,.162,1,a);
+            } else geo(top,flag,s*8.29,y,zz,.316,.316,1,a,0,pi/4);
+        }
+    }
+    // A suspended brass half-model of a racing sloop above the chart.
+    const hull = new THREE.SphereGeometry(1,18,8,0,turn,quarter,quarter);
+    for (const side of sides) cyl(gold,side*.69,2.968,-3.72,.012,.012,1.65,6);
+    geo(wood,hull,0,2.193,-3.72,1.02,.156,.185);
+    box(gold,0,2.199,-3.72,2.04,.027,.272);
+    cyl(gold,-.118,2.846,-3.72,.013,.027,1.32,8);
+    for(const dir of sides){
+        const sail=new THREE.Shape();
+        sail.moveTo(-.118+dir*.051,2.267);
+        sail.lineTo(-.118+dir*.064,dir>0?3.438:3.171);
+        sail.quadraticCurveTo(dir*.308,2.761,dir*.91,2.326);
+        sail.lineTo(-.118+dir*.051,2.267);
+        const canvas=new THREE.ShapeGeometry(sail);
+        geo(dir>0?cream:red,canvas,0,0,-3.715,1,1,1);
+        geo(dir>0?cream:red,canvas,0,0,-3.721,-1,1,1,pi);
+    }
     // Walnut ticket desk with brass reeding, twin reading lamps, a service bell and ticket rolls.
     box(wood, 0, 0.51, -3.8, 6.5, 1.02, 1.08);
     box(navy, 0, 0.55, -3.251, 6.38, 0.81, 0.05);

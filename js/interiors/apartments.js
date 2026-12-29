@@ -2,6 +2,9 @@
    existing home group (Mercer Row applies its 4.4 metre offset at the group level). */
 import {workshop, brass, chrome, cream, jade, black, walnut, opal, metal, burgundy} from './workshop.js';
 
+import {runner} from './textiles.js';
+import {suiteFittings,library} from './suites.js';
+
 const designs = {
   studio:   [0x47738b,0x769eb0,0xc48657,'night','swing'],
   loft:     [0x436750,0x97ae72,0xb65e50,'garden','roses'],
@@ -15,11 +18,11 @@ export function furnishHome(room,r,home) {
   const x=(x0+x1)/2,z=(z0+z1)/2,w=x1-x0,d=z1-z0;
   const park=home.floorY===0;
   const t=workshop(room,home.id,x,park?1.7:6.1,z,21);
-  const {box,cyl,oval,shadow,pool,carpet,paper,print,sconce}=t;
+  const {box,cyl,oval,shadow,pool,paper,print,sconce}=t;
   const [wall,fabric,accent,scene,study]=designs[home.id];
   const trim=home.id==='studio'?chrome:brass;
   t.parquet(x,4.517,z,w-.2,d-.2);
-  carpet(fabric,x+.4,4.552,z+.25,w*.62,d*.55);
+  runner(room,home.id,x+.4,z+.25,w*.62,d*.55);
   paper(wall,x0+.086,6.03,z,d-.2,3.08,Math.PI/2);
   paper(wall,x,6.03,z1-.086,w-.2,3.08,Math.PI);
   for(const h of [4.72,5.36,7.43]){
@@ -30,11 +33,6 @@ export function furnishHome(room,r,home) {
     const xx=x+side*(w/4+.717);
     paper(wall,xx,6.058,z0+.089,w/2-1.44,3.11);
     cyl(trim,x+side*1.93,7.38,z0+.22,.056,.118);
-    for(let i=0;i<7;i++){
-      const offset=x+side*(1.545+i*.065);
-      cyl(i%2?fabric:wall,offset,6.365,z0+.176+(i%2)*.04,.06,1.95,.066,8);
-      cyl(trim,offset,6.02,z0+.176+(i%2)*.04,.073,.067,.073,8);
-    }
     sconce(x+side*2.19,6.55,z0+.23);
   }
   // Chalky ceramic sill, tiebacks and a faint patch of reflected window light.
@@ -55,21 +53,8 @@ export function furnishHome(room,r,home) {
     box(walnut,x1-.117,5.762,home.doorZ+side*.882,.098,2.663,.114);
   }
   box(walnut,x1-.116,7.129,home.doorZ,.111,.146,1.902);
-  // Give the tucked blanket a drop, ticking and a contrasting folded foot throw.
-  const bed=x0+1.6, bz=z0+1.95;
-  shadow(bed,4.564,bz,3.72,4.12);
-  box(fabric,bed,5.161,bz+.47,2.225,.326,1.593);
-  for(const dz of [.645,.77,1.095])box(cream,bed,5.173,bz+dz,2.23,.328,.038);
-  box(accent,bed,5.177,bz+.927,2.239,.34,.223);
-  for(let k=-4;k<=4;k++) {
-    box(wall,bed+.257*k,5.39,bz-1.165,.242,.949,.09);
-    oval(trim,bed+.257*k,5.765,bz-1.116,.025,.025,.023);
-  }
-  box(walnut,bed,5.912,bz-1.202,2.49,.089,.173);
-  for(const side of [-1,1]) {
-    oval(0xf3dfbe,bed+side*.524,5.421,bz-.826,.528,.19,.371,side*.068,.23);
-    oval(accent,bed+side*.511,5.472,bz-.468,.397,.241,.122,0,-.29);
-  }
+  suiteFittings(t,home,r,wall,fabric,accent,trim);
+  shadow(x0+1.6,4.564,z0+1.95,3.72,4.12);
   // Paintings, wall washers and writing accessories. Leave the optional turntable clear.
   const px=park?x0+2.1:x0+.122;
   if(park){
@@ -99,6 +84,7 @@ export function furnishHome(room,r,home) {
   oval(accent,x0+.83,5.398,z1-1.1,.142,.305,.415,0,0,-.242);
   shadow(x0+1.38,4.568,z1-1.1,3.22,2.57);
   if(park){
+    library(t,r,home,wall,accent);
     // Radio, buttoned chesterfield and a fully dressed enamel range in the park flats.
     for(let i=-1;i<=1;i++){
       box(fabric,x+i*.889,5.083,z1-1.123,.852,.169,.749);

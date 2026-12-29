@@ -86,6 +86,19 @@ export function decorateSubway(root) {
     b.box(m.cream, cx, y + 2.1, z + n * 0.012, len, 0.3, 0.02);
     b.box(m.cream, cx, y + 0.06, z + n * 0.03, len, 0.12, 0.04);
   }
+  // Cast ceiling brackets and riveted trim below the vaulted soffit.
+  // Match the steelwork to the spacing of the tiled platform bays.
+  for (let i=0;i<13;i++) {
+    const x=x0+1.6+i*3.2;
+    if (x>SUB_STAIRS.minX-.1 && x<SUB_STAIRS.maxX+.1) continue;
+    for (const side of [-1,1]) {
+      const z=side===1?back:far;
+      b.box(m.green,x,y+2.015,z+side*.216,.126,.098,.563,0,-side*.697);
+      b.box(m.green,x,y+2.025,z+side*.047,.157,.456,.086);
+      for(const h of [1.865,2.063])
+        b.cyl(m.rivet,x,y+h,z+side*.103,.041,.041,.055,8,0,Math.PI/2);
+    }
+  }
   // Mosaic "47" tablets on the back wall between the ad frames, and the station name across the tracks.
   const tablet = new THREE.MeshStandardMaterial({ map: mosaic("47", 256, 256), roughness: 0.35 });
   const nameMat = new THREE.MeshStandardMaterial({ map: mosaic("47 STREET · RIVOLI", 1024, 160, { ink: "#1f3a5a" }), roughness: 0.35 });

@@ -25,15 +25,32 @@ async function checkFleet() {
         if (!ok) throw Error(msg);
     };
     const dash = createDashboard(),
-        stats = [];
+        stats = [],
+        finishes = new Set();
     for (const k of VEHICLE_KINDS) {
         const a = buildVehicle(k, { driver: false }),
             b = buildVehicle(k, { driver: false });
         const u = a.userData;
-        if (k === "bus") check(u.destBoard?.parent === a.children[0], "destination board mount");
+        if (k === "bus") {
+            check(u.destBoard?.parent === a.children[0], "destination board mount");
+            // A plate used to overwrite this atlas entry and crop the destination
+            // to the route number. The rollsign spans almost the whole sheet.
+            const { uv } = u.destBoard.geometry.attributes;
+            check(Math.abs(uv.getX(0) - uv.getX(1)) > 0.9, "full-width bus destination");
+        }
         check(a.children[0].geometry === b.children[0].geometry, k + " geometry not shared");
         check(u.wheels.length === 4 && u.steer.length === 2, k + " wheels");
         check(u.tail !== b.userData.tail, k + " tail shared");
+        check(u.tail.map && u.tail.map === b.userData.tail.map, k + " brake lens not shared");
+        const rim = u.wheels[0].children[0];
+        const other = b.userData.wheels[0].children[0];
+        check(rim.geometry === other.geometry && rim.material.map && rim.material.map === other.material.map,
+            k + " unshared wheel pressings");
+        finishes.add(rim.material.map);
+        if (k === "van" || k === "bus") {
+            const closed = buildVehicle(k);
+            check(!closed.userData.driver, k + " hidden skinned driver behind opaque glass");
+        }
         check(u.spec.width > 0 && u.spec.wheelRadius > 0.3, k + " invalid spec");
         let draws = 0,
             tris = 0;
@@ -72,6 +89,7 @@ async function checkFleet() {
         dash.root.traverse((obj) => check(obj.matrixWorld.elements.every(Number.isFinite), k + " dashboard pose"));
         stats.push([k, draws, tris]);
     }
+    check(finishes.size === 4, "four distinct wheel finishes");
     return stats;
 }
 

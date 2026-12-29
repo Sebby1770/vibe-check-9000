@@ -12,6 +12,12 @@ const cli = (...args) =>
         timeout: 135000,
         env: { AGENT_BROWSER_DEFAULT_TIMEOUT: "90000", ...process.env },
     });
+// A discrete down/up pair avoids repeated toggles when the browser runner
+// retries a combined press while a scene is being drawn.
+const tap = key => {
+    cli("keydown", key);
+    cli("keyup", key);
+};
 const wait = (expr) => cli("wait", "--fn", expr, "--timeout", "90000");
 const ev = (expr) => JSON.parse(cli("eval", expr));
 const ship = "__vibeInspect.ship()",
@@ -74,9 +80,9 @@ try {
     cli("keydown", "w");
     wait(ship + ".position[2]<" + (start - 0.2));
     cli("keyup", "w");
-    cli("press", "x");
+    tap("x");
     assert.equal(ev(ship + ".photo"), true);
-    cli("press", "Escape");
+    tap("Escape");
     cli("click", '[data-cmd="reset"]');
     assert.equal(ev(ship + ".position[2]"), start);
     const run = (file, complete) => ev(`(${investigate.toString()})(${JSON.stringify(file)},${complete})`);
@@ -92,14 +98,14 @@ try {
         assert.equal(current.marigold.solved, i + 1);
         assert.equal(current.life.wallet, wallet + 100 * (i + 1));
     }
-    cli("press", "Escape");
+    tap("Escape");
     wait("document.body.dataset.phase==='explore'");
-    cli("press", "k");
+    tap("k");
     cli("click", '[data-go="marigold"]');
     wait("__vibeInspect.snapshot().target==='marigold'");
-    cli("press", "e");
+    tap("e");
     wait(ship + "?.room===0 && !" + ship + ".loading");
-    cli("press", "n");
+    tap("n");
     wait("document.querySelectorAll('#marigold .mg-wide').length===3");
     assert.equal(ev("__vibeInspect.world.renderer.getContext().getError()"), 0);
     assert.equal(cli("errors").trim(), "");

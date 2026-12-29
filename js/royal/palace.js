@@ -1,3 +1,4 @@
+import {lamplight} from "../interiors/lamplight.js";
 import * as THREE from "three";
 import { boxBatch } from "../interiors/batch.js";
 import { panel, velvet, glow, medallion } from "./decoration.js";
@@ -128,6 +129,28 @@ export function createPalace({ film, low }) {
             box(lamp, x, rise(i) + 0.32, z, 0.16, 0.035, 0.18);
             face(halo, x, rise(i) + 0.31, z + 0.11, 0.89, 0.76);
         }
+
+    // Stepped wall boxes with fans of light and a run of brass footlights.
+    // Keep the picture completely free of spill from every seat.
+    const boxes = [];
+    for (const s of [-1,1]) for(let n=0;n<4;n++) {
+        const x=12.67*s,z=-7.75+n*5.02, y=1.58+n*.83;
+        box(lacquer,x,y,z,.66,1.33,3.78);
+        for (const h of [-.59,.55,.67]) box(gold,x-s*.055,y+h,z,.81,.065,3.87);
+        for (let i=-6;i<=6;i++) {
+            const t=i*.269;
+            box(i%3?bronze:gold,x-s*.373,y,z+t,.074,.974,.034);
+            box(lamp,x-s*.426,y+.48,z+t,.046,.054,.068);
+        }
+        for(const k of [-1,1]) {
+            const at=z+k*1.74;
+            box(gold,x,y+1.063,at,.147,.915,.147);
+            box(lamp,x,y+1.635,at,.245,.455,.245);
+            box(gold,x,y+1.897,at,.308,.082,.308);
+            boxes.push([x,y+1.54,at,.63,1.28,0xffac5f,.71]);
+        }
+    }
+    lamplight(scene,boxes);
 
     // Picture frame, scalloped valances and pleated side curtains.
     box(lacquer, 0, 7, -12.5, 28, 16, 0.5);

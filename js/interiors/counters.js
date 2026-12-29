@@ -1,6 +1,7 @@
 /* Counter dressing on 47th. The middle of each worktop is reserved for story props.
    Counter faces, taps and seats all use the original interaction coordinates. */
 import {workshop, brass, chrome, jade, walnut, burgundy, cream, opal, black, glow, neon, mint, metal} from './workshop.js';
+import { shopExhibits } from './shop-exhibits.js';
 
 const right=Math.PI/2, back=Math.PI, chalk=0xeedfc2;
 const glass=[0x1c634f,0x87441f,0x953c44,0x283e6d,0x629791];
@@ -295,5 +296,6 @@ export function dressShop(root,id,rect) {
   const t=workshop(root,id,rect.doorX,1.7,36,34);
   if(id==='pharmacy'||id==='liquor')cabinets(t,rect.doorX,id==='pharmacy');
   else ({florist,barber,rivoli,records})[id](t);
+  shopExhibits(t, root, id, rect.doorX, 36);
   t.flush();
 }

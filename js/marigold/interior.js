@@ -1,3 +1,4 @@
+import {lamplight} from "../interiors/lamplight.js";
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -69,6 +70,17 @@ export function createInterior({ renderer, quality }) {
         scene.background = new THREE.Color(0x101529);
         scene.add(new THREE.HemisphereLight(0xffebca, 0x62435b, 1.6));
         room = build(scene, quality, file);
+        // Use the same single-draw pools as Midtown for the deck luminaires.
+        // Deck release traverses the mesh and frees both buffers and material.
+        lamplight(scene, room.points.piano ? [
+            [0,4.75,0,3.3,4.6],[4.59,2.87,3.71,1.31,2.64,0xd1edff],
+            [-.68,3.68,-7.58,2,3.35],[-4.42,2.91,6.1,1.6,2.7],
+        ] : room.points.safe ? [
+            [0,3.14,.3,2.21,3.02],[3.6,2.07,-1.79,1.03,1.13],
+            [-3.54,2.03,-1.41,1.06,1.15],[1.65,2.28,3.03,1.27,2.11],
+        ] : [
+            [0,2.74,0,2.07,2.71],[-3.027,2.111,-.24,1.15,1.34],[0,2.437,-2.511,1.74,1.66],
+        ]);
         points = Object.entries(room.points).map(([id, p]) => ({ id, p: new THREE.Vector3(...p) }));
         reset();
         if (!quality.low) {

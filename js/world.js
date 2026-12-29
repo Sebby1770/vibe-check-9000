@@ -1,3 +1,4 @@
+import {houseLamps} from "./interiors/lamplight.js";
 import { buildParkResidences } from './park-residences.js';
 import { ENTRY } from "./openworld/belmont-layout.js";
 import { createRiver } from "./harbor/water.js";
@@ -99,6 +100,10 @@ export function createWorld(canvas, adConfig) {
     target.samples = renderer.capabilities.isWebGL2 ? Math.min(quality.samples, renderer.capabilities.maxSamples) : 0;
     target.depthTexture = new THREE.DepthTexture(target.width, target.height);
     const composer = new EffectComposer(renderer, target);
+    // Three's cloned target still shares the original depth texture's Source.
+    // Give the second buffer its own allocation. Sampling the same attachment
+    // we are writing would be a WebGL feedback loop when MSAA is off.
+    composer.renderTarget2.depthTexture = new THREE.DepthTexture(target.width, target.height);
     composer.addPass(new RenderPass(scene, camera));
     const optics = createOptics(camera,quality);
     composer.addPass(optics);
@@ -214,8 +219,9 @@ export function createWorld(canvas, adConfig) {
     const beyondPlaza = outsideBranches(new Set([camera, belmont.root]));
     // From the garden, draw the skyline and streets without their ground-level
     // actors and interiors. Keep the whole tower branch for lazy rooms and fireworks.
+    const fixtures = houseLamps(scene);
     function streetDetailsBelowRoof() {
-        const skyline = new Set([camera, tower.levels, pier.root, blockLoop, residences, dusk.sky, dusk.sun, dusk.glow,
+        const skyline = new Set([camera, fixtures.group, tower.levels, pier.root, blockLoop, residences, dusk.sky, dusk.sun, dusk.glow,
             sky.sky, sky.stars, clouds.sky, moon, streetLights.pools, weather.rain, weather.ripples]);
         const pedestrians = new Set([...openWorld.walkers, ...openWorld.groups]);
         for (const child of openWorld.root.children) if (!pedestrians.has(child)) skyline.add(child);
@@ -775,6 +781,7 @@ export function createWorld(canvas, adConfig) {
             streetLights.update(dt, t, { position: p, lampMul: look.lamp, outside, reduced });
             setNightLights(look.lamp);
             openWorld.update(dt, t, { seconds: ctx.seconds, position: p, lampMul: look.lamp, drawDistance: quality.drawDistance, reduced });
+            fixtures.update(outside ? null : zone);
             optics.update(zone, outside, wx, look.daylight, t, reduced);
             reflections.update(look.daylight, outside, wx.wet * (optics.enabled && !quality.low ? .62 : 1), reduced ? 0 : t, reduced ? 0 : wx.rain);
             grade.uniforms.uTime.value = t;

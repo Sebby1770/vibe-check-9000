@@ -4,12 +4,19 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { sealedBeam } from "./pressings.js";
+
 let MAT = null,
-    LENSES = null;
+    LENSES = null,
+    lens;
 const pools = new Map();
 
+export function lensMap() {
+    return (lens ??= sealedBeam());
+}
+
 export function runningLights() {
-    if (!LENSES) LENSES = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.5, 2.28, 1.1) });
+    if (!LENSES) LENSES = new THREE.MeshBasicMaterial({ map: lensMap(), color: new THREE.Color(3.5, 2.28, 1.1) });
     return LENSES;
 }
 function material() {

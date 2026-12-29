@@ -161,6 +161,26 @@ function approach(b) {
         for (let i = 0; i < 3; i++) houseBall(b, x, 0.609, 6.76 + i * 0.385, k + i);
         box(steel, x, 0.4, 7.84, 0.55, 0.29, 0.065);
     }
+    // A pair of suspended atomic mobiles over the returns. The through
+    // sightline down lane seven stays open from the elevator to the pins.
+    const orbit = new THREE.TorusGeometry(1.13,.026,5,40);
+    for(const s of sides) {
+        const x=4.5*s, z=5.83;
+        cyl(steel,x,5.94,z,.028,.028,1.76,7);
+        for(let i=0;i<3;i++) {
+            const tilt=(i-1)*.57;
+            geo(i===1?steel:i===2?mint:pink,orbit,x,5.013,z,1.55,.591,1,0,.284,tilt);
+            for(const sign of sides)
+                geo(i===1?amber:cream,ball,x+sign*1.751*Math.cos(tilt),5.013+sign*1.751*Math.sin(tilt),z,.092,.092,.092);
+        }
+        geo(cherry,ball,x,5.013,z,.455,.455,.455);
+        for (const [u,v] of [[.113,.163],[-.091,.132],[.076,-.07]])
+            geo(black,bulb,x+u,5.013+v,z+.423,.063,.061,.031);
+        for (let k=0;k<4;k++) {
+            const at=s*(6.48+k*.286);
+            for (const sign of sides) box(k%2?amber:mint,at,5.012+sign*.155,z,.07,.468,.066,0,0,s*sign*.679);
+        }
+    }
     const score = scorecard();
     for (const [k, x] of banks.entries()) {
         const seat = k % 2 ? jade : cherry;

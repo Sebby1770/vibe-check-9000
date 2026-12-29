@@ -1,3 +1,4 @@
+import {banks} from "./power-house.js";
 // Pier 47. The bench instruments and the big transmitter use the same palette
 // of black enamel, copper windings, porcelain insulators and phosphor glass.
 import * as THREE from "three";
@@ -170,6 +171,75 @@ export function transmitter(root,site) {
         for(let i=0;i<3;i++){
             const path=new THREE.CatmullRomCurve3([[16,.095,s*1.05],[16+i*.18,.078,s*5],[14-i*.49,.077,s*8.71],[s>0?8:13,.097,s*(11.87+i*.19)]].map(a=>new THREE.Vector3(...a)));
             b.geo(i===1?copper:black,new THREE.TubeGeometry(path,28,.041,6,false),0,0,0);
+        }
+    }
+    // Two mirrored pairs of motor-generators. Glazed control desks face
+    // the central path and raised ducts carry the feeds over the aisle.
+    const fan=new THREE.TorusGeometry(1,.062,6,32);
+    const spine=new THREE.TorusGeometry(1,.15,6,20,Math.PI);
+    for (const {x,z,w,d} of banks) {
+        const side=Math.sign(z);
+        b.geo(shade,face,x,.061,z,w*1.87,d*1.88,1,0,-H);
+        b.box(black,x,.203,z,w,.32,d);
+        b.box(paint,x,.362,z,w-.05,.086,d-.05);
+        b.box(steel,x,.556,z,w-.12,.332,d-.15);
+        for(let n=-3;n<=3;n++) {
+            b.box(paint,x+n*.568,.751,z,.267,.038,2.86,0,0,.04);
+        }
+        const changes=side===1?mint:lamp;
+        for (const i of [-1,1]) {
+            const xx=x+i*1.056;
+            b.cyl(steel,xx,1.349,z,.843,.862,1.427,24);
+            for (const h of [.812,1.361,1.84,2.067,2.385])
+                b.cyl(h===1.361?changes:copper,xx,h,z,.876,.876,.082,24);
+            b.cyl(black,xx,2.26,z,.722,.819,.55,24);
+            b.cyl(cream,xx,3.338,z,.394,.46,1.84,18);
+            for(let n=0;n<11;n++) {
+                b.cyl(n%2?copper:changes,xx,2.605+n*.145,z,.551,.562,.074,18);
+            }
+            b.cyl(steel,xx,4.262,z,.578,.586,.246,20);
+            b.cyl(paint,xx,4.481,z,.207,.44,.24,20);
+            b.cyl(black,xx,6.347,z,.095,.095,3.59,10);
+            b.geo(glow,face,xx,3.249,z-side*.623,2.03,3.81,1,side>0?Math.PI:0);
+            const desk=z-side*1.21;
+            b.box(steel,xx,1.553,desk,1.651,1.88,.627);
+            b.box(copper,xx,2.477,desk,1.699,.112,.655);
+            b.box(changes,xx,2.39,desk-side*.326,1.555,.047,.037);
+            b.geo(controls,face,xx,1.55,desk-side*.323,1.013,1.563,1,side>0?Math.PI:0);
+            for(const k of [-1,1]) {
+                b.box(cream,xx+k*.614,1.603,desk-side*.332,.037,1.527,.021);
+                b.cyl(steel,xx+k*.721,1.07,desk-side*.337,.063,.064,.38,7);
+            }
+        }
+        b.geo(copper,spine,x,4.361,z,1.063,1.036,1);
+        // Intake fans on the short sides of each bank.
+        for (const i of [-1,1]) {
+            const xx=x+i*2.173;
+            b.box(steel,xx,1.513,z,.29,1.95,1.938);
+            b.cyl(black,xx+i*.163,1.54,z,.839,.839,.05,24,0,0,H);
+            for (const r of [.826,.54,.199]) b.geo(r===.54?changes:copper,fan,xx+i*.206,1.539,z,r,r,1,H);
+            for(let k=0;k<10;k++){
+                const a=k*Math.PI/5;
+                b.box(steel,xx+i*.192,1.54+Math.cos(a)*.45,z+Math.sin(a)*.45,.057,.623,.197,0,a+.32);
+            }
+        }
+    }
+    for (const x of [-13,-1]) {
+        for (const side of [-1,1]) {
+            const xx=x+side*1.056;
+            b.cyl(copper,xx,8.104,0,.158,.158,17.53,12,0,H);
+            for (const z of [-8.62,-7,-5.21,5.21,7,8.62]) b.cyl(cream,xx,8.104,z,.204,.204,.109,12,0,H);
+        }
+        // Enamel instrument number over the aisle, framed in backlit brass.
+        b.box(steel,x,6.73,0,.159,1.33,5.24);
+        b.geo(controls,face,x-.093,6.73,0,.81,1.216,1,-H);
+        for (const s of [-1,1]) {
+            b.box(copper,x,7.438,s*1.98,.097,1.399,.129);
+            b.box(lamp,x-.1,6.272,s*1.47,.028,.055,1.77);
+            for(let i=0;i<14;i++){
+                const height=.26+.442*Math.abs(Math.sin(i*.72));
+                b.box(i%4?mint:lamp,x-.11,6.396+height/2,s*(.627+i*.131),.031,height,.078);
+            }
         }
     }
     b.flush(room);

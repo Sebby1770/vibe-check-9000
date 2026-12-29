@@ -5,12 +5,50 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createHuman, animateHuman } from "../human.js";
 import { bar, coachwork, commercial, oval, paint, piping } from "./coachwork.js";
 import { signwriter } from "./motor-art.js";
-import { runningLights } from "./night-lights.js";
+import { livery } from "./livery.js";
+import { wheelSet } from "./pressings.js";
+import { runningLights, lensMap } from "./night-lights.js";
 
 const { PI } = Math;
 const PAINT = new Map(),
     STAMPS = new Map();
 let SHARED;
+const seated = new WeakMap();
+
+// Occupied cars never expose the lower legs. Share the original skinned vertex
+// buffers and just skip their triangles so shoes never poke through the floor.
+function seatedBody(geo) {
+    if (!seated.has(geo)) {
+        const p = geo.attributes.position, idx = geo.index.array;
+        const keep = [];
+        for (let i = 0; i < idx.length; i += 3) {
+            if (Math.max(p.getY(idx[i]), p.getY(idx[i + 1]), p.getY(idx[i + 2])) > 0.58)
+                keep.push(idx[i], idx[i + 1], idx[i + 2]);
+        }
+        const g = new THREE.BufferGeometry();
+        for (const [name, attr] of Object.entries(geo.attributes)) g.setAttribute(name, attr);
+        g.setIndex(keep);
+        seated.set(geo, g);
+    }
+    return seated.get(geo);
+}
+
+// Soft underbody falloff and a rolled highlight across the fender. This is
+// baked once per stamp, including the low setting without an outdoor probe.
+function enamelBatch(panels) {
+    const g = merge(panels);
+    const { position, normal } = g.attributes;
+    const colors = new Float32Array(position.count * 3);
+    for (let i = 0; i < position.count; i++) {
+        const y = position.getY(i), ny = normal.getY(i);
+        const height = THREE.MathUtils.smoothstep(y, 0.28, 0.953);
+        const roll = Math.max(0, 1 - 3.7 * Math.abs(ny - 0.47));
+        const shade = 0.54 + height * 0.51 + roll * 0.51 + Math.min(0, ny) * 0.23;
+        colors.set([shade, shade * (0.89 + 0.11 * height), shade * (0.87 + 0.18 * height)], i * 3);
+    }
+    return g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+}
+
 
 function merge(list) {
     // Lofted panels, cylinders and hubs already share their vertices. Keep that sharing
@@ -28,10 +66,11 @@ function paintMaterial(color) {
             color,
             new THREE.MeshPhysicalMaterial({
                 color,
+                vertexColors: true,
                 metalness: 0.24,
-                roughness: 0.29,
+                roughness: 0.224,
                 clearcoat: 1,
-                clearcoatRoughness: 0.105,
+                clearcoatRoughness: 0.083,
                 emissive: color,
                 emissiveIntensity: 0.067,
                 envMapIntensity: 1.35,
@@ -43,62 +82,6 @@ function paintMaterial(color) {
 
 function shared() {
     if (SHARED) return SHARED;
-    const lathe = (points) =>
-        new THREE.LatheGeometry(
-            points.map(([r, y]) => new THREE.Vector2(r, y)),
-            24,
-        ).rotateX(PI / 2);
-    const wheelGeometry = merge([
-        paint(
-            lathe([
-                [0.367, -0.097],
-                [0.422, -0.092],
-                [0.45, -0.063],
-                [0.452, 0.059],
-                [0.436, 0.101],
-                [0.392, 0.12],
-                [0.379, 0.119],
-            ]),
-            0x1b1719,
-        ),
-        paint(
-            lathe([
-                [0.379, 0.119],
-                [0.369, 0.123],
-                [0.286, 0.124],
-                [0.278, 0.12],
-            ]),
-            0xfff4df,
-        ),
-        paint(
-            lathe([
-                [0.278, 0.12],
-                [0.273, 0.116],
-                [0.241, 0.122],
-                [0.212, 0.137],
-            ]),
-            0x391c20,
-        ),
-        paint(
-            lathe([
-                [0.214, 0.137],
-                [0.208, 0.152],
-                [0.191, 0.139],
-                [0.148, 0.177],
-                [0.055, 0.194],
-                [0, 0.195],
-            ]),
-            0xf4eee4,
-        ),
-        paint(
-            lathe([
-                [0.075, 0.195],
-                [0.074, 0.203],
-                [0, 0.205],
-            ]),
-            0x792c27,
-        ),
-    ]);
     // Shared darkening under the chassis and at all four contact patches.
     const canvas = document.createElement("canvas");
     canvas.width = 192;
@@ -122,28 +105,26 @@ function shared() {
     SHARED = {
         shadow: new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false }),
         chrome: new THREE.MeshStandardMaterial({
-            color: 0xfff6e9,
-            roughness: 0.177,
-            metalness: 0.76,
-            emissive: 0x46434a,
-            envMapIntensity: 1.79,
+            color: 0xd9e5f4,
+            roughness: 0.148,
+            metalness: 0.84,
+            emissive: 0x373238,
+            envMapIntensity: 1.31,
         }),
         glass: new THREE.MeshPhysicalMaterial({
-            color: 0x396172,
+            vertexColors: true,
+            color: 0x8caabb,
             roughness: 0.084,
             transparent: true,
-            opacity: 0.43,
+            opacity: 0.53,
             depthWrite: false,
             clearcoat: 1,
             clearcoatRoughness: 0.056,
-            envMapIntensity: 1.46,
+            envMapIntensity: 1.89,
         }),
         trim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.57, metalness: 0.09 }),
         gumball: new THREE.MeshBasicMaterial({ color: 0xff3020 }),
-        wheel: new THREE.Mesh(
-            wheelGeometry,
-            new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.21, roughness: 0.36 }),
-        ),
+        wheels: wheelSet(),
     };
     return SHARED;
 }
@@ -187,7 +168,7 @@ const SPECS = {
         wheels: [1.72, -1.78],
         wheelR: 0.38,
         cabW: 1.62,
-        fins: 0.2,
+        fins: 0.254,
     },
     police: {
         len: 4.95,
@@ -221,10 +202,16 @@ function bumpers(s, kind, { shell, chrome, trim, face }) {
     const height = bus ? 0.374 : 0.256;
     const gY = bus ? 0.87 : 0.638;
     trim.push(paint(new THREE.BoxGeometry(0.035, height, gW * 2).translate(front + 0.03, gY, 0), 0x101521));
-    const teeth = kind === "limo" ? 12 : 8;
-    for (let i = -teeth; i <= teeth; i++) {
+    const teeth = kind === "limo" ? 11 : kind === "checker" ? 5 : 7;
+    if (large || kind === "police") {
+        // Broad horizontal vanes, recessed into commercial noses.
+        for (let i = -2; i <= 2; i++) {
+            const h = gY + (i * height) / 6;
+            chrome.push(bar([front + 0.059, h, -gW], [front + 0.059, h, gW], 0.017, 0.018));
+        }
+    } else for (let i = -teeth; i <= teeth; i++) {
         const z = (i * gW) / teeth;
-        chrome.push(bar([front + 0.059, gY - height * 0.5, z], [front + 0.067, gY + height * 0.5, z], 0.016, 0.025));
+        chrome.push(bar([front + 0.059, gY - height * 0.5, z], [front + 0.067, gY + height * 0.5, z], 0.011, kind === "checker" ? 0.032 : 0.013));
     }
     for (const dy of [-1, 1])
         chrome.push(
@@ -235,6 +222,11 @@ function bumpers(s, kind, { shell, chrome, trim, face }) {
                 0.048,
             ),
         );
+    if (kind === "sedan" || kind === "limo") {
+        for (const side of [-1, 1]) {
+            chrome.push(bar([front + 0.08, gY - 0.031, 0], [front + 0.08, gY + 0.034, gW * side], 0.021));
+        }
+    }
     chrome.push(oval(front + 0.092, gY, 0, 0.035, 0.051, 0.083, 8));
     trim.push(paint(oval(front + 0.12, gY, 0, 0.018, 0.039, 0.053, 7), 0x843434));
     for (const dir of [-1, 1]) {
@@ -277,7 +269,7 @@ function bumpers(s, kind, { shell, chrome, trim, face }) {
         chrome.push(bezel(rear - 0.099, tailY, rearZ, 0.068, 0.011));
     }
     const pair = (x, y, z, r, sign) =>
-        merge([-1, 1].map((side) => new THREE.CircleGeometry(r, 20).rotateY((sign * PI) / 2).translate(x, y, z * side)));
+        mergeGeometries([-1, 1].map((side) => new THREE.CircleGeometry(r, 20).rotateY((sign * PI) / 2).translate(x, y, z * side)));
     return {
         beam: pair(front + 0.111, y, offset, 0.098, 1),
         brakes: pair(rear - 0.109, tailY, tailZ, 0.065, -1),
@@ -298,7 +290,8 @@ function stamp(kind) {
     if (bus || van)
         Object.assign(s, { deck: 1, belt: 1.3, roof: bus ? 3.05 : 2.12, cab: [0, 0.2, 0.549, 1.0], cabW: s.wid - 0.2 });
     const panels = { shell: [], chrome: [], glass: [], trim: [], enamel: [], ...details };
-    (bus || van ? commercial : coachwork)(s, kind, panels);
+    if (bus || van) commercial(s, kind, panels);
+    else livery(s, kind, panels, coachwork(s, kind, panels));
     const lights = bumpers(s, kind, panels);
     const lampX = (s.cab[1] + s.cab[2]) / 2;
     if (cab) {
@@ -316,8 +309,8 @@ function stamp(kind) {
     shadow.renderOrder = 2;
     const common = [mesh(merge(panels.chrome), mats.chrome), mesh(merge(panels.trim), mats.trim), details.finish(), shadow];
     if (panels.glass.length) common.push(mesh(merge(panels.glass), mats.glass));
-    if (panels.enamel.length) common.push(mesh(merge(panels.enamel), paintMaterial(cab ? 0x191d23 : 0xffefd3)));
-    const shape = { s, common, shell: merge(panels.shell), ...lights };
+    if (panels.enamel.length) common.push(mesh(enamelBatch(panels.enamel), paintMaterial(cab ? 0x191d23 : 0xffefd3)));
+    const shape = { s, common, shell: enamelBatch(panels.shell), ...lights };
     if (bus) shape.destBoard = details.destination(s.front);
     STAMPS.set(kind, shape);
     return shape;
@@ -342,18 +335,19 @@ export function buildVehicle(kind = "sedan", { color = 0x2a2a32, driver = true, 
     }
     if (kind === "police") {
         const light = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 8, 0, 2 * PI, 0, PI / 2), S.gumball);
-        light.position.set((s.cab[1] + s.cab[2]) / 2, s.roof + 0.081, 0);
+        light.position.set((s.cab[1] + s.cab[2]) / 2, s.roof + 0.156, 0);
         g.add(light);
         data.gumball = light;
     }
 
+    const hub = { sedan: "touring", checker: "cab", limo: "wire" }[kind] || "steel";
     const wheels = [],
         steer = [];
     for (const x of s.wheels)
         for (const side of [-1, 1]) {
             const pivot = new THREE.Group(),
                 spin = new THREE.Group(),
-                wheel = S.wheel.clone();
+                wheel = S.wheels[hub].clone();
             pivot.position.set(x, s.wheelR, side * (s.wid / 2 - 0.142));
             wheel.scale.setScalar(s.wheelR / 0.452);
             if (side < 0) wheel.rotation.y = PI;
@@ -363,20 +357,22 @@ export function buildVehicle(kind = "sedan", { color = 0x2a2a32, driver = true, 
             wheels.push(spin);
             if (x > 0) steer.push(pivot);
         }
-    const tail = new THREE.MeshBasicMaterial({ color: 0x89161b });
+    const tail = new THREE.MeshBasicMaterial({ map: lensMap(), color: 0x89161b });
     g.add(new THREE.Mesh(shape.beam, runningLights()), new THREE.Mesh(shape.brakes, tail));
-    if (driver) {
-        const seatY = kind === "bus" ? 1.15 : 0.62;
+    // The bus and van have opaque, painted panes. No hidden skinned actors.
+    if (driver && kind !== "bus" && kind !== "van") {
         const person = createHuman({
-            outfit: kind === "checker" ? "cabbie" : kind === "police" ? "cop" : kind === "bus" ? "clerk" : "pedestrian",
+            outfit: kind === "checker" ? "cabbie" : kind === "police" ? "cop" : kind === "limo" ? "clerk" : "pedestrian",
             anim: "sit",
             skin: [0x8d5524, 0xc68642, 0xe0ac69, 0x5c3317][seed % 4],
             hair: 0x1a1208,
             scarf: false,
         });
+        const { body } = person.userData;
+        body.geometry = seatedBody(body.geometry);
         person.userData.sitHips = 0.5;
         animateHuman(person, seed, { mode: "sit" });
-        person.position.set(kind === "bus" ? s.front - 1.2 : s.cab[3] - 0.95, seatY - 0.5, kind === "bus" ? -0.6 : -0.38);
+        person.position.set(s.cab[3] - 1.058, 0.12, -0.38);
         person.rotation.y = PI / 2;
         g.add(person);
         data.driver = person;

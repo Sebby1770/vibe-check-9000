@@ -18,7 +18,15 @@ The parks have four usable benches. The club plays original jazz-house, while a 
 
 No install. Click **ENTER THE NIGHT**.
 
-## New in v49 · The Marigold Caper
+## New in v50 · Midtown in Detail
+
+Choose **Free roam** to visit all six storefronts on 47th, including the soda fountain and Tony’s barber chairs. Cross the street for the new neon and chrome at Dottie’s. Blue Note Books, Sunrise Bakery and Eastern Arcade have new displays too. On the waterfront, look for the paired generators at Meridian Radio and the brass model yacht at the Boat Club.
+
+Each of the five homes has its own woven rug, upholstered bed, lighting and a layered view out the window. Buy or revisit a home with your existing keys. Try the view at dawn and after dark. Press **X** to photograph the new faces, period clothing, hand-painted vehicles and interiors.
+
+Room lighting uses small, reusable maps computed on the first visit. The map covers the furnishings and people moving through each pool of light. On Medium and above, selected polished floors also reflect the scene. The Royal and the three Marigold decks use their own lighting in their separate scenes.
+
+## v49 · The Marigold Caper
 
 ![The chandelier and velvet bandstand in the Grand Salon aboard the S.S. Marigold](site/img/marigold.webp)
 

@@ -176,6 +176,93 @@ function canopy(t) {
   }
 }
 
+// Suspended stainless raceways over the entrance and the long fan aisle.
+// Chord lengths include a small overlap so no light shows through the joins.
+function ceilingRibbon(t, x, z, straight, outer) {
+  const y = 3.606;
+  function loop(material, offset, width, height, lift) {
+    const radius = outer - offset, h = y + lift;
+    const step = Math.PI / 24, chord = 2 * (radius + width / 2) * Math.tan(step / 2);
+    for (const sign of [-1, 1]) {
+      t.box(material, x + radius * sign, h, z, width, height, straight * 2 + .018);
+      for (let n = 0; n < 24; n++) {
+        const angle = (n + .5) * step;
+        t.box(material, x + radius * Math.cos(angle), h, z + sign * (straight + radius * Math.sin(angle)),
+          width, height, chord, -angle * sign);
+      }
+    }
+  }
+  loop(petrol, .17, .486, .151, .063);
+  loop(chrome, .17, .479, .024, -.021);
+  loop(neon, .016, .059, .041, -.052);
+  loop(mint, .342, .052, .041, -.052);
+  for (const sign of [-1, 1]) {
+    const xx = x + sign * (outer - .176);
+    for (const dz of [-straight, straight]) {
+      t.cyl(chrome, xx, 3.858, z + dz, .038, .252);
+      t.cyl(chrome, xx, 3.945, z + dz, .138, .092, .096);
+      t.oval(opal, xx, y - .048, z + dz, .071, .028, .071);
+    }
+    t.pool(0xf45534, xx, 3.97, z, 2.8, straight * 2 + 2.9, 0, Math.PI / 2);
+    t.pool(0x348977, x, 3.97, z + sign * (straight + outer - .42), outer * 3, 2.64, 0, Math.PI / 2);
+  }
+}
+
+function streamlinedCounter(t) {
+  const {box, cyl, oval, hoop} = t;
+  ceilingRibbon(t, -27.535, -7.034, 5.502, 1.932);
+  ceilingRibbon(t, -27.535, 7.915, 1.073, 2.505);
+
+  // Rounded enamel end caps, rising from the Formica top to the menu lightbox.
+  // The supports sit on the bar footprint, clear of the rows of occupied stools.
+  for (const side of [-1, 1]) {
+    const a = -25.5 + side * 6.534, z = 3.7;
+    cyl(petrol, a, 2.894, z, .704, .946, .704, 32);
+    for (const y of [2.415, 3.336]) {
+      cyl(chrome, a, y, z, .763, .085, .763, 32);
+      cyl(y > 3 ? mint : neon, a, y + .052, z, .767, .044, .767, 32);
+    }
+    for (let i = -2; i <= 2; i++) cyl(i ? chrome : mint, a, 2.878 + i * .11, z, .719, .032, .719, 32);
+    cyl(cherry, a, 1.781, z, .149, 1.191, .149, 24);
+    for (const [h, r] of [[1.232, .298], [1.318, .227], [2.251, .227], [2.332, .298]]) {
+      cyl(chrome, a, h, z, r, .085, r, 24);
+    }
+    for (let i = 0; i < 12; i++) {
+      const b = i * Math.PI / 6;
+      cyl(i % 3 ? chrome : mint, a + Math.sin(b) * .153, 1.786, z + Math.cos(b) * .153, .013, .862, .013, 6);
+    }
+    // Chrome speed lines and an illuminated star at both ends of the counter.
+    const end = -25.5 + side * 7.219;
+    hoop(mint, end, .638, z, .173, turn, 0);
+    for (let n = 0; n < 4; n++) box(opal, end + side * .02, .638, z, .021, n % 2 ? .178 : .28, .02, 0, n * Math.PI / 4);
+    for (const s of [-1, 1]) {
+      for (let i = -1; i <= 1; i++) {
+        const w = .861 - .198 * Math.abs(i);
+        box(i ? chrome : neon, end - side * .074, .637 + i * .096, z + s * (.291 + w / 2), .035, .041, w);
+      }
+    }
+    // Bullnose edging and a contrasting stripe on the Formica.
+    cyl(chrome, -25.5, 1.139, z + side * 1.307, .044, 14.371, .044, 10, 0, 0, turn);
+    box(cherry, -25.5, 1.192, z + side * 1.22, 14.36, .006, .024);
+    for (const y of [1.069, 1.171]) box(chrome, end - side * .011, y, z, .048, .026, 2.584);
+    box(neon, end, 1.117, z, .033, .044, 2.584);
+  }
+
+  // Rolled vinyl stool edges and chrome hydraulic collars. The seating height
+  // stays unchanged. The tiny white welt follows the upper edge of the vinyl.
+  for (const x of [-31, -28.6, -27, -23, -21]) {
+    cyl(black, x, .106, 1.65, .283, .041, .289, 24);
+    cyl(chrome, x, .139, 1.65, .215, .056, .285, 24);
+    cyl(chrome, x, .327, 1.65, .078, .371, .124, 16);
+    cyl(black, x, .482, 1.65, .151, .068, .11, 16);
+    cyl(chrome, x, .539, 1.65, .284, .086, .157, 24);
+    cyl(cherry, x, .656, 1.65, .313, .169, .311, 24);
+    cyl(cream, x, .708, 1.65, .316, .014, .316, 24);
+    oval(vinyl, x, .726, 1.65, .313, .043, .313);
+    for (const side of [-1, 1]) box(chrome, x + side * .106, .335, 1.65, .206, .031, .028);
+  }
+}
+
 function mural(t) {
   t.box(petrol, -27.62, 2.015, -16.275, 21.5, 3.926, 0.127);
   for (const y of [0.267, 1.341, 3.64, 3.726]) t.box(y === 3.64 ? neon : chrome, -27.62, y, -16.152, 21.46, 0.054, 0.08);
@@ -288,6 +375,7 @@ export function recordPlayer(root) {
 
 export function diningRoom(t, lamp) {
   canopy(t);
+  streamlinedCounter(t);
   mural(t);
   jukebox(t);
   BOOTHS.forEach((s, i) => booth(t, s, i));

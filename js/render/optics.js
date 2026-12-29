@@ -2,6 +2,7 @@
 // depth attachments come from the same draw, including moving cars and crowds.
 import * as THREE from "three";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { interiorPlans, bakeInterior } from "../interiors/illumination.js";
 
 const fragmentShader = /* glsl */ `
     varying vec2 tex;
@@ -9,6 +10,9 @@ const fragmentShader = /* glsl */ `
     uniform mat4 lens, viewWorld;
     uniform vec2 clipRange, stepUV;
     uniform float gloss, pavement, occlusion, seconds, rain, focus, aperture;
+    uniform sampler2D bounceLight;
+    uniform vec4 roomRect;
+    uniform vec4 roomLight;
     // Positive view-axis distance in metres.
     float depthAt(vec2 uv) {
         float z = texture2D(depthMap, uv).r;
@@ -31,6 +35,32 @@ const fragmentShader = /* glsl */ `
             arm = mat2(.5, .866025, -.866025, .5) * arm;
         }
         return 1. - occlusion * min(.58, ao * .103) * (1. - smoothstep(14., 38., d));
+    }
+    // Reconstruct the room coordinate from opaque scene depth. This also
+    // shades moving people in the same light as the props beside them.
+    vec3 indirect(vec3 col, vec3 pos, float depth) {
+        vec2 uv = (pos.xz - roomRect.xy) / roomRect.zw + .5;
+        float h = pos.y - roomLight.x;
+        vec2 border = min(uv, 1. - uv) * roomRect.zw;
+        float inRoom = smoothstep(-.12, .08, min(border.x, border.y))
+                     * smoothstep(-.16, .0, min(h, roomLight.y - h))
+                     * smoothstep(.42, .9, depth);
+        vec4 field = texture2D(bounceLight, uv);
+        // Project the mullions back towards the sill as surfaces rise.
+        float side = roomLight.w == 0. ? sign(.5 - uv.y) : roomLight.w;
+        vec2 shift = vec2(.49, side) * max(0., h) / (.56 * roomRect.zw);
+        float sun = texture2D(bounceLight, uv + shift).a;
+        sun *= (1. - smoothstep(.25, 1.39, h)) * (.14 + roomLight.z * 1.5);
+        vec3 bulb = field.rgb * 2.4;
+
+        float rim = smoothstep(.66, 1., h / roomLight.y);
+        vec3 light = mix(bulb, vec3(.84,.9,1.1), .24 + .16*rim);
+        light += mix(vec3(.32,.66,1.35),vec3(1.1,.97,.68),roomLight.z) * sun;
+        // Keep luminous signs, filament bulbs and white highlights legible.
+        float luma = dot(col, vec3(.2126,.7152,.0722));
+        float diffuse = 1. - smoothstep(.51, 1.48, luma);
+        vec3 shaded = col * light + (.022 * max(bulb - .82, 0.) + .048 * sun);
+        return mix(col, shaded, inRoom * diffuse);
     }
     float hash(vec2 p) {
         vec3 h = fract(vec3(p.xyx) * .1031);
@@ -106,11 +136,16 @@ const fragmentShader = /* glsl */ `
         vec3 col = src.rgb;
         if (aperture > .0) col = defocus(d, col);
         if (occlusion > 0. && d < 38.) col *= contact(d);
-        if (gloss > .005 && d < 52.) {
+        if (roomLight.y > .0 || (gloss > .005 && d < 52.)) {
             vec3 ray = vec3((tex * 2. - 1.) / vec2(lens[0][0],lens[1][1]), -1.);
             vec3 pos = (viewWorld * vec4(ray * d,1.)).xyz;
             vec3 up = vec3(viewWorld[0].y,viewWorld[1].y,viewWorld[2].y);
-            if (abs(pos.y - pavement) < .095 && dot(ray,up) < -.021)
+            if (roomLight.y > .0) col = indirect(col, pos, d);
+            // A door may frame a dry sidewalk. Only trace the interior's
+            // polished layer, excluding raised runners and lane carpet.
+            bool inside = roomLight.y > 0.;
+            bool onFloor = !inside || all(lessThan(abs(pos.xz - roomRect.xy), roomRect.zw * .5));
+            if (onFloor && gloss > .005 && d < 52. && abs(pos.y - pavement) < (inside ? .008 : .095) && dot(ray,up) < -.021)
                 col += bounce(pos, ray, d, up) * (1. - smoothstep(32.,52.,d));
         }
         gl_FragColor = vec4(col, src.a);
@@ -119,6 +154,9 @@ const fragmentShader = /* glsl */ `
 
 export function createOptics(camera, quality) {
     const params = {
+        bounceLight: null,
+        roomRect: new THREE.Vector4(),
+        roomLight: new THREE.Vector4(),
         tDiffuse: null,
         depthMap: null,
         lens: camera.projectionMatrix,
@@ -150,17 +188,41 @@ export function createOptics(camera, quality) {
         uniforms.clipRange.value.set(camera.near, camera.far);
         draw(renderer, write, read);
     };
+    const plans = interiorPlans();
+    const fields = new Map();
+    function lightMap(room) {
+        if (!fields.has(room)) {
+            const {width, height, data} = bakeInterior(room);
+            const map = new THREE.DataTexture(data, width, height);
+            map.magFilter = map.minFilter = THREE.LinearFilter;
+            map.needsUpdate = true;
+            fields.set(room,map);
+        }
+        return fields.get(room);
+    }
+    const dispose = pass.dispose.bind(pass);
+    pass.dispose = () => {
+        for (const map of fields.values()) map.dispose();
+        fields.clear();
+        dispose();
+    };
     pass.update = (zone, outdoors, wx, day, t, reduced) => {
-        const tile = zone === "diner" || zone === "hotel" || zone === "palace" || zone === "plaza";
+        const id = zone === "mercerrow" ? (camera.position.x < 73 ? "mercer" : "parkview") : zone;
+        const room = !outdoors && plans[id];
+        if (room) {
+            uniforms.bounceLight.value = lightMap(room);
+            uniforms.roomRect.value.set(room.x, room.z, room.w, room.d);
+            uniforms.roomLight.value.set(room.floor, room.height, day, room.direction);
+        } else uniforms.roomLight.value.set(0,0,0,0);
         const pavement = outdoors && zone !== "roof" && camera.position.y < 8;
         const pier = zone === "comet" || zone === "pier";
         uniforms.gloss.value =
-            reduced || quality.low ? 0 : pavement ? wx.wet * (pier ? 0.21 : 0.32) * (1 - 0.58 * day) : tile ? 0.11 : 0;
+            reduced || quality.low ? 0 : pavement ? wx.wet * (pier ? 0.21 : 0.32) * (1 - 0.58 * day) : room?.gloss || 0;
         uniforms.occlusion.value = quality.gtao || reduced || quality.low ? 0 : 0.84;
-        uniforms.pavement.value = pavement ? 0.034 : 0.01;
+        uniforms.pavement.value = pavement ? 0.034 : room?.polishY ?? 0;
         uniforms.seconds.value = reduced ? 0 : t;
         uniforms.rain.value = pavement ? wx.rain : 0;
-        pass.enabled = !!(uniforms.gloss.value || uniforms.occlusion.value || uniforms.aperture.value);
+        pass.enabled = !!(room || uniforms.gloss.value || uniforms.occlusion.value || uniforms.aperture.value);
     };
     return pass;
 }
